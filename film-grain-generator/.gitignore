@@ -2,6 +2,7 @@
 /src-tauri/target/
 /dist/
 /node_modules/
+/release-assets/
 
 # Logs
 npm-debug.log*
@@ -30,6 +31,5 @@ Thumbs.db
 *.temp
 
 # Package manager
-package-lock.json
 yarn.lock
 pnpm-lock.yaml

@@ -4,18 +4,20 @@ Those five characteristics are **not equal** in how obtainable they are. Summary
 
 | Field | Already in repo? | Manufacturer datasheet? | External lookup? | Best verified route |
 |---|---|---|---|---|
-| Grain size (µm) | Yes — `fixed.json` `grain_characteristics.size_um` (unverified) | No (only morphology, e.g. T-GRAIN) | Class-level literature ranges only | **Measure from scans** (autocorrelation / PSD) |
-| Clustering | Yes — `fixed.json` `density_distribution.clustering`, `more.json` `clustering_data` (unverified) | No | Research literature describes the statistics, no per-film numbers | **Measure from scans** (spatial statistics) |
+| Grain size (µm) | Yes — per-film estimates in `grain_data.json` / `grain_model.json` (all `estimated`) | No (only morphology, e.g. T-GRAIN) | Class-level literature ranges only | **Measure from scans** (autocorrelation / PSD) |
+| Clustering | Yes — estimated in `grain_data.json` / `grain_model.json` from the unverified baseline | No | Research literature describes the statistics, no per-film numbers | **Measure from scans** (spatial statistics) |
 | Per-film grain colour | Yes — `color.json` `base_grain_color` + `color_variation` (unverified) | Partly: spectral-sensitivity + characteristic curves | No per-film grain RGB published | **Derive from datasheet spectral curves / measure per-channel variance** |
 | Halation radius | Text only — `fixed.json` `technical_specs.halation` (no radius) | No (CineStill does not publish one) | Physics only: bloom = light scattered in base + emulsion, order tens of µm | **Measure from scans** (highlight edge profile) |
-| Push response | Yes as text — `film_info.processing`, `iso_grain_relationship` | **Yes** — push times/EI and grain/contrast data are in datasheets | Documented per film | **Digitise datasheet push curves** (real data available) |
+| Push response | Partly — datasheet push/EI data extracted for 15/37 films into `grain_model.json` | **Yes** — push times/EI and grain/contrast data are in datasheets | Documented per film | **Digitise remaining datasheet push curves / measure** |
 
 So: four of the five are not published anywhere per film and must be **measured**;
 one (push response) is genuinely available from datasheets and only needs extracting.
 
-## What we can extract from datasheets we already have
+## What we can extract from datasheets
 
-The downloaded Kodak/Ilford/Fuji PDFs contain more usable data than we have parsed so far:
+The downloaded Kodak/Ilford/Fuji PDFs contain more usable data; push/EI tables
+and single-point granularity values are already extracted for the stocks listed
+in `grain_data.json`, while the following curves remain available to digitise:
 
 - **Push processing** — Kodak F-4016/F-4017/F-4043 and the Ilford sheets list push
   development times and expose-index (EI) tables; Kodak states grain/contrast increase
@@ -56,15 +58,11 @@ The reliable path is to measure real film. Minimal, repeatable method:
 This yields a measured value per film that can replace every `estimated` entry, and it
 also validates the datasheet-derived amplitude.
 
-## Notes on the existing (unverified) repo values
+## Existing baseline values
 
-The app's current values for these fields disagree with the sourced data and with
-each other, e.g.:
-
-- `fixed.json` marks Kodak Portra/Vision3/Ektar as `irregular` though they are tabular.
-- `fixed.json` describes CineStill 800T halation as **cyan**; real halation is red/orange.
-- Ilford Delta is labelled `T-grain` (Kodak trademark) though Ilford uses core-shell.
-- `variation.json` notes carry citation markers (`[36]`, `[92]`…) with no bibliography.
-
-These are carried in `grain_data.json` under `app_baseline` (confidence `unverified`) so
-they can be compared and replaced, not trusted.
+Legacy values from `fixed.json` / `color.json` / `variation.json` / `more.json`
+are preserved in `grain_data.json` under `app_baseline` (confidence
+`unverified`) so they can be compared and replaced, not trusted. The renderer
+uses `grain_model.json` for grain size, morphology and count; historical
+discrepancies that have already been resolved are archived in
+[`docs/HISTORY.md`](../../docs/HISTORY.md).

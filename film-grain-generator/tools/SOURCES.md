@@ -2,6 +2,26 @@
 
 Collected to characterise the 37 film stocks. Primary sources are manufacturer data sheets; anything not published by the manufacturer is marked `estimated`/`derived`.
 
+## kodak_e4000
+- **KODAK PROFESSIONAL EKTACHROME Film E100 - Technical Data E-4000 (rev. 8-18)**
+- https://business.kodakmoments.com/sites/default/files/files/products/e4000_ektachrome_100.pdf
+- Provides: Diffuse RMS granularity 8 (48 um aperture, gross diffuse density 1.0)
+
+## ilford_hp5_mp
+- **ILFORD HP5 Plus negative motion picture film - Fact Sheet**
+- https://bioskoplab.wordpress.com/wp-content/uploads/2011/10/hp5mpic.pdf
+- Provides: Diffuse RMS granularity 16 (Kodak D-96, 6 min at 75F)
+
+## ilford_fp4_mp
+- **ILFORD FP4 Plus negative motion picture film - Fact Sheet**
+- https://bioskoplab.wordpress.com/wp-content/uploads/2011/10/fp4mpic.pdf
+- Provides: Diffuse RMS granularity 10 (Kodak D-96, 5.5 min at 75F)
+
+## fuji_af3_0249e
+- **FUJICOLOR C200 - Product Information Bulletin AF3-0249E**
+- https://asset.fujifilm.com/www/us/files/2019-09/cce1e1943550fc3e76c22411066f0100/films_c200_datasheet_01.pdf
+- Provides: Diffuse RMS granularity 4 (48 um aperture, density 1.0 above minimum density); resolving power 50/125
+
 ## kodak_f4017
 - **KODAK PROFESSIONAL TRI-X 400 Film - Technical Data F-4017 (2007)**
 - https://125px.com/docs/film/kodak/f4017-400TX-2007.pdf

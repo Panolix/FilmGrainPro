@@ -1,7 +1,7 @@
 {
   "productName": "FilmGrainPro",
   "mainBinaryName": "FilmGrainPro",
-  "version": "2.3.6",
+  "version": "2.3.7",
   "identifier": "com.filmgrain.generator",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -25,8 +25,40 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "copyright": "Copyright (c) 2025-2026 Panagiotis Smponias. Licensed under CC BY-NC-SA 4.0.",
+    "targets": [
+      "nsis",
+      "app",
+      "dmg",
+      "deb",
+      "rpm",
+      "appimage"
+    ],
+    "publisher": "Panagiotis Smponias",
+    "homepage": "https://github.com/Panolix/FilmGrainPro/releases",
+    "copyright": "Copyright © 2025-2026 Panagiotis Smponias. Licensed under CC BY-NC-SA 4.0.",
+    "category": "Photography",
+    "shortDescription": "Local-first film grain overlay generator for photographers and filmmakers",
+    "longDescription": "FilmGrainPro generates transparent film-grain overlays from 37 real film stocks, with sourced granularity provenance, adjustable grain controls, preview backgrounds, and PNG or composite export.",
+    "license": "CC-BY-NC-SA-4.0",
+    "licenseFile": "../../LICENSE",
+    "resources": {
+      "../../LICENSE": "resources/licenses/LICENSE",
+      "../../NOTICE": "resources/licenses/NOTICE",
+      "../../COMMERCIAL.md": "resources/licenses/COMMERCIAL.md",
+      "../../CLA.md": "resources/licenses/CLA.md",
+      "../../THIRD_PARTY_LICENSES.md": "resources/licenses/THIRD_PARTY_LICENSES.md",
+      "../public/fonts/LICENSE.txt": "resources/licenses/fonts-LICENSE.txt"
+    },
+    "windows": {
+      "nsis": {
+        "template": "nsis/installer.nsi",
+        "installerHooks": "nsis/hooks.nsh",
+        "installMode": "currentUser",
+        "startMenuFolder": "FilmGrainPro",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

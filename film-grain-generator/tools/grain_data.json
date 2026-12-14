@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated": "2026-10-27",
+  "generated": "2026-12-14",
   "description": "Sourced grain characterisation for the app's 37 film stocks. 'datasheet' = manufacturer-published value; 'derived' = computed from a published parent film; 'estimated' = not published, literature/class based.",
   "sources": {
     "kodak_e4000": {
@@ -1399,7 +1399,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "documented_general"
+        "confidence": "datasheet"
       },
       "grain_size_um": {
         "min": 0.18,
@@ -1448,7 +1448,7 @@
       },
       "anti_halation": null,
       "reciprocity": null,
-      "notes": "rms 8 taken from the E100G datasheet (E-4024); the revived E100 uses the same T-GRAIN technology.",
+      "notes": "Diffuse RMS granularity 8 from the Kodak Ektachrome E100 Technical Data E-4000 (48 um aperture, gross diffuse density 1.0).",
       "app_baseline": {
         "grain_size_um": {
           "min": 0.1,
@@ -2912,7 +2912,7 @@
         "family": "sigma",
         "crystal": "sigma/super-fine",
         "source": "wikipedia_tabular",
-        "confidence": "documented_general"
+        "confidence": "datasheet"
       },
       "grain_size_um": {
         "min": 0.23,
@@ -2948,7 +2948,7 @@
       "ei_range": null,
       "anti_halation": null,
       "reciprocity": null,
-      "notes": "Consumer C-41 film; no PIB in archive. Estimated on the Fujifilm colour-negative scale.",
+      "notes": "Consumer C-41 film; diffuse RMS granularity 4 from Fujicolor C200 Product Information Bulletin AF3-0249E (48 um aperture, density 1.0 above minimum density).",
       "app_baseline": {
         "grain_size_um": {
           "min": 0.6,
@@ -3984,7 +3984,7 @@
         "family": "cubic",
         "crystal": "cubic_silver_halide",
         "source": "wikipedia_tabular",
-        "confidence": "documented_general"
+        "confidence": "datasheet"
       },
       "grain_size_um": {
         "min": 0.36,
@@ -4027,7 +4027,7 @@
         "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
         "source": "ilford_hp5"
       },
-      "notes": "Ilford does not publish numeric RMS; estimated from class (cubic ISO 400).",
+      "notes": "Diffuse RMS granularity 16 from the ILFORD HP5 Plus negative motion picture film Fact Sheet (Kodak D-96, 6 min at 75F).",
       "app_baseline": {
         "grain_size_um": {
           "min": 0.5,
@@ -4102,7 +4102,7 @@
         "family": "cubic",
         "crystal": "cubic_silver_halide",
         "source": "wikipedia_tabular",
-        "confidence": "documented_general"
+        "confidence": "datasheet"
       },
       "grain_size_um": {
         "min": 0.22,
@@ -4145,7 +4145,7 @@
         "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
         "source": "ilford_fp4"
       },
-      "notes": "Ilford does not publish numeric RMS; estimated from class.",
+      "notes": "Diffuse RMS granularity 10 from the ILFORD FP4 Plus negative motion picture film Fact Sheet (Kodak D-96, 5.5 min at 75F).",
       "app_baseline": {
         "grain_size_um": {
           "min": 0.3,

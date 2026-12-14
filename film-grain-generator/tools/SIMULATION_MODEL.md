@@ -10,7 +10,7 @@ grain_model.json  ──►  GrainModel (cached with OnceLock)
                          │
                          ├─ graininess (RMS / PGI)  ─► grain_index()  ─► grain amplitude
                          ├─ grain_size_um (mean/σ)   ─► size sampling + grain count
-                         └─ morphology.family        ─► shape key (tabular / sigma / cubic)
+                         └─ morphology.family        ─► shape key (tabular / sigma / irregular)
 ```
 
 ## Amplitude
@@ -33,11 +33,15 @@ the sourced grain size:
 
 ```
 size_scale  = clamp((0.9 / mean_size_um)^2, 0.3, 3.0)
-grains      = 70000 · (w·h/1024²) · density_multiplier · size_scale
+grains      = 70000 · min(w·h/1024², 1.0) · density_multiplier · size_scale
 ```
 
-Finer emulsions place more (smaller) grains; coarser films fewer. The `0.9 um` reference
-and `70000` constant are calibration choices, not measurements.
+Finer emulsions place more (smaller) grains; coarser films fewer. The canvas is
+treated as a film frame rather than a fixed texture: grain count stays at the
+1024 px baseline above 1024×1024 (clamped at 1.0) while grain pixel size scales
+with `sqrt(w·h/1024²)`, so a larger canvas is a higher-resolution scan of the
+same frame. The `0.9 um` reference and `70000` constant are calibration
+choices, not measurements.
 
 ## Shape / clustering
 
@@ -75,7 +79,8 @@ The Exposure Compensation slider now uses each film's **published push data**
 | Halation radius/intensity | derived from film class, not measured |
 | Clustering probability | `fixed.json` baseline (unverified) |
 
-See `MEASUREMENT.md` for how to replace the modelled fields with measured values.
+See `MEASUREMENT.md` for how to replace the modelled fields with measured values
+and `DATA_REQUIREMENTS.md` for current data coverage.
 
 ## Extracting values from datasheet curves
 

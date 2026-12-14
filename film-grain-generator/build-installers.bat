@@ -1,29 +1,32 @@
 @echo off
-echo 🎬 Film Grain Generator - Building Windows Installer
+setlocal
+echo FilmGrainPro - Building Windows NSIS Installer
 echo ===================================================
 echo.
 
-echo 🧹 Cleaning previous builds...
+echo Cleaning previous builds...
 if exist "src-tauri\target\release\bundle" rmdir /s /q "src-tauri\target\release\bundle"
+if exist "release-assets" rmdir /s /q "release-assets"
 
-echo 📦 Installing dependencies...
-npm install
+echo Installing dependencies...
+call npm ci
+if errorlevel 1 call npm install
 
-echo 🔨 Building Windows installer...
-npm run tauri build
-
-echo.
-echo ✅ Build complete!
-echo.
-echo 📁 Windows installer created in:
-echo    src-tauri\target\release\bundle\msi\
-echo.
-
-if exist "src-tauri\target\release\bundle" (
-    echo 🎉 Generated files:
-    for /r "src-tauri\target\release\bundle" %%f in (*.exe *.msi) do (
-        echo    📦 %%~nxf
-    )
+echo Building per-user NSIS installer and packaging release assets...
+call npm run release:windows
+if errorlevel 1 (
+    echo.
+    echo Build failed.
+    pause
+    exit /b 1
 )
 
+echo.
+echo Build complete!
+echo.
+echo Standardized release assets created in:
+echo    release-assets\
+echo Raw NSIS installer created in:
+echo    src-tauri\target\release\bundle\nsis\
+echo.
 pause

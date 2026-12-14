@@ -22,9 +22,9 @@ A professional desktop application for generating **authentic film grain overlay
 
 ### ⚡ **High Performance**
 - **Multi-threaded Rendering**: Utilizes all CPU cores for fast generation
-- **Adjustable Density**: 0.5x-5.0x multiplier (roughly 10K-1M grains depending on film and canvas)
-- **Fast Preview**: Grain regenerates when a slider is released, with live value readouts
-- **Professional Quality**: Up to 2048x2048 resolution output
+- **Adjustable Density**: 0.5x-5.0x multiplier (roughly 10K-1M grains depending on film and density; grain scales with canvas resolution)
+- **Fast Preview**: Grain regenerates on release and shortly after you pause dragging, with live value readouts
+- **High-Resolution Canvas**: 512-2048 px per side for transparent grain output
 
 ### 🎨 **Professional Controls**
 - **Exposure Compensation**: -2 to +2 stops (simulates over/under exposure)
@@ -38,12 +38,12 @@ A professional desktop application for generating **authentic film grain overlay
 - **Preview Backgrounds**: None (black), 18% gray, luminance ramp, skin tone ramp, alpha matte, or the uploaded image
 - **Background Response**: optionally let preview grain follow the brightness underneath it — weakest in deep shadow and pure white, strongest in the midtones. Preview compositing only; the exported PNG stays neutral
 - **1:1 Inspection**: switch between Fit and 100% actual pixels, then drag to pan across the grain
-- **Data Provenance**: the film panel states whether each stock's granularity is **Measured**, **Derived** or **Modelled**, and shows the published value with its measurement conditions
+- **Data Provenance**: the film panel states whether each stock's granularity is **Measured**, **Derived** or **Modelled**, and shows the graininess value with its measurement or estimate basis and conditions
 
 ### 💾 **Export Options**
 - **Transparent PNG**: Perfect for overlay use in photo/video editing
 - **Composite Export**: Upload your own image and save image + grain together
-- **High Resolution**: Up to 2048x2048 output
+- **High Resolution**: Canvas 512-2048 px per side for the grain PNG; composite export saves at the uploaded image's native resolution
 - **Professional Quality**: Studio-grade output
 
 ## 🎯 **What Makes It Realistic?**
@@ -51,9 +51,9 @@ A professional desktop application for generating **authentic film grain overlay
 This isn't just random noise - it's a **grain model grounded in published film data**:
 
 ### **Film Model (37 Film Stocks):**
-- **Shape-Based Rendering**: Authentic crystal structures - Sigma (Fuji), Tabular (T-Max), Irregular (Tri-X), Cubic (HP5)
+- **Shape-Based Rendering**: Authentic crystal structures - Sigma (Fuji), Tabular (T-Max and Delta core-shell), and Irregular (cubic and sigma emulsions such as Tri-X and HP5)
 - **ISO-Based Behavior**: High ISO films (Delta 3200) show chaotic grain; low ISO films (Ektar 100) are ultra-uniform
-- **Grain Size Model**: Log-normal distribution (~0.16-3.6 µm range) scaled by ISO and emulsion class. Manufacturer datasheets do not publish per-film grain size, so these are documented estimates (see `tools/ESTIMATION.md`)
+- **Grain Size Model**: Log-normal distribution (~0.16-3.56 µm range; per-film estimates labelled as such in the data). Manufacturer datasheets do not publish per-film grain size, so these are documented estimates (see `film-grain-generator/tools/ESTIMATION.md`)
 - **Density From Grain Size**: Grain count is derived from each film's grain size instead of an invented grains-per-mm² figure, so finer emulsions place more, smaller grains
 - **Per-Channel Colour**: Independent cyan/magenta/yellow variation for colour negative and slide films
 - **Pattern Distribution**: Clustered vs random grain placement based on film chemistry
@@ -97,38 +97,105 @@ Notice the differences in **grain size**, **shape**, **color**, **density**, and
 
 *Note: Density multiplier set to 5x for demonstration purposes to clearly show grain characteristics. Images are from an earlier build; the 2.2 model renders different (finer, less opaque) grain.*
 
-## 🚀 **Quick Start**
+## Installation
 
-### **Install a Release (Recommended):**
+Ready-to-run installers are on the
+[Releases](https://github.com/Panolix/FilmGrainPro/releases) page. Asset
+availability varies by release — check the assets list for that release before
+downloading. Windows releases ship a per-user NSIS `.exe` installer; releases
+that include macOS provide a `.dmg`, and releases that include Linux provide
+`.deb`, `.rpm`, and `.AppImage` packages. Linux release builds use Ubuntu 24.04
+as the compatibility baseline so they remain usable on newer Ubuntu releases
+that provide WebKitGTK 4.1.
 
-Download the installer for your platform from [Releases](../../releases):
+### Windows: SmartScreen warning
 
-- **macOS**: `.dmg`
-- **Windows**: `.msi`
-- **Linux**: `.AppImage`, `.deb`, or `.rpm`
+Windows installers are not code-signed, so SmartScreen may warn about an
+unknown publisher. Download only from this repository's Releases page and
+compare the installer's SHA-256 hash with the release's `SHA256SUMS.txt`.
 
-> Release builds are unsigned. On macOS, right-click the app and choose **Open** the first time you launch it; on Windows, SmartScreen may ask you to confirm.
+### macOS: "App is damaged"
 
-### **Build From Source:**
+The macOS build is not signed with a paid Apple Developer certificate, so
+Gatekeeper sometimes refuses to open it. If that happens:
 
-**macOS:**
+1. Move `FilmGrainPro.app` from the `.dmg` into `/Applications`.
+2. Open Terminal and run:
+
+   ```bash
+   xattr -cr /Applications/FilmGrainPro.app
+   ```
+
+3. Open the app normally.
+
+Without signing there isn't a nicer workaround; the command only removes the
+"downloaded from the internet" flag.
+
+## Building from source
+
+You need Node.js 20.19+ and a recent stable Rust toolchain. On Linux you also need
+the usual Tauri system packages (webkit2gtk, gtk3, etc.) — see the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
 ```bash
-# Double-click this file in Finder:
-🎬 SIMPLE INSTALLER.command
+git clone https://github.com/Panolix/FilmGrainPro.git
+cd FilmGrainPro/film-grain-generator
+npm install
+
+npm run tauri dev     # development with hot reload
+npm run tauri build   # installer in src-tauri/target/release/bundle/
 ```
 
-**Windows / cross-platform:**
-```cmd
-# Double-click this file in Explorer, or run:
-python "🎬 INSTALL FILM GRAIN GENERATOR.py"
+Optional helper installers build from source and install the app locally:
+
+- **macOS:** double-click `🎬 SIMPLE INSTALLER.command` in Finder.
+- **Windows / cross-platform:** double-click `🎬 INSTALL FILM GRAIN GENERATOR.py` in Explorer, or run `python "🎬 INSTALL FILM GRAIN GENERATOR.py"`.
+  These helpers require Python 3.8+ (not pre-installed on modern macOS) and guide you through any missing requirements.
+
+## Releases
+
+Releases are tag-driven. From `film-grain-generator/`, sync versions across
+manifests with `npm run sync:version <X.Y.Z>`, update `RELEASE_NOTES.md`, then
+push a matching annotated tag:
+
+```bash
+git tag -a vX.Y.Z -m "FilmGrainPro vX.Y.Z"
+git push origin vX.Y.Z
 ```
 
-### **Prerequisites (source build):**
-- **Node.js 20+** ([Download](https://nodejs.org/))
-- **Rust & Cargo** ([Install](https://rustup.rs/))
-- **Python 3.8+** (used by the cross-platform installer; usually pre-installed on macOS)
+The "Build Installers" workflow builds the Windows, macOS and Linux installers
+and attaches them to the release. The "Auto Release" workflow can bump the
+version, push the tag/release and start the installer build from the Actions
+tab; "Build Installers" can also rebuild an existing tag manually from the
+Actions tab.
 
-The installer will check for these and guide you through any missing requirements.
+To build and package the canonical Windows installer locally:
+
+```bash
+cd film-grain-generator
+npm run release:windows
+```
+
+This builds the per-user NSIS installer only and writes
+`release-assets/FilmGrainPro-<version>-windows-x64-setup.exe` together with
+`release-assets/SHA256SUMS.txt` for uploading to a GitHub release. The
+installer detects and migrates existing per-user installs from earlier
+publisher/product names and legacy MSI installs, keeps a Start Menu folder
+with app and Uninstall shortcuts, and does not produce an MSI so duplicate
+per-machine/per-user installs cannot occur.
+
+## Documentation
+
+- [RELEASE_NOTES.md](RELEASE_NOTES.md) — release notes for the current version
+  (full history on the [Releases](https://github.com/Panolix/FilmGrainPro/releases) page)
+- [film-grain-generator/tools/SIMULATION_MODEL.md](film-grain-generator/tools/SIMULATION_MODEL.md) — how the sourced data drives rendering
+- [film-grain-generator/tools/DATA_REQUIREMENTS.md](film-grain-generator/tools/DATA_REQUIREMENTS.md) — which fields are datasheet, derived, or estimated
+- [film-grain-generator/tools/ESTIMATION.md](film-grain-generator/tools/ESTIMATION.md) — the ISO/morphology model for unmeasurable fields
+- [film-grain-generator/tools/MEASUREMENT.md](film-grain-generator/tools/MEASUREMENT.md) — how to measure the unpublished fields
+- [film-grain-generator/tools/SOURCES.md](film-grain-generator/tools/SOURCES.md) — source list and confidence levels
+- [docs/HISTORY.md](docs/HISTORY.md) — historical archive of superseded data audits, resolved issues and legacy installer notes
+- [film-grain-generator/tools/extracted/README.md](film-grain-generator/tools/extracted/README.md) — datasheet curve reference reads
+- [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) — third-party licenses and bundled license files
 
 ## 📱 **How to Use**
 
@@ -145,7 +212,7 @@ The installer will check for these and guide you through any missing requirement
 5. **Click "Regenerate Grain"** — it stays at the bottom of the panel on every tab. Double-click a slider to reset it, or click its value to type an exact number. **Reset All** restores every control to its startup value.
 6. **Export**: "Save Grain Only" writes a transparent PNG at the canvas resolution; upload an image on the Output tab to composite it with the grain instead
 
-The left-hand info panel shows the selected stock's metrics with provenance — whether its granularity is **Measured**, **Derived** or **Modelled** — alongside ISO, morphology, grain size, clustering and push range.
+The left-hand info panel shows the selected stock's metrics with provenance — whether its granularity is **Measured**, **Derived** or **Modelled**, with the value's measurement or estimate basis and conditions — alongside ISO, morphology, grain size, clustering and push range.
 
 ## 🎨 **Usage Examples**
 
@@ -181,10 +248,7 @@ The left-hand info panel shows the selected stock's metrics with provenance — 
 - **Advanced Clustering**: Per-film grain grouping based on film chemistry
 
 ### **Data & Model Documentation:**
-- `tools/SIMULATION_MODEL.md` - how the sourced data drives rendering
-- `tools/DATA_REQUIREMENTS.md` - which fields are datasheet, derived, or estimated
-- `tools/ESTIMATION.md` - the ISO/morphology model for unmeasurable fields
-- `tools/SOURCES.md` - source list and confidence levels
+See [Documentation](#documentation) for the simulation model, data requirements, estimation, measurement and sources documents under `film-grain-generator/tools/`.
 
 ## 📊 **System Requirements**
 
@@ -222,6 +286,10 @@ Attribution, share-alike and trademark terms: [NOTICE](NOTICE).
 
 See the [LICENSE](LICENSE) file for complete terms.
 
+Third-party components (including the bundled Inter font under the SIL Open Font
+License 1.1) and the license files bundled with the installer are documented in
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
 ## 🙏 **Acknowledgments**
 
 - Film stock data compiled from technical specifications and community research
@@ -230,9 +298,9 @@ See the [LICENSE](LICENSE) file for complete terms.
 
 ## 📞 **Support**
 
-- **Issues**: [GitHub Issues](../../issues)
-- **Discussions**: [GitHub Discussions](../../discussions)
-- **Changelog**: [RELEASE_NOTES.md](RELEASE_NOTES.md)
+- **Issues**: [GitHub Issues](https://github.com/Panolix/FilmGrainPro/issues)
+- **Releases & changelog history**: [GitHub Releases](https://github.com/Panolix/FilmGrainPro/releases)
+- **Current release notes**: [RELEASE_NOTES.md](RELEASE_NOTES.md)
 
 ---
 

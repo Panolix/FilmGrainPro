@@ -6,7 +6,7 @@ Generated from `grain_data.json`. This lists, per film, which grain-relevant fie
 
 | Field | Used for | Current source | Status |
 |---|---|---|---|
-| Graininess (RMS/PGI at D=1.0) | grain amplitude | datasheet / class-derived / estimated | 17/37 datasheet |
+| Graininess (RMS/PGI at D=1.0) | grain amplitude | datasheet / class-derived / estimated | 21/37 datasheet |
 | Grain size distribution (mean, spread) | grain size + count | literature/ISO model | **all estimated** |
 | Morphology (tabular/cubic/core-shell/sigma) | grain shape | datasheets + general docs | good |
 | Clustering probability / correlation length | cluster pass | app_baseline | **all unverified** |
@@ -16,11 +16,11 @@ Generated from `grain_data.json`. This lists, per film, which grain-relevant fie
 
 ## Graininess coverage
 
-- datasheet: 17  |  derived: 7  |  estimated from curve: 3  |  estimated: 10
+- datasheet: 21  |  derived: 6  |  estimated from curve: 3  |  estimated: 7
 
-- **Black & white** (12): datasheet=4, estimated=8
-- **Colour negative** (19): datasheet=9, derived=5, estimated=2, estimated_from_curve=3
-- **Colour slide** (6): datasheet=4, derived=2
+- **Black & white** (12): datasheet=6, estimated=6
+- **Colour negative** (19): datasheet=10, derived=5, estimated=1, estimated_from_curve=3
+- **Colour slide** (6): datasheet=5, derived=1
 
 ## Per-film status
 
@@ -33,7 +33,7 @@ Generated from `grain_data.json`. This lists, per film, which grain-relevant fie
 | CineStill 50D | Colour negative | 6 rms_diffuse | derived | estimated | estimated | unverified | yes | - |
 | CineStill 800T | Colour negative | 7 rms_diffuse | derived | estimated | estimated | unverified | yes | - |
 | Fuji Acros 100 | Black & white | 7 rms_diffuse | datasheet | estimated | estimated | n/a | - | - |
-| Fuji C200 | Colour negative | 4 rms_diffuse | estimated | estimated | estimated | unverified | - | - |
+| Fuji C200 | Colour negative | 4 rms_diffuse | datasheet | estimated | estimated | unverified | - | - |
 | Fuji Natura 1600 | Colour negative | 6 rms_diffuse | estimated | estimated | estimated | unverified | - | - |
 | Fuji Neopan 1600 | Black & white | 18 rms_diffuse | estimated | estimated | estimated | n/a | - | - |
 | Fuji Neopan 400 | Black & white | 12 rms_diffuse | estimated | estimated | estimated | n/a | - | - |
@@ -47,10 +47,10 @@ Generated from `grain_data.json`. This lists, per film, which grain-relevant fie
 | Ilford Delta 100 | Black & white | 7 rms_diffuse | estimated | estimated | estimated | n/a | - | yes |
 | Ilford Delta 3200 | Black & white | 22 rms_diffuse | estimated | estimated | estimated | n/a | - | yes |
 | Ilford Delta 400 | Black & white | 11 rms_diffuse | estimated | estimated | estimated | n/a | - | yes |
-| Ilford FP4 Plus | Black & white | 11 rms_diffuse | estimated | estimated | estimated | n/a | - | yes |
-| Ilford HP5 Plus | Black & white | 17 rms_diffuse | estimated | estimated | estimated | n/a | - | yes |
+| Ilford FP4 Plus | Black & white | 10 rms_diffuse | datasheet | estimated | estimated | n/a | - | yes |
+| Ilford HP5 Plus | Black & white | 16 rms_diffuse | datasheet | estimated | estimated | n/a | - | yes |
 | Ilford Pan F Plus 50 | Black & white | 7 rms_diffuse | estimated | estimated | estimated | n/a | - | yes |
-| Kodak Ektachrome E100 | Colour slide | 8 rms_diffuse | derived | estimated | estimated | unverified | - | yes |
+| Kodak Ektachrome E100 | Colour slide | 8 rms_diffuse | datasheet | estimated | estimated | unverified | - | yes |
 | Kodak Ektar 100 | Colour negative | 24 pgi | datasheet | estimated | estimated | unverified | - | - |
 | Kodak Gold 200 | Colour negative | 44 pgi | datasheet | estimated | estimated | unverified | - | - |
 | Kodak Portra 160 | Colour negative | 28 pgi | datasheet | estimated | estimated | unverified | - | - |
@@ -66,12 +66,12 @@ Generated from `grain_data.json`. This lists, per film, which grain-relevant fie
 
 ## What is still needed, by priority
 
-1. **Grain size distribution per film (mean + spread, µm).** Not published by any manufacturer; currently a single literature/ISO model. Needed for grain size AND count to differ correctly between films. Obtain by **scan measurement** of each stock (autocorrelation / power-spectral density) - see `MEASUREMENT.md`.
-2. **Clustering (probability + correlation length).** Currently the unverified `fixed.json`/`more.json` baseline. Needed for authentic grain clumping. Obtain by measuring spatial statistics from scans.
+1. **Grain size distribution per film (mean + spread, µm).** Not published by any manufacturer; currently per-film literature/ISO-class estimates (all `estimated` in `grain_data.json`). Obtain by **scan measurement** of each stock (autocorrelation / power-spectral density) - see `MEASUREMENT.md`.
+2. **Clustering (probability + correlation length).** Currently estimated from the unverified `fixed.json`/`more.json` baseline. Obtain by measuring spatial statistics from scans.
 3. **Per-channel grain colour for colour negative and slide films.** Currently the unverified `color.json` values. Derive from datasheet spectral-sensitivity curves (the spectral pages we can digitise) or measure per-channel variance from scans.
-4. **Graininess for the 10 estimated + 7 derived + 3 curve-estimated films.** Ilford (6), Fuji Neopan 400/1600, Fuji C200/Natura are the estimated ones; Agfa/CineStill/Ektachrome are derived from published parents; the Vision3 stocks are estimated from datasheet curves. Datasheets for Ilford publish no numeric RMS, so these need measurement or a documented third-party value.
+4. **Graininess for the 7 estimated + 6 derived + 3 curve-estimated films.** Estimated: Fuji Natura 1600, Fuji Neopan 1600, Fuji Neopan 400, Ilford Delta 100, Ilford Delta 3200, Ilford Delta 400, Ilford Pan F Plus 50. Derived: Agfa CT Precisa 100, Agfa Vista 200, Agfa Vista 400, CineStill 400D, CineStill 50D, CineStill 800T. Curve-estimated: Kodak Vision3 250D, Kodak Vision3 500T, Kodak Vision3 50D. Obtain by measurement or a documented manufacturer value.
 5. **Halation radius/intensity for CineStill** (and any other halating stock). Currently derived; measure from a highlight on real footage/scans.
-6. **Push-response curves (grain vs push) for more films.** Datasheet push tables exist for Kodak B&W, Portra 800, E100, Provia/Velvia; extend to the rest, and to the exposure-slider mapping.
+6. **Push-response curves (grain vs push) for the remaining films.** Datasheet push tables are already extracted for 15/37 films; extend to the rest, and refine the exposure-slider mapping.
 
 ## Not needed for this version
 
@@ -84,7 +84,7 @@ A dedicated search was done for the missing fields. The findings:
 - **Literature (class level, not per film):** Kodak's T-Grain paper (Kofron & Booms, *J. Soc. Photogr. Sci. Tech. Japan* 49(6), 1986) gives tabular grain dimensions - ~2.33 um equivalent diameter x 0.12 um thickness (aspect 22.6:1), 3:1-5:1 aspect for production tabular colour emulsions - and cubic reference emulsions ~1-1.4 um. This is used to justify the grain-size model, but it is not per film.
 - **No public database, datasheet or paper publishes, per film:** grain-size distribution, clustering (spatial correlation), per-channel grain colour, or halation radius. These are internal emulsion/coating properties.
 - Datasheet **spectral-sensitivity / MTF / granularity curves** can be digitised for colour and granularity *trends*, but they do not yield grain size or clustering.
-- Search engines returned no third-party compiled dataset (RMS/PGI for Ilford and Neopan included); the only route is measurement.
+- No third-party compiled dataset was found for the remaining unpublished values (for example Ilford Delta/Pan F, Fuji Neopan and Natura graininess); the reliable route is measurement or a documented manufacturer value.
 
 ## Practical conclusion
 

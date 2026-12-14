@@ -14,7 +14,7 @@
 - [ ] This is my own work, and I have permission from my employer if it owns my
       work output.
 - [ ] I have not added code under a license that conflicts with CC BY-NC-SA 4.0.
-- [ ] `npm run build` passes.
+- [ ] `cd film-grain-generator && npm run build` passes.
 
 ## Notes for the reviewer
 

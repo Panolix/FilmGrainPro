@@ -4,16 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release (e.g., 1.0.8)'
+        description: 'Version to release (e.g., 2.3.7)'
         required: true
-        default: '1.0.8'
+        type: string
 
 jobs:
   auto-release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    
+      actions: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -37,52 +38,43 @@ jobs:
       - name: Update version in files
         run: |
           NEW_VERSION="${{ steps.new_version.outputs.version }}"
-          
-          # Update package.json
-          sed -i "s/\"version\": \".*\"/\"version\": \"$NEW_VERSION\"/" film-grain-generator/package.json
-          
-          # Update Cargo.toml - ONLY the package version (line 2)
-          sed -i "2s/version = \".*\"/version = \"$NEW_VERSION\"/" film-grain-generator/src-tauri/Cargo.toml
-          
-          # Update tauri.conf.json
-          sed -i "s/\"version\": \".*\"/\"version\": \"$NEW_VERSION\"/" film-grain-generator/src-tauri/tauri.conf.json
-          
-          echo "Updated version to $NEW_VERSION in all files"
+          cd film-grain-generator
+          node scripts/sync-version.mjs "$NEW_VERSION"
 
       - name: Generate release notes
         id: release_notes
         run: |
           NEW_VERSION="${{ github.event.inputs.version }}"
-          
+
           # Get commits since last tag
           COMMITS=$(git log --oneline $(git describe --tags --abbrev=0)..HEAD 2>/dev/null || git log --oneline -10)
-          
+
           # Create release notes
           cat > release_notes.md << EOF
-          🎬 FilmGrainPro v$NEW_VERSION
-          
+          # FilmGrainPro v$NEW_VERSION
+
           ## What's Changed
-          
+
           EOF
-          
+
           # Parse commits for features and fixes
           echo "$COMMITS" | while read -r line; do
             if echo "$line" | grep -qi "feat\|feature\|add"; then
-              echo "✨ $line" >> release_notes.md
+              echo "- $line" >> release_notes.md
             elif echo "$line" | grep -qi "fix\|bug"; then
-              echo "🐛 $line" >> release_notes.md
+              echo "- $line" >> release_notes.md
             elif echo "$line" | grep -qi "perf\|optim\|speed"; then
-              echo "⚡ $line" >> release_notes.md
+              echo "- $line" >> release_notes.md
             elif echo "$line" | grep -qi "doc\|readme"; then
-              echo "📚 $line" >> release_notes.md
+              echo "- $line" >> release_notes.md
             else
-              echo "🔧 $line" >> release_notes.md
+              echo "- $line" >> release_notes.md
             fi
           done
-          
+
           echo "" >> release_notes.md
           echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/$(git describe --tags --abbrev=0)...v$NEW_VERSION" >> release_notes.md
-          
+
           # Set output for next step
           {
             echo "notes<<EOF"
@@ -93,27 +85,29 @@ jobs:
       - name: Commit version bump
         run: |
           NEW_VERSION="${{ steps.new_version.outputs.version }}"
-          
+
           # Configure git
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          
+
           # Check if there are actually changes to commit
-          if git diff --quiet film-grain-generator/package.json film-grain-generator/src-tauri/Cargo.toml film-grain-generator/src-tauri/tauri.conf.json; then
+          if git diff --quiet film-grain-generator/package.json film-grain-generator/package-lock.json film-grain-generator/src-tauri/Cargo.toml film-grain-generator/src-tauri/Cargo.lock film-grain-generator/src-tauri/tauri.conf.json; then
             echo "No version changes detected, skipping commit"
             exit 0
           fi
-          
+
           # Pull latest changes to avoid conflicts
           git pull origin ${{ github.ref_name }} --rebase || true
-          
+
           # Add and commit changes
           git add film-grain-generator/package.json
+          git add film-grain-generator/package-lock.json
           git add film-grain-generator/src-tauri/Cargo.toml
+          git add film-grain-generator/src-tauri/Cargo.lock
           git add film-grain-generator/src-tauri/tauri.conf.json
-          
-          git commit -m "🔖 Bump version to v$NEW_VERSION [skip ci]"
-          
+
+          git commit -m "Bump version to v$NEW_VERSION [skip ci]"
+
           # Push with retry logic
           for i in {1..3}; do
             if git push origin ${{ github.ref_name }}; then
@@ -138,9 +132,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Trigger installer build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run createInstaller.yml \
+            --repo "${{ github.repository }}" \
+            --ref "${{ github.ref_name }}" \
+            -f tag="v${{ steps.new_version.outputs.version }}"
+
       - name: Output summary
         run: |
           NEW_VERSION="${{ steps.new_version.outputs.version }}"
-          echo "🎉 Successfully created release v$NEW_VERSION"
-          echo "📦 Installers will be built automatically by the build workflow"
-          echo "🔗 Release URL: https://github.com/${{ github.repository }}/releases/tag/v$NEW_VERSION"
+          echo "Successfully created release v$NEW_VERSION"
+          echo "Installer build dispatched via the Build Installers workflow"
+          echo "Release URL: https://github.com/${{ github.repository }}/releases/tag/v$NEW_VERSION"
