@@ -13,6 +13,29 @@ Everything runs locally on your machine.
 
 **[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)**
 
+## Screenshots
+
+![FilmGrainPro interface](Images%20Readme/Overview.png)
+
+**App overview** — film stock info panel with technical specifications on the left, live grain generation canvas in the centre, precision toolbox with sliders and selectors on the right, and real-time performance metrics at the bottom. *These screenshots predate the 2.3.4 interface refresh; the current build uses a three-column layout with a persistent action bar and renders different grain.*
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <img src="Images%20Readme/Fuji%20Acros%20100.png" alt="Fuji Acros 100 grain sample" width="100%"><br>
+      <b>Fuji Acros 100 (B&amp;W)</b><br>
+      <sub>Fine, sharp sigma-crystal grains with tight clustering.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="Images%20Readme/Fuji%20Pro%20400H.png" alt="Fuji Pro 400H grain sample" width="100%"><br>
+      <b>Fuji Pro 400H (Colour)</b><br>
+      <sub>Larger, softer colour grains with organic distribution.</sub>
+    </td>
+  </tr>
+</table>
+
+Notice the differences in **grain size**, **shape**, **colour**, **density** and **clustering patterns** — the same cues that distinguish these stocks on real film. *Grain density multiplier is set to 5× for demonstration; the sample images are from an earlier build, and the current model renders finer, less opaque grain.*
+
 ## Features
 
 - **37 film stocks** — black-and-white, colour negative and slide films with per-film grain size, shape (sigma, tabular or irregular), clustering, colour variation and contrast behaviour.
