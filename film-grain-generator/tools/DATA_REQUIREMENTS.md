@@ -75,7 +75,7 @@ Generated from `grain_data.json`. This lists, per film, which grain-relevant fie
 
 ## Not needed for this version
 
-- Density-dependent granularity curves and characteristic curves: these modulate grain against image tone, but the app renders grain on a **black/transparent background** with no underlying image density, so they do not apply. The graininess value we use is the curve's value at D=1.0.
+- Density-dependent granularity curves and characteristic curves: these modulate grain against image tone. The exported grain plate is neutral, and the uploaded-image preview/composite is a visual aid rather than a full tone-dependent emulsion simulation, so these curves are not used yet. The graininess value is the curve's value at D=1.0.
 
 ## External sources: what exists and what does not
 
