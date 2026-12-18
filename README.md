@@ -17,7 +17,7 @@ Everything runs locally on your machine.
 
 ![FilmGrainPro interface](Images%20Readme/Overview.png)
 
-**App overview** — film stock info panel with technical specifications on the left, live grain generation canvas in the centre, precision toolbox with sliders and selectors on the right, and real-time performance metrics at the bottom. *These screenshots predate the 2.3.4 interface refresh; the current build uses a three-column layout with a persistent action bar and renders different grain.*
+**App overview** — film stock info panel with technical specifications on the left, live grain generation canvas in the centre, precision toolbox with sliders and selectors on the right, and real-time performance metrics at the bottom. *These screenshots show an earlier interface; the current build uses a three-column layout with a persistent action bar and renders grain differently.*
 
 <table align="center">
   <tr>
@@ -38,12 +38,12 @@ Notice the differences in **grain size**, **shape**, **colour**, **density** and
 
 ## Features
 
-- **37 film stocks** — black-and-white, colour negative and slide films with per-film grain size, shape (sigma, tabular or irregular), clustering, colour variation and contrast behaviour.
-- **Provenance in the app** — the film panel labels each stock's granularity as **Measured**, **Derived** or **Modelled** and shows the value and its basis.
-- **Grain controls** — exposure compensation (-2 to +2 stops), grain size (0.2×–5×), opacity (20–100%), density (0.5×–5×), film age (0–10 years), storage temperature and canvas size (16–2048 px; image uploads preserve aspect ratio, including panoramas).
-- **Live preview** — inspect grain over black, 18% grey, luminance and skin-tone ramps, an alpha matte or your own image; optional background response, Fit or 100% view with drag-to-pan.
-- **Export** — transparent PNG at the chosen canvas size, or composite the grain over an uploaded image at the image's native resolution.
-- **Fast native rendering** — multi-threaded Rust generation with stale renders discarded when settings change.
+- **37 film stocks.** Black-and-white, colour negative and slide films with per-film grain size, shape (sigma, tabular or irregular), clustering, colour variation and contrast behaviour.
+- **Provenance in the app.** The film panel labels each stock's granularity as **Measured**, **Derived** or **Modelled**, and shows the value and its basis.
+- **Grain controls.** Exposure compensation (-2 to +2 stops), grain size (0.2×–5×), opacity (20–100%), density (0.5×–5×), film age (0–10 years), storage temperature and canvas size (16–2048 px; image uploads preserve aspect ratio, including panoramas).
+- **Live preview.** Inspect grain over black, 18% grey, luminance and skin-tone ramps, an alpha matte or your own image; optional background response, Fit or 100% view with drag-to-pan.
+- **Export.** Save a transparent PNG at the chosen canvas size, or composite the grain over an uploaded image at the image's native resolution.
+- **Fast native rendering.** Multi-threaded Rust generation with stale renders discarded when settings change.
 
 ## How the grain model works
 
@@ -53,19 +53,25 @@ See the model documentation under [`film-grain-generator/tools/`](film-grain-gen
 
 ## Installation
 
-Installers are on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/latest) page:
+Installers are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/latest) page:
 
-| Platform | Asset |
+| Platform | Installer |
 | --- | --- |
-| Windows x64 | `FilmGrainPro-<version>-windows-x64-setup.exe` (per-user NSIS installer, WebView2 bundled offline) |
-| macOS Apple Silicon (arm64) | `FilmGrainPro_<version>_aarch64.dmg` |
-| Linux x64 | `FilmGrainPro_<version>_amd64.deb`, `FilmGrainPro-<version>-1.x86_64.rpm`, `FilmGrainPro_<version>_amd64.AppImage` |
+| Windows x64 | `FilmGrainPro-<version>-windows-x64-setup.exe` — per-user NSIS installer; includes the WebView2 offline runtime |
+| macOS (Apple Silicon) | `FilmGrainPro_<version>_aarch64.dmg` |
+| Linux x64 (Debian/Ubuntu) | `FilmGrainPro_<version>_amd64.deb` |
 
-> **macOS support:** FilmGrainPro releases now target **Apple Silicon (arm64) only**. Intel Mac builds are no longer produced; releases up to and including v2.3.8 remain available for Intel Macs.
+On Linux, install the package with:
 
-> **Self-contained builds.** The app ships as a native binary with its Rust dependencies, film data, UI, and Inter font embedded — no Node.js, Python, ImageMagick, or model downloads are needed at runtime. The Windows installer bundles Microsoft's WebView2 offline installer so a clean Windows 10/11 x64 machine can install without an internet connection. Linux `.deb`/`.rpm` packages declare their WebKitGTK/GTK runtime dependencies; AppImages may require FUSE. macOS uses the built-in system WebKit.
+```bash
+sudo apt install ./FilmGrainPro_<version>_amd64.deb
+```
 
-> **Unsigned / notarization-free builds.** Windows SmartScreen may warn about an unknown publisher; verify any downloaded asset against the release's `SHA256SUMS.txt` (it covers every attached Windows, macOS and Linux asset). The macOS app is ad-hoc signed (not notarized), so Gatekeeper will ask you to confirm first launch: move `FilmGrainPro.app` to `/Applications`, then approve it in **System Settings → Privacy & Security → Open Anyway** (or right-click → Open). If your browser still marks the downloaded app as blocked/damaged, run `xattr -cr /Applications/FilmGrainPro.app` once and open it normally. It should no longer report a corrupted bundle.
+> **macOS support:** FilmGrainPro releases target **Apple Silicon (arm64) only**. Intel Macs are not supported.
+
+> **Self-contained builds.** The app ships as a native binary with its Rust dependencies, film data, UI and Inter font embedded — no Node.js, Python, ImageMagick or model downloads are needed at runtime. The Windows installer includes Microsoft's WebView2 offline installer so a clean Windows 10/11 x64 machine can install without an internet connection. Linux packages declare their WebKitGTK/GTK runtime dependencies; macOS uses the built-in system WebKit.
+
+> **Unsigned builds.** Windows SmartScreen may warn about an unknown publisher; choose **More info → Run anyway** if you downloaded the installer from this repository. The macOS app is ad-hoc signed (not notarized), so Gatekeeper will ask you to confirm first launch: move `FilmGrainPro.app` to `/Applications`, then approve it in **System Settings → Privacy & Security → Open Anyway** (or right-click → **Open**). If macOS reports the bundle as damaged, run `xattr -cr /Applications/FilmGrainPro.app` once and open it normally.
 
 ## Usage
 
@@ -88,7 +94,7 @@ npm run tauri dev     # development
 npm run tauri build   # platform bundles in src-tauri/target/release/bundle/
 ```
 
-The canonical Windows installer can be packaged with `npm run release:windows`.
+The canonical Windows installer can be packaged locally with `npm run release:windows`.
 
 ## Documentation
 

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release (e.g., 2.3.9)'
+        description: 'Version to release (e.g., 1.0.0)'
         required: true
         type: string
 
@@ -37,7 +37,7 @@ jobs:
           NEW_VERSION: ${{ github.event.inputs.version }}
         run: |
           if ! [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid version '$NEW_VERSION'. Expected SemVer like 2.3.9 or 2.4.0-beta.1"
+            echo "::error::Invalid version '$NEW_VERSION'. Expected SemVer like 1.0.0 or 1.1.0-beta.1"
             exit 1
           fi
           echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"

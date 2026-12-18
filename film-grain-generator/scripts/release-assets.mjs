@@ -1,20 +1,17 @@
 #!/usr/bin/env node
 /**
  * Collects the local Windows NSIS installer under the canonical release asset
- * name and writes a SHA256SUMS.txt file for GitHub releases.
+ * name for GitHub releases.
  *
  * Output:
  *   release-assets/FilmGrainPro-<version>-windows-x64-setup.exe
- *   release-assets/SHA256SUMS.txt
  */
-import { createHash } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,13 +44,5 @@ const assetName = `${productName}-${version}-windows-x64-setup.exe`;
 const outputPath = path.join(outputDir, assetName);
 copyFileSync(sourcePath, outputPath);
 
-const digest = createHash("sha256")
-  .update(readFileSync(outputPath))
-  .digest("hex");
-const checksumPath = path.join(outputDir, "SHA256SUMS.txt");
-writeFileSync(checksumPath, `${digest}  ${assetName}\n`, "utf8");
-
 console.log(`Prepared ${assetName}`);
-console.log(`SHA-256: ${digest}`);
 console.log(`Wrote: ${path.relative(root, outputPath)}`);
-console.log(`Wrote: ${path.relative(root, checksumPath)}`);
