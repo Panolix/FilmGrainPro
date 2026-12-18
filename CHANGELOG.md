@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.3.6 — 2026-12-18
+
+- Keep grain size, native-pixel texture and optical blur fixed to the established 4K UHD look; scale grain count by pixel area. Full HD plates may be visibly stronger than older versions.
+- Selectively port FilmGrainPro v2.3.9 binary preview IPC, background generation, cancellation, compact pixel batches, native frame saving, film model updates and image import/compositing improvements.
+- Darken scrollbars throughout the interface.
+- Retain all three MOV modes, 4K export, portable settings, Soft toggle and native-pixel panning. Add regression tests for resolution-independent texture and alpha contrast.
+
 ## v2.3.5 — 2026-11-03
 
 - Fix MOV export refusing its own reserved temporary file after the filename change.

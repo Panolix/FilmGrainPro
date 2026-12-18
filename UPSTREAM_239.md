@@ -12,4 +12,4 @@ Original copyright Panagiotis Smponias; adapted under CC BY-NC-SA 4.0.
 - Upload chooses Original and Current Canvas, sets exact slider values, generates once. MOV export still independently enforces even dimensions and its existing resolution limits.
 - No packaging, OS targets, dependency versions or portable settings changes.
 
-Windows CI must pass before user acceptance. Actual performance and visual comparison on Windows remain required.
+Windows CI and manual acceptance passed for the selective port. FGG additionally uses a fixed UHD native-pixel grain scale, area-proportional particle count, and dark scrollbars. Performance gains have not been benchmarked on the user's hardware.

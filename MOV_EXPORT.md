@@ -27,8 +27,10 @@ depends on the source footage and blending strength.
 
 Choose **Full HD** for 1920 × 1080 footage or **4K UHD** for 3840 × 2160 footage.
 Use **4K DCI** for 4096 × 2160 projects. Frames are generated at that resolution,
-not generated at 4K and then resized. Grain size is measured in output pixels,
-so adjust Size Multiplier when changing resolution to match the look you want.
+not generated at 4K and then resized. Grain size and optical softening are fixed
+in output pixels using the established 4K UHD look; particle count scales with
+pixel area. Changing resolution no longer weakens or enlarges the visible grain.
+Older Full HD settings can look stronger; reduce Opacity or blend strength as needed.
 Choose the intended frame rate to minimize later frame duplication or dropping.
 
 The saved MOV is ready to select as an overlay plate; no HEVC cache or separate
@@ -66,7 +68,7 @@ The preview and MOV export now generate grain at the same selected MOV resolutio
 
 Fit scales the image for viewing and can smooth fine grain. Use 100% — Actual Pixels and drag the image to inspect grain at one image pixel per physical display pixel, including on high-DPI displays. The preview reports its generated dimensions and display scale. PNG saves the generated preview at its actual dimensions, preserving transparent grain data.
 
-Frames are independently randomized, so preview and MOV share grain characteristics rather than identical particles. The preview is displayed in 8-bit RGBA and does not simulate ProRes compression or another application's compositing. Grain strength and the resolution-dependent grain algorithm are unchanged.
+Frames are independently randomized, so preview and MOV share grain characteristics rather than identical particles. The preview is displayed in 8-bit RGBA and does not simulate ProRes compression or another application's compositing. At 100% the texture has comparable strength and size across output resolutions; random particles are not identical.
 
 At 100%, hold the primary mouse button and drag to pan in any direction. Scrollbars are hidden. Releasing the button ends the drag, including outside the preview.
 
@@ -76,7 +78,7 @@ The main window also remembers its normal size, desktop position and maximized s
 
 Advanced now has an Optical Softening On / Off selector (On by default). It is saved with the other parameters and reset by Advanced Restore Defaults. The same backend setting is used for preview generation, PNG and every MOV frame. Off bypasses only the full-frame optical Gaussian; the improved small-grain rasterizer and wider cluster distribution remain active. This is a rendering change: softening can reduce visible grain peaks even though opacity, density and size controls are unchanged.
 
-The Gaussian follows the upstream output-scale sigma (0.45 times the canvas scale). It operates on premultiplied RGBA, then returns straight RGBA, avoiding dark fringes around transparency. The two passes run on the existing Rayon CPU thread pool. This does not use the GPU.
+The Gaussian is fixed at the established 4K UHD sigma (approximately 1.266 output pixels), independent of resolution. It operates on premultiplied RGBA, then returns straight RGBA, avoiding dark fringes around transparency. The two passes run on the existing Rayon CPU thread pool. This does not use the GPU.
 
 The default 50% Gray + Dark Grain view still matches the mean-centered neutral-gray MOV conversion. Additional 18% Gray, luminance and skin ramps, and Alpha Matte are diagnostic views. Background Response uses browser overlay compositing only, does not change PNG/MOV data and is disabled for the neutral-gray reference and Alpha Matte. It is not a preview of another application's video compositing pipeline.
 

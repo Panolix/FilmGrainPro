@@ -34,15 +34,15 @@ the sourced grain size:
 
 ```
 size_scale  = clamp((0.9 / mean_size_um)^2, 0.3, 3.0)
-grains      = 70000 · min(w·h/1024², 1.0) · density_multiplier · size_scale
+grains      = max(1, floor(70000 · (w·h)/(3840·2160) · density_multiplier · size_scale))
 ```
 
 Finer emulsions place more (smaller) grains; coarser films fewer. The canvas is
-treated as a film frame rather than a fixed texture: grain count stays at the
-1024 px baseline above 1024×1024 (clamped at 1.0) while grain pixel size scales
-with `sqrt(w·h/1024²)`, so a larger canvas is a higher-resolution scan of the
-same frame. The `0.9 um` reference and `70000` constant are calibration
-choices, not measurements.
+a native-pixel compositing plate: count scales with area while grain radius is
+calibrated to the previous 4K UHD scale (2.8125) at every output resolution.
+Optical Softening likewise uses a fixed UHD sigma of approximately 1.266 pixels.
+This preserves the UHD reference look and improves Full HD grain visibility.
+The `0.9 um` reference and `70000` constant are calibration choices, not measurements.
 
 ## Shape / clustering
 
@@ -90,7 +90,7 @@ Legacy baseline data that does not drive the renderer is kept only for provenanc
 `imagecolors.json`, `more.json` `aging_effects` / `clustering_data`, and unused
 fields in `fixed.json` (density/mm², prominence, digital-simulation hints). The active
 inputs are `grain_model.json`, `color.json`, `variation.json`, and `more.json`
-`color_crossover`; `tools/validate_data.py` enforces their invariants in CI and `fixed.json`
+`color_crossover`; `tools/validate_data.py` checks their invariants and `fixed.json`
 metadata is synchronised from `grain_model.json` by `build_grain_data.py`.
 
 See `MEASUREMENT.md` for how to replace the modelled fields with measured values

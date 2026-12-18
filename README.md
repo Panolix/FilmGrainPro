@@ -6,7 +6,7 @@ A professional desktop application for generating **authentic film grain overlay
 ![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue)
 ![Built with](https://img.shields.io/badge/Built%20with-Rust%20%7C%20Tauri%20%7C%20JavaScript-orange)
 
-Windows portable fork release: [Film Grain Generator v2.3.4](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.3.4). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
+Windows portable fork release: [Film Grain Generator v2.3.6](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.3.6). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
 
 ## 📸 **App Overview**
 
@@ -24,23 +24,23 @@ Windows portable fork release: [Film Grain Generator v2.3.4](https://github.com/
 
 ### ⚡ **High Performance**
 - **Multi-threaded Rendering**: Utilizes all CPU cores for fast generation
-- **Adjustable Density**: 10K-200K grains (0.5x-5.0x multiplier) with real-time performance controls
+- **Adjustable Density**: 0.5x–5.0x multiplier, with grain count proportional to output pixel area
 - **Instant Preview**: Real-time slider updates with optimized rendering
-- **Professional Quality**: Up to 2048x2048 resolution output
+- **Professional Quality**: Up to 4K DCI output; consistent grain at native pixel scale
 
 ### 🎨 **Professional Controls**
 - **Exposure Compensation**: -2 to +2 stops (simulates over/under exposure)
 - **Grain Size**: 0.2x-5.0x size multiplier  
 - **Grain Opacity**: 20-100% visibility control
 - **Grain Density**: 0.5x-5.0x multiplier (film stock dependent)
-- **Canvas Size**: 512-2048px output resolution
+- **Canvas Size**: Flexible canvas plus Full HD, 4K UHD and 4K DCI MOV presets
 
 ### 💾 **Export Options**
 - **Transparent PNG**: Perfect for overlay use in photo/video editing
 - **Grain MOV**: Export randomized grain sequences as neutral-gray ProRes 422 HQ / 4444 or transparent ProRes 4444 video
 - **Portable Settings**: Remember all parameter pages in settings.json beside the executable, with per-page Restore Defaults
 - **Directory Settings**: Configure FFmpeg and output locations; FFmpeg is not bundled
-- **High Resolution**: Up to 2048x2048 output
+- **High Resolution**: Up to 4096 × 2160 MOV output
 - **Professional Quality**: Ready for commercial design work
 
 See [MOV Export](MOV_EXPORT.md) for video export, gray preview, and configuration details.
@@ -53,7 +53,7 @@ This isn't just random noise - it's **scientifically accurate film grain simulat
 - **Shape-Based Rendering**: Authentic crystal structures - Sigma (Fuji), Tabular (T-Max), Irregular (Tri-X), Cubic (HP5)
 - **ISO-Based Behavior**: High ISO films (Delta 3200) show chaotic grain; low ISO films (Ektar 100) are ultra-uniform
 - **Real Size Variation**: Uses actual min/max grain sizes from film specifications (0.3-2.0 micrometers)
-- **Ultra-High Density**: Up to 1M+ grains based on real grains per mm² data (2.5x enhanced density)
+- **Calibrated Density**: Grain count derived from the sourced grain-size model and output pixel area
 - **Multi-Layer Color Simulation**: Separate cyan, magenta, yellow emulsion layers for color films
 - **Pattern Distribution**: Clustered vs random grain placement based on film chemistry
 - **Edge Type Rendering**: Soft, sharp, hard, crystalline edges matching real film characteristics
