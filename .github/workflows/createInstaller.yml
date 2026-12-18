@@ -16,7 +16,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Ensure a single release exists for the tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
+          if [ -z "$existing" ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --title "FilmGrainPro ${TAG#v}" --notes-file RELEASE_NOTES.md
+            echo "Created draft release $TAG"
+          else
+            echo "Using existing release $TAG (id $existing)"
+          fi
+
   build:
+    needs: prepare
     permissions:
       contents: write
     strategy:
@@ -154,12 +177,19 @@ jobs:
           mkdir -p release-dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release-dist --clobber
           rm -f release-dist/SHA256SUMS.txt
+          for pattern in '-windows-x64-setup.exe' '_aarch64.dmg' '_amd64.deb' '.rpm' '_amd64.AppImage'; do
+            if ! find release-dist -maxdepth 1 -type f -name "*${pattern}" | grep -q .; then
+              echo "::error::Missing expected release asset matching *${pattern}"
+              exit 1
+            fi
+          done
+          # Write the checksum file outside release-dist so find does not hash it.
           (
             cd release-dist
-            find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | xargs -r sha256sum > SHA256SUMS.txt
-          )
-          cat release-dist/SHA256SUMS.txt
-          gh release upload "$TAG" release-dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+            find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | xargs -r sha256sum
+          ) > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           if [[ "$TAG" == *-* ]]; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
           else
