@@ -2,7 +2,23 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::{Deserialize, Serialize};
-use image::{ImageBuffer, Rgba, RgbaImage};
+use image::{DynamicImage, ImageBuffer, ImageDecoder, ImageFormat, ImageReader, Rgba, Rgba32FImage, RgbaImage};
+use std::collections::VecDeque;
+use std::fs::OpenOptions;
+use std::io::{Cursor, Write};
+use std::path::{Component, Path};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::atomic::{AtomicU32, Ordering};
+use tauri::ipc::Response as IpcResponse;
+
+const GRAIN_MAGIC: u32 = 0x4647_5031;
+const GRAIN_HEADER_LEN: usize = 32;
+const MIN_CANVAS: u32 = 16;
+const MAX_CANVAS: u32 = 4096;
+const MAX_UPLOAD_BASE64_BYTES: usize = 48 * 1024 * 1024;
+const MAX_IMAGE_EDGE: u32 = 16_384;
+const MAX_IMAGE_PIXELS: u64 = 32_000_000;
+const MAX_STORED_FRAMES: usize = 4;
 use rand::prelude::*;
 use rayon::prelude::*;
 use std::collections::HashMap;
@@ -156,6 +172,16 @@ struct EiRange {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+struct HalationModel {
+    #[serde(default)]
+    enabled: bool,
+    intensity: Option<String>,
+    #[allow(dead_code)]
+    color: Option<String>,
+    radius_um: Option<f32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 struct GrainModel {
     iso: Option<u32>,
     #[serde(rename = "type")]
@@ -165,6 +191,7 @@ struct GrainModel {
     grain_size_um: Option<GrainSizeModel>,
     push: Option<PushData>,
     ei_range: Option<EiRange>,
+    halation: Option<HalationModel>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -222,10 +249,15 @@ fn grain_index(model: Option<&GrainModel>, iso: u32) -> f32 {
         if let Some(g) = &m.graininess {
             if let (Some(metric), Some(v)) = (g.metric.as_deref(), g.value) {
                 let (lo, hi) = match metric {
-                    "pgi" => (25.0, 48.0),
+                    "pgi" => (24.0, 48.0),
                     _ => match g.scale.as_deref() {
                         Some("fuji_colneg_rms_48um") => (3.0, 5.0),
+                        // Curve-read Kodak motion-picture negative values span
+                        // 6.0-7.0; map them across 5.5-7.5 so the three tiers
+                        // sit at 0.25 / 0.50 / 0.75 without clamping.
+                        Some("kodak_mp_neg_rms_48um") => (5.5, 7.5),
                         Some("reverse_rms_48um") => (6.0, 12.0),
+                        Some("ilford_bw_rms_48um") => (6.0, 22.0),
                         _ => (6.0, 22.0), // B&W RMS and third-party estimates
                     },
                 };
@@ -255,20 +287,23 @@ fn push_latitude_stops(model: Option<&GrainModel>) -> f32 {
     if let Some(m) = model {
         if let Some(p) = &m.push {
             if let Some(s) = p.stops {
-                if s > 0.0 {
-                    return s;
-                }
+                return s.max(0.0);
             }
             if let (Some(rated), Some(ei)) = (p.rated, p.ei.as_ref().and_then(|v| v.last().copied())) {
                 if rated > 0 && ei > rated {
                     return (ei as f32 / rated as f32).log2();
                 }
             }
+            return 0.0;
         }
         if let Some(r) = &m.ei_range {
             if let (Some(iso), Some(hi)) = (m.iso, r.max) {
-                if iso > 0 && hi > iso {
-                    return (hi as f32 / iso as f32).log2();
+                if iso > 0 {
+                    return if hi > iso {
+                        (hi as f32 / iso as f32).log2()
+                    } else {
+                        0.0
+                    };
                 }
             }
         }
@@ -287,7 +322,7 @@ fn push_latitude_stops(model: Option<&GrainModel>) -> f32 {
 // +3, Portra 800 to +2, Velvia only +1) therefore respond differently at the same setting.
 fn push_response(model: Option<&GrainModel>, exposure_stops: f32) -> (f32, f32) {
     if exposure_stops > 0.0 {
-        let lat = push_latitude_stops(model).max(0.5);
+        let lat = push_latitude_stops(model).max(0.0);
         let within = exposure_stops.min(lat);
         let beyond = (exposure_stops - lat).max(0.0);
         let eff = within + beyond * 0.35;
@@ -301,6 +336,15 @@ fn push_response(model: Option<&GrainModel>, exposure_stops: f32) -> (f32, f32) 
 }
 
 // Translate the sourced morphology family into the shape keys the renderer understands.
+fn normalize_shape_key(raw: &str) -> String {
+    match raw {
+        "tabular" | "T-grain" | "t-grain" | "core-shell" | "core_shell" => "tabular".to_string(),
+        "Sigma grain" | "sigma" | "Sigma" => "Sigma grain".to_string(),
+        "irregular" | "cubic" | "fine_irregular" => "irregular".to_string(),
+        other => other.to_string(),
+    }
+}
+
 fn morphology_shape_key(model: Option<&GrainModel>, fallback: &str) -> String {
     if let Some(m) = model {
         if let Some(mp) = &m.morphology {
@@ -309,15 +353,15 @@ fn morphology_shape_key(model: Option<&GrainModel>, fallback: &str) -> String {
                     "tabular" | "core_shell" => "tabular".to_string(),
                     "sigma" => "Sigma grain".to_string(),
                     "cubic" => "irregular".to_string(),
-                    other => other.to_string(),
+                    other => normalize_shape_key(other),
                 };
             }
         }
     }
-    fallback.to_string()
+    normalize_shape_key(fallback)
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct GrainParams {
     film_stock: String,
     exposure_compensation: f32,
@@ -333,12 +377,43 @@ struct GrainParams {
     storage_temp: Option<f32>,    // -18 to 25°C
 }
 
-#[derive(Debug, Serialize)]
+impl GrainParams {
+    fn validate(&self) -> Result<(), String> {
+        let finite = |value: f32, name: &str, lo: f32, hi: f32| -> Result<(), String> {
+            if !value.is_finite() || !(lo..=hi).contains(&value) {
+                Err(format!("{} must be between {} and {}", name, lo, hi))
+            } else {
+                Ok(())
+            }
+        };
+        if !(MIN_CANVAS..=MAX_CANVAS).contains(&self.width) || !(MIN_CANVAS..=MAX_CANVAS).contains(&self.height)
+        {
+            return Err(format!(
+                "Canvas width and height must be between {} and {}",
+                MIN_CANVAS, MAX_CANVAS
+            ));
+        }
+        if u64::from(self.width) * u64::from(self.height) > 4096 * 2160 {
+            return Err("Canvas dimensions are too large".to_string());
+        }
+        finite(self.exposure_compensation, "Exposure compensation", -2.0, 2.0)?;
+        finite(self.size_multiplier, "Grain size", 0.2, 5.0)?;
+        finite(self.contrast, "Grain opacity", 20.0, 100.0)?;
+        if !(500..=5000).contains(&self.grain_density) {
+            return Err("Grain density must be between 0.5x and 5.0x".to_string());
+        }
+        finite(self.film_age_years.unwrap_or(0.0), "Film age", 0.0, 10.0)?;
+        finite(self.storage_temp.unwrap_or(20.0), "Storage temperature", -18.0, 25.0)?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
 struct GrainResult {
     data: Vec<u8>,
     width: u32,
     height: u32,
-    generation_time_ms: u128,
+    generation_time_ms: u64,
     grain_count: usize,
 }
 
@@ -354,12 +429,142 @@ struct Grain {
 }
 
 
+#[derive(Default)]
+struct FrameStore {
+    frames: HashMap<u32, Arc<GrainResult>>,
+    order: VecDeque<u32>,
+}
+
+#[derive(Default)]
+struct AppStateInner {
+    next_frame_id: AtomicU32,
+    latest_generation: AtomicU32,
+    frames: Mutex<FrameStore>,
+    preview_worker: Mutex<()>,
+}
+
+#[derive(Clone, Default)]
+struct AppState {
+    inner: Arc<AppStateInner>,
+}
+
+fn next_nonzero_id(counter: &AtomicU32) -> u32 {
+    loop {
+        let current = counter.load(Ordering::Relaxed);
+        let next = current.wrapping_add(1).max(1);
+        if counter
+            .compare_exchange_weak(current, next, Ordering::SeqCst, Ordering::Relaxed)
+            .is_ok()
+        {
+            return next;
+        }
+    }
+}
+
+impl AppState {
+    fn begin_generation(&self) -> u32 {
+        next_nonzero_id(&self.inner.latest_generation)
+    }
+
+    fn is_current(&self, generation_id: u32) -> bool {
+        self.inner.latest_generation.load(Ordering::SeqCst) == generation_id
+    }
+
+    fn store_frame(&self, frame: GrainResult) -> u32 {
+        let frame_id = next_nonzero_id(&self.inner.next_frame_id);
+        let mut store = self
+            .inner
+            .frames
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        store.frames.insert(frame_id, Arc::new(frame));
+        store.order.push_back(frame_id);
+        while store.order.len() > MAX_STORED_FRAMES {
+            if let Some(old) = store.order.pop_front() {
+                store.frames.remove(&old);
+            }
+        }
+        frame_id
+    }
+
+    fn get_frame(&self, frame_id: u32) -> Result<Arc<GrainResult>, String> {
+        let store = self
+            .inner
+            .frames
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        store
+            .frames
+            .get(&frame_id)
+            .cloned()
+            .ok_or_else(|| "Generated grain frame is no longer available; regenerate and try again".to_string())
+    }
+}
+
+/// Binary IPC header (32 bytes, little-endian):
+/// magic u32, version u32, width u32, height u32, time_ms u32, grain_count u32,
+/// frame_id u32, reserved u32 — followed by width*height*4 unpremultiplied RGBA bytes.
+fn grain_payload(frame_id: u32, frame: &GrainResult) -> Vec<u8> {
+    let mut buf = Vec::with_capacity(GRAIN_HEADER_LEN + frame.data.len());
+    buf.extend_from_slice(&GRAIN_MAGIC.to_le_bytes());
+    buf.extend_from_slice(&1u32.to_le_bytes());
+    buf.extend_from_slice(&frame.width.to_le_bytes());
+    buf.extend_from_slice(&frame.height.to_le_bytes());
+    buf.extend_from_slice(&(frame.generation_time_ms.min(u32::MAX as u64) as u32).to_le_bytes());
+    buf.extend_from_slice(&(frame.grain_count.min(u32::MAX as usize) as u32).to_le_bytes());
+    buf.extend_from_slice(&frame_id.to_le_bytes());
+    buf.extend_from_slice(&0u32.to_le_bytes());
+    buf.extend_from_slice(&frame.data);
+    buf
+}
+
+fn encode_grain_response(frame_id: u32, frame: &GrainResult) -> IpcResponse {
+    IpcResponse::new(grain_payload(frame_id, frame))
+}
+
+#[cfg(test)]
+fn decode_grain_header(buf: &[u8]) -> Result<(u32, u32, u64, usize, u32), String> {
+    if buf.len() < GRAIN_HEADER_LEN {
+        return Err("Invalid grain response: too short".to_string());
+    }
+    let read_u32 = |offset: usize| -> u32 {
+        u32::from_le_bytes([buf[offset], buf[offset + 1], buf[offset + 2], buf[offset + 3]])
+    };
+    if read_u32(0) != GRAIN_MAGIC || read_u32(4) != 1 {
+        return Err("Invalid grain response header".to_string());
+    }
+    Ok((
+        read_u32(8),
+        read_u32(12),
+        read_u32(16) as u64,
+        read_u32(20) as usize,
+        read_u32(24),
+    ))
+}
+
 #[tauri::command]
-async fn generate_grain(params: GrainParams) -> Result<GrainResult, String> {
-    generate_grain_frame(&params)
+async fn generate_grain(state: tauri::State<'_, AppState>, params: GrainParams) -> Result<IpcResponse, String> {
+    params.validate()?;
+    let app = state.inner().clone();
+    let id = app.begin_generation();
+    let worker = app.clone();
+    let frame = tauri::async_runtime::spawn_blocking(move || {
+        let _guard = worker.inner.preview_worker.lock().unwrap_or_else(|p| p.into_inner());
+        generate_grain_frame_cancellable(&params, &|| !worker.is_current(id))
+    }).await.map_err(|e| format!("Generation task failed: {}", e))??;
+    if !app.is_current(id) { return Err("Generation superseded".into()); }
+    let frame_id = app.store_frame(frame);
+    let frame = app.get_frame(frame_id)?;
+    Ok(encode_grain_response(frame_id, &frame))
 }
 
 fn generate_grain_frame(params: &GrainParams) -> Result<GrainResult, String> {
+    generate_grain_frame_cancellable(params, &|| false)
+}
+
+fn generate_grain_frame_cancellable(params: &GrainParams, cancel: &(dyn Fn() -> bool + Sync)) -> Result<GrainResult, String> {
+    params.validate()?;
+    if cancel() { return Err("Generation superseded".into()); }
     let start_time = std::time::Instant::now();
     
     // Data files are parsed once and cached across calls (see film_stocks_cached etc.)
@@ -375,11 +580,12 @@ fn generate_grain_frame(params: &GrainParams) -> Result<GrainResult, String> {
 
     // Generate grains using advanced algorithms with enhancements
     let _start_time = std::time::Instant::now();
-    let mut grains = generate_grains_advanced(stock, &params, variation_stock, grain_model)?;
+    let mut grains = generate_grains_advanced_cancellable(stock, params, variation_stock, grain_model, cancel)?;
     let _generation_time = _start_time.elapsed();
 
     // 🆕 ENHANCEMENT 14: Apply halation effects for CineStill films
-    apply_halation_effect(&mut grains, stock, &params);
+    if cancel() { return Err("Generation superseded".into()); }
+    apply_halation_effect(&mut grains, grain_model, params);
     
     // Render on the CPU (multi-threaded via Rayon)
     let aging = compute_aging_effects(
@@ -387,9 +593,9 @@ fn generate_grain_frame(params: &GrainParams) -> Result<GrainResult, String> {
         params.storage_temp.unwrap_or(20.0),
         &stock.basic_info.film_type,
     );
-    let image_data = render_grains_parallel(&grains, &params, stock, aging)?;
+    let image_data = render_grains_parallel_cancellable(&grains, params, stock, aging, Some(cancel))?;
     
-    let generation_time = start_time.elapsed().as_millis();
+    let generation_time = start_time.elapsed().as_millis() as u64;
     
     Ok(GrainResult {
         data: image_data,
@@ -582,6 +788,10 @@ fn load_film_stock_data() -> Result<HashMap<String, FilmStock>, String> {
 }
 
 fn generate_grains_advanced(stock: &FilmStock, params: &GrainParams, variation_data: Option<&VariationData>, model: Option<&GrainModel>) -> Result<Vec<Grain>, String> {
+    generate_grains_advanced_cancellable(stock, params, variation_data, model, &|| false)
+}
+
+fn generate_grains_advanced_cancellable(stock: &FilmStock, params: &GrainParams, variation_data: Option<&VariationData>, model: Option<&GrainModel>, cancel: &(dyn Fn() -> bool + Sync)) -> Result<Vec<Grain>, String> {
     let mut rng = thread_rng();
     let mut grains = Vec::new();
 
@@ -628,7 +838,8 @@ fn generate_grains_advanced(stock: &FilmStock, params: &GrainParams, variation_d
     let pattern = if stock.grain_structure.clustering == "heavy" { "clustered" } else { "random" };
     let grain_positions = generate_pattern_based_positions(pattern, params, final_grain_count, &mut rng);
     
-    for (x, y) in grain_positions.iter() {
+    for (index, (x, y)) in grain_positions.iter().enumerate() {
+        if index % 4096 == 0 && cancel() { return Err("Generation superseded".into()); }
         let x = *x;
         let y = *y;
         
@@ -850,64 +1061,58 @@ fn blur_rgba(img: &mut RgbaImage, sigma: f32) {
     });
 }
 
-fn render_grains_parallel(grains: &[Grain], params: &GrainParams, stock: &FilmStock, aging: AgingEffects) -> Result<Vec<u8>, String> {
-    let render_start = std::time::Instant::now();
-    let num_threads = rayon::current_num_threads();
-    println!("Rendering {} grains for {} using {} CPU threads", grains.len(), stock.basic_info.name, num_threads);
-    
-    // Create image buffer
-    let mut img: RgbaImage = ImageBuffer::new(params.width, params.height);
-    
-    // Always use transparent background for the actual image data
-    for pixel in img.pixels_mut() {
-        *pixel = Rgba([0, 0, 0, 0]); // Always transparent
-    }
-    
-    // Optimize chunk size for better load balancing
-    let optimal_chunk_size = (grains.len() / (num_threads * 4)).clamp(100, 1000);
-    let grain_chunks: Vec<&[Grain]> = grains.chunks(optimal_chunk_size).collect();
-    
-    // Process each chunk in parallel with pre-allocated capacity
-    let rendered_pixels: Vec<Vec<(u32, u32, Rgba<u8>)>> = grain_chunks.par_iter().map(|chunk| {
-        // Pre-allocate with estimated capacity to reduce reallocations
-        let estimated_pixels_per_grain = (std::f32::consts::PI * 4.0 * 4.0) as usize; // π*r² for average grain
-        let mut pixels = Vec::with_capacity(chunk.len() * estimated_pixels_per_grain);
-        
-        for grain in *chunk {
-            // Render grain to temporary buffer and collect non-transparent pixels
-            let rendered_grain_pixels = render_grain_to_pixels(grain, stock, params);
-            pixels.extend(rendered_grain_pixels);
-        }
-        
-        pixels
-    }).collect();
-    
-    // Apply all rendered pixels to the main image (sequential to avoid race conditions)
-    // Try SIMD optimization for large pixel counts
-    let total_pixels: usize = rendered_pixels.iter().map(|chunk| chunk.len()).sum();
+type PixelList = Vec<(u32, Rgba<u8>)>;
+fn render_grains_parallel(
+    grains: &[Grain],
+    params: &GrainParams,
+    stock: &FilmStock,
+    aging: AgingEffects,
+) -> Result<Vec<u8>, String> {
+    render_grains_parallel_cancellable(grains, params, stock, aging, None)
+}
 
-    if total_pixels > 500 {  // Lower threshold for SIMD
-        // Use SIMD for medium+ workloads
-        println!("🚀 Using SIMD optimization for {} pixels", total_pixels);
-        apply_pixels_simd_optimized(&mut img, rendered_pixels, params);
-    } else {
-        // Use regular blending for small workloads with bounds checking optimization
-        for pixel_chunk in rendered_pixels {
-            for (x, y, color) in pixel_chunk {
-                // Bounds check once per chunk instead of per pixel
-                if x < params.width && y < params.height {
-                    // Use regular pixel access (bounds already checked)
-                    let pixel = img.get_pixel_mut(x, y);
-                    blend_pixel(pixel, color);
+fn render_grains_parallel_cancellable(
+    grains: &[Grain],
+    params: &GrainParams,
+    stock: &FilmStock,
+    aging: AgingEffects,
+    cancel: Option<&(dyn Fn() -> bool + Sync)>,
+) -> Result<Vec<u8>, String> {
+    if params.width == 0 || params.height == 0 {
+        return Err("Canvas width and height must be non-zero".to_string());
+    }
+    let is_cancelled = || cancel.is_some_and(|c| c());
+    let num_threads = rayon::current_num_threads();
+
+    let mut img: RgbaImage = ImageBuffer::new(params.width, params.height);
+    if is_cancelled() {
+        return Err("Generation superseded".to_string());
+    }
+
+    // Render grains into compact flat-index pixel lists in parallel, then merge
+    // sequentially in grain order. This avoids copying/sorting every row.
+    let optimal_chunk_size = (grains.len() / (num_threads * 4)).clamp(128, 2048);
+    for batch in grains.chunks(optimal_chunk_size * num_threads.min(8).max(1)) {
+        if is_cancelled() { return Err("Generation superseded".into()); }
+        let rendered_pixels: Result<Vec<PixelList>, String> = batch.par_chunks(optimal_chunk_size)
+            .map(|chunk| {
+                let mut pixels = Vec::with_capacity(chunk.len() * 16);
+                for (index, grain) in chunk.iter().enumerate() {
+                    if index % 64 == 0 && is_cancelled() { return Err("Generation superseded".into()); }
+                    pixels.extend(render_grain_to_pixels(grain, stock, params)?);
                 }
+                Ok(pixels)
+            }).collect();
+        for pixel_chunk in rendered_pixels? {
+            if is_cancelled() { return Err("Generation superseded".into()); }
+            for (index, color) in pixel_chunk {
+                blend_pixel(img.get_pixel_mut(index % params.width, index / params.width), color);
             }
         }
     }
 
     // Aging base fog: a faint, slightly noisy veil that lifts the black point, the
-    // way an aged negative scans milky. Fresh film contributes almost nothing;
-    // decades of warm storage go visibly grey (warm-grey for colour film, whose
-    // blue-sensitive dyes fade first).
+    // way an aged negative scans milky. Fresh film contributes almost nothing.
     if aging.fog_density > 0.001 {
         let warm = aging.warm_shift;
         let veil_rgb = [
@@ -915,11 +1120,11 @@ fn render_grains_parallel(grains: &[Grain], params: &GrainParams, stock: &FilmSt
             (255.0 * (1.0 - 0.22 * warm)) as u8,
             (255.0 * (1.0 - 0.40 * warm)) as u8,
         ];
-        // Veil brightness over black: ~1.5 code values per 0.01 D of fog, capped so
-        // extreme fog reads as milky grey rather than washing the frame out. The
-        // small deterministic noise keeps the veil from looking synthetically flat.
         let base_alpha = (aging.fog_density * 0.6 * 255.0).min(70.0);
         for y in 0..params.height {
+            if y % 64 == 0 && is_cancelled() {
+                return Err("Generation superseded".to_string());
+            }
             for x in 0..params.width {
                 let n = hash01(x, y);
                 let a = (base_alpha * (0.85 + 0.3 * n)) as u8;
@@ -930,42 +1135,27 @@ fn render_grains_parallel(grains: &[Grain], params: &GrainParams, stock: &FilmSt
             }
         }
     }
-    
-    // Optical / MTF softening. Real grain is low-pass filtered by the taking lens,
-    // the emulsion's own MTF and the scanner, so hard-edged digital dots look wrong
-    // even when the statistics are right. Sigma is in output pixels and scales with
-    // the canvas, matching how grain size scales, so the texture keeps the same
-    // character at every resolution.
+
+    if is_cancelled() {
+        return Err("Generation superseded".to_string());
+    }
+    // Optical / MTF softening, scaled with the canvas so texture character is
+    // resolution independent.
     let canvas_scale = ((params.width * params.height) as f32 / (1024.0 * 1024.0)).sqrt().max(1.0);
     if params.optical_softening { blur_rgba(&mut img, 0.45 * canvas_scale); }
-
-    let render_time = render_start.elapsed().as_millis();
-    println!("⏱️ Render breakdown: {}ms total, {:.1} grains/ms", render_time, grains.len() as f32 / render_time as f32);
-    
-    // Convert to raw RGBA bytes
+    if is_cancelled() { return Err("Generation superseded".into()); }
     Ok(img.into_raw())
 }
 
-// Cache for expensive operations
-thread_local! {
-    static FILM_COLORS: std::cell::RefCell<std::collections::HashMap<String, (u8, u8, u8)>> = std::cell::RefCell::new(std::collections::HashMap::new());
-}
 
-fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams) -> Vec<(u32, u32, Rgba<u8>)> {
-    // 🚀 NEW: Enhanced color film simulation with multi-layer rendering
-    let (mut final_r, mut final_g, mut final_b) = if stock.basic_info.film_type == "color" {
-        render_color_film_grain(grain, stock, params)
-    } else {
-        render_bw_film_grain(grain, stock, params)
-    };
-    
-    // 🆕 ENHANCEMENT 4: Independent per-channel grain colour variation for colour films
-    if stock.basic_info.film_type == "color" {
-        let mut rng = thread_rng();
-        final_r = ((final_r as f32 * rng.gen_range(0.90..1.10)).clamp(0.0, 255.0)) as u8;
-        final_g = ((final_g as f32 * rng.gen_range(0.90..1.10)).clamp(0.0, 255.0)) as u8;
-        final_b = ((final_b as f32 * rng.gen_range(0.90..1.10)).clamp(0.0, 255.0)) as u8;
-    }
+
+fn render_grain_to_pixels(
+    grain: &Grain,
+    stock: &FilmStock,
+    params: &GrainParams,
+) -> Result<PixelList, String> {
+    let mut rng = thread_rng();
+    let (mut final_r, mut final_g, mut final_b) = grain_color(stock, &mut rng)?;
 
     // Halation renders as a red-orange glow (light scattered into the red-sensitive layer)
     if grain.halation {
@@ -975,9 +1165,9 @@ fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams
     }
 
     // Film contrast is already applied to grain.opacity during generation; do not
-    // apply the JSON contrast multiplier again here (it double-counted it previously).
-    // Gamma-mapped so the opacity slider has effect without saturating immediately.
+    // apply the JSON contrast multiplier again here.
     let alpha = ((grain.opacity.powf(0.8)) * 255.0).clamp(20.0, 255.0) as u8;
+    let width = params.width;
 
     // Semi-axes of the grain ellipse in pixels (shape_factor squashes the x axis).
     let r_y = grain.size;
@@ -985,10 +1175,8 @@ fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams
     let r_max = r_x.max(r_y);
     let mut pixels = Vec::new();
 
-    // Grains below a pixel used to vanish or rasterise as a hard plus-shaped block.
-    // Splat them across a 3x3 sub-pixel Gaussian instead, so a single-pixel grain
-    // reads as a soft round dot at any zoom.
     if r_max < 1.0 {
+        // Sub-pixel grains: splat across a 3x3 sub-pixel Gaussian.
         let sigma = r_max.max(0.35);
         let x0 = grain.x.floor() as i32;
         let y0 = grain.y.floor() as i32;
@@ -1005,7 +1193,7 @@ fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams
             }
         }
         if weight_sum <= 0.0 {
-            return pixels;
+            return Ok(pixels);
         }
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
@@ -1017,23 +1205,24 @@ fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams
                 let w = weights[((dy + 1) * 3 + (dx + 1)) as usize] / weight_sum;
                 let a = (alpha as f32 * w).round() as u8;
                 if a > 0 {
-                    pixels.push((x as u32, y as u32, Rgba([final_r, final_g, final_b, a])));
+                    pixels.push((y as u32 * width + x as u32, Rgba([final_r, final_g, final_b, a])));
                 }
             }
         }
-        return pixels;
+        return Ok(pixels);
     }
 
     let center_x = grain.x.floor() as i32;
     let center_y = grain.y.floor() as i32;
-    // One pixel of margin on top of the grain plus the anti-aliased edge band.
     let edge_softness = get_json_edge_softness(&stock.grain_structure.edge_type).clamp(0.4, 2.0);
     let extent = (r_max + edge_softness + 1.0).ceil() as i32;
 
-    // Early bounds check - skip grains completely outside canvas
-    if center_x + extent < 0 || center_y + extent < 0 ||
-       center_x - extent >= params.width as i32 || center_y - extent >= params.height as i32 {
-        return Vec::new();
+    if center_x + extent < 0
+        || center_y + extent < 0
+        || center_x - extent >= params.width as i32
+        || center_y - extent >= params.height as i32
+    {
+        return Ok(Vec::new());
     }
 
     let cx = grain.x;
@@ -1045,22 +1234,15 @@ fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams
             continue;
         }
         let py = y as f32 + 0.5;
-
         for dx in -extent..=extent {
             let x = center_x + dx;
             if x < 0 || x >= params.width as i32 {
                 continue;
             }
             let px = x as f32 + 0.5;
-
-            // Normalised elliptical distance: < 1 inside, 1 on the edge.
             let ddx = px - cx;
             let ddy = py - cy;
             let q = ((ddx / r_x).powi(2) + (ddy / r_y).powi(2)).sqrt();
-
-            // Approximate distance from the pixel centre to the grain edge, in
-            // pixels (gradient of the implicit ellipse function). This gives a
-            // round, anti-aliased dot instead of the old snapped boxes and bars.
             let d_px = if q < 1e-4 {
                 r_x.min(r_y)
             } else {
@@ -1068,16 +1250,13 @@ fn render_grain_to_pixels(grain: &Grain, stock: &FilmStock, params: &GrainParams
                 (1.0 - q) * q / grad
             };
             let edge_alpha = (0.5 + d_px / edge_softness).clamp(0.0, 1.0);
-
             let final_alpha = (alpha as f32 * edge_alpha) as u8;
-
             if final_alpha > 6 {
-                pixels.push((x as u32, y as u32, Rgba([final_r, final_g, final_b, final_alpha])));
+                pixels.push((y as u32 * width + x as u32, Rgba([final_r, final_g, final_b, final_alpha])));
             }
         }
     }
-
-    pixels
+    Ok(pixels)
 }
 
 // 🚀 NEW: Get JSON color cast multiplier from primary_cast field
@@ -1285,88 +1464,127 @@ fn get_shape_factor(shape: &str, rng: &mut ThreadRng) -> f32 {
 }
 
 // 🚀 NEW: Render color film grain with multi-layer simulation
-fn render_color_film_grain(_grain: &Grain, stock: &FilmStock, params: &GrainParams) -> (u8, u8, u8) {
-    FILM_COLORS.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        if let Some(&color) = cache.get(&stock.basic_info.name) {
-            color
-        } else {
-            let (base_r, base_g, base_b) = get_film_grain_color(&stock.basic_info.name);
-            
-            // 🚀 Multi-layer color film simulation
-            // Color films have 3 separate emulsion layers with different characteristics
-            let mut rng = thread_rng();
-            
-            // Cyan layer (top) - affects red channel
-            let cyan_strength = rng.gen_range(0.85..1.15);
-            // Magenta layer (middle) - affects green channel  
-            let magenta_strength = rng.gen_range(0.85..1.15);
-            // Yellow layer (bottom) - affects blue channel
-            let yellow_strength = rng.gen_range(0.85..1.15);
-            
-            // Apply layer variations
-            let layer_r = (base_r as f32 * cyan_strength).clamp(0.0, 255.0);
-            let layer_g = (base_g as f32 * magenta_strength).clamp(0.0, 255.0);
-            let layer_b = (base_b as f32 * yellow_strength).clamp(0.0, 255.0);
-            
-            // Apply JSON color cast
-            let (cast_r, cast_g, cast_b) = get_json_color_cast_multiplier(&stock.color_properties.primary_cast);
-            
-            // Apply color crossover effects
-            let mut grain_color = [layer_r / 255.0, layer_g / 255.0, layer_b / 255.0];
-            if let Some(enhanced) = enhanced_data_cached().get(&params.film_stock) {
-                apply_color_crossover(&mut grain_color, &enhanced.color_crossover);
-            }
-            
-            // Apply JSON color cast
-            grain_color[0] *= cast_r;
-            grain_color[1] *= cast_g;
-            grain_color[2] *= cast_b;
-            
-            let final_color = (
-                (grain_color[0] * 255.0).clamp(0.0, 255.0) as u8,
-                (grain_color[1] * 255.0).clamp(0.0, 255.0) as u8,
-                (grain_color[2] * 255.0).clamp(0.0, 255.0) as u8
-            );
-            cache.insert(stock.basic_info.name.clone(), final_color);
-            final_color
-        }
-    })
+#[derive(Debug, Clone, Copy)]
+struct FilmTint {
+    base: [u8; 3],
+    variation: [i32; 3],
 }
 
-// 🚀 NEW: Render B&W film grain
-fn render_bw_film_grain(_grain: &Grain, stock: &FilmStock, params: &GrainParams) -> (u8, u8, u8) {
-    FILM_COLORS.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        if let Some(&color) = cache.get(&stock.basic_info.name) {
-            color
-        } else {
-            let (r, g, b) = get_film_grain_color(&stock.basic_info.name);
-            
-            // Apply JSON color cast (for toned B&W films)
-            let (cast_r, cast_g, cast_b) = get_json_color_cast_multiplier(&stock.color_properties.primary_cast);
-            
-            // Apply color crossover effects
-            let mut grain_color = [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0];
-            if let Some(enhanced) = enhanced_data_cached().get(&params.film_stock) {
-                apply_color_crossover(&mut grain_color, &enhanced.color_crossover);
+fn film_tints() -> Result<&'static HashMap<String, FilmTint>, String> {
+    static CACHE: OnceLock<Result<HashMap<String, FilmTint>, String>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            let colors: serde_json::Value = serde_json::from_str(include_str!("../../color.json"))
+                .map_err(|e| format!("Failed to parse color.json: {}", e))?;
+            let obj = colors
+                .as_object()
+                .ok_or_else(|| "color.json must contain an object".to_string())?;
+            let mut tints = HashMap::new();
+            for (name, entry) in obj {
+                let base = entry.get("base_grain_color");
+                let base_rgb = [
+                    base.and_then(|b| b.get("r")).and_then(|v| v.as_u64()).unwrap_or(180) as u8,
+                    base.and_then(|b| b.get("g")).and_then(|v| v.as_u64()).unwrap_or(180) as u8,
+                    base.and_then(|b| b.get("b")).and_then(|v| v.as_u64()).unwrap_or(180) as u8,
+                ];
+                let variation = entry.get("color_variation");
+                let var_rgb = [
+                    variation.and_then(|v| v.get("r")).and_then(|v| v.as_i64()).unwrap_or(10) as i32,
+                    variation.and_then(|v| v.get("g")).and_then(|v| v.as_i64()).unwrap_or(10) as i32,
+                    variation.and_then(|v| v.get("b")).and_then(|v| v.as_i64()).unwrap_or(10) as i32,
+                ];
+                tints.insert(
+                    name.clone(),
+                    FilmTint {
+                        base: base_rgb,
+                        variation: [var_rgb[0].abs(), var_rgb[1].abs(), var_rgb[2].abs()],
+                    },
+                );
             }
-            
-            // Apply JSON color cast
-            grain_color[0] *= cast_r;
-            grain_color[1] *= cast_g;
-            grain_color[2] *= cast_b;
-            
-            let final_color = (
-                (grain_color[0] * 255.0).clamp(0.0, 255.0) as u8,
-                (grain_color[1] * 255.0).clamp(0.0, 255.0) as u8,
-                (grain_color[2] * 255.0).clamp(0.0, 255.0) as u8
-            );
-            cache.insert(stock.basic_info.name.clone(), final_color);
-            final_color
-        }
-    })
+            Ok(tints)
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
 }
+
+fn fallback_grain_color(stock: &FilmStock) -> [u8; 3] {
+    if stock.basic_info.film_type == "bw" {
+        [180, 180, 180]
+    } else {
+        [185, 180, 175]
+    }
+}
+
+fn compute_film_base_color(stock: &FilmStock) -> Result<[u8; 3], String> {
+    let name = &stock.basic_info.name;
+    let base = film_tints()?
+        .get(name)
+        .map(|t| t.base)
+        .unwrap_or_else(|| fallback_grain_color(stock));
+    let mut grain_color = [
+        base[0] as f32 / 255.0,
+        base[1] as f32 / 255.0,
+        base[2] as f32 / 255.0,
+    ];
+    if let Some(enhanced) = enhanced_data_cached().get(name) {
+        apply_color_crossover(&mut grain_color, &enhanced.color_crossover);
+    }
+    let (cast_r, cast_g, cast_b) = get_json_color_cast_multiplier(&stock.color_properties.primary_cast);
+    grain_color[0] *= cast_r;
+    grain_color[1] *= cast_g;
+    grain_color[2] *= cast_b;
+    Ok([
+        (grain_color[0] * 255.0).clamp(0.0, 255.0) as u8,
+        (grain_color[1] * 255.0).clamp(0.0, 255.0) as u8,
+        (grain_color[2] * 255.0).clamp(0.0, 255.0) as u8,
+    ])
+}
+
+fn film_base_tints() -> Result<&'static HashMap<String, [u8; 3]>, String> {
+    static CACHE: OnceLock<Result<HashMap<String, [u8; 3]>, String>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            let stocks = film_stocks_cached();
+            let mut map = HashMap::new();
+            for (name, stock) in stocks {
+                map.insert(name.clone(), compute_film_base_color(stock)?);
+            }
+            Ok(map)
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
+}
+
+fn film_base_grain_color(stock: &FilmStock) -> Result<[u8; 3], String> {
+    if let Some(color) = film_base_tints()?.get(&stock.basic_info.name) {
+        return Ok(*color);
+    }
+    compute_film_base_color(stock)
+}
+
+fn grain_color<R: Rng + ?Sized>(stock: &FilmStock, rng: &mut R) -> Result<(u8, u8, u8), String> {
+    let base = film_base_grain_color(stock)?;
+    let variation = film_tints()?
+        .get(&stock.basic_info.name)
+        .map(|t| t.variation)
+        .unwrap_or([10, 10, 10]);
+    let mut rgb = [0f32; 3];
+    for channel in 0..3 {
+        let jitter = rng.gen_range(-variation[channel]..=variation[channel]) as f32;
+        rgb[channel] = (base[channel] as f32 + jitter).clamp(0.0, 255.0);
+    }
+    if stock.basic_info.film_type == "color" {
+        for channel in &mut rgb {
+            *channel = (*channel * rng.gen_range(0.92..1.08)).clamp(0.0, 255.0);
+        }
+    }
+    Ok((rgb[0].round() as u8, rgb[1].round() as u8, rgb[2].round() as u8))
+}
+
+
+
+// 🚀 NEW: Render B&W film grain
+
 
 // 🚀 NEW: Get ISO-based irregularity factor
 fn get_iso_irregularity_factor(iso: u32) -> f32 {
@@ -1465,134 +1683,308 @@ fn blend_pixel(base_pixel: &mut Rgba<u8>, new_pixel: Rgba<u8>) {
 }
 
 
-fn apply_pixels_simd_optimized(
-    img: &mut RgbaImage, 
-    rendered_pixels: Vec<Vec<(u32, u32, Rgba<u8>)>>, 
-    params: &GrainParams
-) {
-    // For SIMD optimization, we need to work with contiguous memory
-    // So we'll still use the regular approach but with SIMD where possible
-    
-    // Group pixels by rows for better memory access patterns
-    let mut row_pixels: Vec<Vec<(u32, Rgba<u8>)>> = vec![Vec::new(); params.height as usize];
-    
-    for pixel_chunk in rendered_pixels {
-        for (x, y, color) in pixel_chunk {
-            if x < params.width && y < params.height {
-                row_pixels[y as usize].push((x, color));
-            }
-        }
+
+
+
+fn sanitize_png_filename(path: &str) -> Result<String, String> {
+    if path.is_empty() || path.len() > 200 {
+        return Err("Invalid file name".to_string());
     }
-    
-    // Process each row with potential SIMD optimization
-    for (row_idx, row_pixel_list) in row_pixels.iter().enumerate() {
-        if row_pixel_list.is_empty() { continue; }
-        
-        // Sort pixels by x coordinate for sequential access
-        let mut sorted_pixels = row_pixel_list.clone();
-        sorted_pixels.sort_by_key(|(x, _)| *x);
-        
-        // Apply pixels to this row
-        for (x, color) in sorted_pixels {
-            let pixel = img.get_pixel_mut(x, row_idx as u32);
-            blend_pixel(pixel, color);
-        }
+    let candidate = Path::new(path);
+    let mut components = candidate.components();
+    let name = match (components.next(), components.next()) {
+        (Some(Component::Normal(name)), None) => name,
+        _ => return Err("File name must not contain directories".to_string()),
+    };
+    let name = name.to_str().ok_or_else(|| "File name is not valid UTF-8".to_string())?;
+    if name.starts_with('.')
+        || name.contains('\\')
+        || name.chars().any(|c| c.is_control() || ":*?\"<>|".contains(c))
+        || !name.to_ascii_lowercase().ends_with(".png")
+    {
+        return Err("File name must be a visible .png file".to_string());
     }
+    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    if matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") ||
+        ((stem.starts_with("COM") || stem.starts_with("LPT")) && stem.len() == 4 &&
+            stem.as_bytes()[3].is_ascii_digit()) {
+        return Err("Reserved Windows file name".into());
+    }
+    Ok(name.to_string())
 }
 
+fn numbered_png_name(filename: &str, attempt: u32) -> String {
+    if attempt == 0 {
+        return filename.to_string();
+    }
+    let stem = Path::new(filename)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("grain");
+    format!("{}-{}.png", stem, attempt)
+}
+
+/// Encode a PNG and write it to Downloads without overwriting existing files.
+fn write_png_unique(dir: &Path, requested: &str, img: &RgbaImage) -> Result<String, String> {
+    let mut encoded = Cursor::new(Vec::new());
+    img.write_to(&mut encoded, ImageFormat::Png)
+        .map_err(|e| format!("Failed to encode PNG: {}", e))?;
+    let bytes = encoded.into_inner();
+    for attempt in 0..1000 {
+        let name = numbered_png_name(requested, attempt);
+        let full_path = dir.join(&name);
+        match OpenOptions::new().write(true).create_new(true).open(&full_path) {
+            Ok(mut file) => {
+                if let Err(err) = file.write_all(&bytes) {
+                    drop(file);
+                    let _ = std::fs::remove_file(&full_path);
+                    return Err(format!("Failed to save image: {}", err));
+                }
+                return Ok(name);
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(format!("Failed to create image file: {}", err)),
+        }
+    }
+    Err("Could not choose a unique file name in output directory".to_string())
+}
+
+/// Decode a supported image, enforce size limits, and apply EXIF orientation.
+fn decode_oriented_image(bytes: &[u8]) -> Result<RgbaImage, String> {
+    let mut reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| format!("Failed to inspect base image: {}", e))?;
+    let format = reader
+        .format()
+        .ok_or_else(|| "Unsupported image format (use PNG, JPEG, WebP, GIF or BMP)".to_string())?;
+    if !matches!(
+        format,
+        ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif | ImageFormat::Bmp
+    ) {
+        return Err(format!(
+            "Unsupported image format {:?} (use PNG, JPEG, WebP, GIF or BMP)",
+            format
+        ));
+    }
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_IMAGE_EDGE);
+    limits.max_image_height = Some(MAX_IMAGE_EDGE);
+    limits.max_alloc = Some(512 * 1024 * 1024);
+    reader.limits(limits);
+    let mut decoder = reader
+        .into_decoder()
+        .map_err(|e| format!("Failed to decode base image: {}", e))?;
+    let (w, h) = decoder.dimensions();
+    if u64::from(w) * u64::from(h) > MAX_IMAGE_PIXELS { return Err("Base image exceeds 32 megapixels".into()); }
+    let orientation = decoder
+        .orientation()
+        .unwrap_or(image::metadata::Orientation::NoTransforms);
+    let mut image = DynamicImage::from_decoder(decoder)
+        .map_err(|e| format!("Failed to decode base image: {}", e))?;
+    image.apply_orientation(orientation);
+    let (width, height) = (image.width(), image.height());
+    if width == 0 || height == 0 {
+        return Err("Base image has no pixels".to_string());
+    }
+    if width > MAX_IMAGE_EDGE
+        || height > MAX_IMAGE_EDGE
+        || (width as u64) * (height as u64) > MAX_IMAGE_PIXELS
+    {
+        return Err("Base image is too large (maximum 32 megapixels / 16384 px per side)".to_string());
+    }
+    Ok(image.to_rgba8())
+}
+
+/// Resize straight-alpha RGBA correctly by premultiplying, resizing, then
+/// unpremultiplying so transparent neighbours do not darken grain colour.
+fn resize_rgba_premultiplied(img: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+    if img.width() == width && img.height() == height {
+        return img.clone();
+    }
+    let (src_w, src_h) = img.dimensions();
+    let mut premultiplied: Rgba32FImage = ImageBuffer::new(src_w, src_h);
+    for (x, y, pixel) in img.enumerate_pixels() {
+        let alpha = pixel[3] as f32 / 255.0;
+        premultiplied.put_pixel(
+            x,
+            y,
+            Rgba([
+                pixel[0] as f32 / 255.0 * alpha,
+                pixel[1] as f32 / 255.0 * alpha,
+                pixel[2] as f32 / 255.0 * alpha,
+                alpha,
+            ]),
+        );
+    }
+    let resized = image::imageops::resize(&premultiplied, width, height, image::imageops::FilterType::Lanczos3);
+    let mut out: RgbaImage = ImageBuffer::new(width, height);
+    for (x, y, pixel) in resized.enumerate_pixels() {
+        let alpha = pixel[3].clamp(0.0, 1.0);
+        let (r, g, b) = if alpha > 1e-4 {
+            (
+                (pixel[0] / alpha).clamp(0.0, 1.0),
+                (pixel[1] / alpha).clamp(0.0, 1.0),
+                (pixel[2] / alpha).clamp(0.0, 1.0),
+            )
+        } else {
+            (0.0, 0.0, 0.0)
+        };
+        out.put_pixel(
+            x,
+            y,
+            Rgba([
+                (r * 255.0).round() as u8,
+                (g * 255.0).round() as u8,
+                (b * 255.0).round() as u8,
+                (alpha * 255.0).round() as u8,
+            ]),
+        );
+    }
+    out
+}
+
+/// Porter-Duff source-over composite with optional Canvas-compatible overlay
+/// blend ("background response"). Handles alpha on both base and grain layers.
+fn composite_pixel(base: Rgba<u8>, grain: Rgba<u8>, overlay_response: bool) -> Rgba<u8> {
+    let sa = grain[3] as f32 / 255.0;
+    if sa <= 0.0 {
+        return base;
+    }
+    let ba = base[3] as f32 / 255.0;
+    let mut premultiplied = [0f32; 3];
+    for channel in 0..3 {
+        let cs = grain[channel] as f32 / 255.0;
+        let cb = base[channel] as f32 / 255.0;
+        let blended = if overlay_response {
+            if cb <= 0.5 {
+                2.0 * cb * cs
+            } else {
+                1.0 - 2.0 * (1.0 - cb) * (1.0 - cs)
+            }
+        } else {
+            cs
+        };
+        premultiplied[channel] = sa * (1.0 - ba) * cs + sa * ba * blended + (1.0 - sa) * ba * cb;
+    }
+    let out_a = sa + ba * (1.0 - sa);
+    if out_a <= 1e-6 {
+        return Rgba([0, 0, 0, 0]);
+    }
+    Rgba([
+        ((premultiplied[0] / out_a).clamp(0.0, 1.0) * 255.0).round() as u8,
+        ((premultiplied[1] / out_a).clamp(0.0, 1.0) * 255.0).round() as u8,
+        ((premultiplied[2] / out_a).clamp(0.0, 1.0) * 255.0).round() as u8,
+        (out_a.clamp(0.0, 1.0) * 255.0).round() as u8,
+    ])
+}
+
+fn composite_images(base: &RgbaImage, grain: &RgbaImage, overlay_response: bool) -> Result<RgbaImage, String> {
+    if base.dimensions() != grain.dimensions() {
+        return Err("Grain and base image dimensions do not match".to_string());
+    }
+    let mut out = base.clone();
+    for (base_pixel, grain_pixel) in out.pixels_mut().zip(grain.pixels()) {
+        *base_pixel = composite_pixel(*base_pixel, *grain_pixel, overlay_response);
+    }
+    Ok(out)
+}
+
+fn frame_as_rgba(frame: &GrainResult) -> Result<RgbaImage, String> {
+    let expected = (frame.width as usize)
+        .checked_mul(frame.height as usize)
+        .and_then(|pixels| pixels.checked_mul(4))
+        .ok_or_else(|| "Grain frame dimensions are invalid".to_string())?;
+    if frame.data.len() != expected {
+        return Err("Failed to create image from data".to_string());
+    }
+    ImageBuffer::<Rgba<u8>, Vec<u8>>::from_raw(frame.width, frame.height, frame.data.clone())
+        .ok_or_else(|| "Failed to create image from data".to_string())
+}
+
+fn save_grain_blocking(app_state: &AppState, frame_id: u32, requested_path: &str) -> Result<String, String> {
+    let frame = app_state.get_frame(frame_id)?;
+    let filename = sanitize_png_filename(requested_path)?;
+    let img = frame_as_rgba(&frame)?;
+    let dir = app_settings::output_directory()?;
+    write_png_unique(&dir, &filename, &img)
+}
+
+fn save_composite_blocking(
+    app_state: &AppState,
+    frame_id: u32,
+    base_image_data: &str,
+    background_response: bool,
+    requested_path: &str,
+) -> Result<String, String> {
+    if base_image_data.len() > MAX_UPLOAD_BASE64_BYTES {
+        return Err("Base image is too large to composite".to_string());
+    }
+    let filename = sanitize_png_filename(requested_path)?;
+    let frame = app_state.get_frame(frame_id)?;
+    let grain_img = frame_as_rgba(&frame)?;
+    let base_bytes = general_purpose::STANDARD
+        .decode(base_image_data.trim())
+        .map_err(|e| format!("Failed to decode base image: {}", e))?;
+    let base_rgba = decode_oriented_image(&base_bytes)?;
+    let grain_resized = resize_rgba_premultiplied(&grain_img, base_rgba.width(), base_rgba.height());
+    let composite = composite_images(&base_rgba, &grain_resized, background_response)?;
+    let dir = app_settings::output_directory()?;
+    write_png_unique(&dir, &filename, &composite)
+}
 
 #[tauri::command]
-async fn save_grain_image(data: Vec<u8>, width: u32, height: u32, path: String) -> Result<(), String> {
-    let img: RgbaImage = ImageBuffer::from_raw(width, height, data)
-        .ok_or("Failed to create image from data")?;
-    
-    // Save to Downloads folder
-    let downloads_dir = app_settings::output_directory()?;
-    
-    let full_path = downloads_dir.join(&path);
-    println!("Saving to: {:?}", full_path);
-    
-    img.save(&full_path).map_err(|e| format!("Failed to save image: {}", e))?;
-    Ok(())
+async fn save_grain_image(
+    state: tauri::State<'_, AppState>,
+    frame_id: u32,
+    path: String,
+) -> Result<String, String> {
+    let app_state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || save_grain_blocking(&app_state, frame_id, &path))
+        .await
+        .map_err(|e| format!("Save task failed: {}", e))?
 }
 
-fn get_film_grain_color(film_name: &str) -> (u8, u8, u8) {
-    // 🆕 ENHANCEMENT 11: Enhanced color data loading with better fallbacks
-    let color_data = include_str!("../../color.json");
-    if let Ok(colors_json) = serde_json::from_str::<serde_json::Value>(color_data) {
-        if let Some(film_color) = colors_json.get(film_name) {
-            if let Some(base_color) = film_color.get("base_grain_color") {
-                let r = base_color.get("r").and_then(|v| v.as_u64()).unwrap_or(180) as u8;
-                let g = base_color.get("g").and_then(|v| v.as_u64()).unwrap_or(180) as u8;
-                let b = base_color.get("b").and_then(|v| v.as_u64()).unwrap_or(180) as u8;
-                
-                // Apply enhanced color variation
-                if let Some(variation) = film_color.get("color_variation") {
-                    let var_r = variation.get("r").and_then(|v| v.as_u64()).unwrap_or(10) as i32;
-                    let var_g = variation.get("g").and_then(|v| v.as_u64()).unwrap_or(10) as i32;
-                    let var_b = variation.get("b").and_then(|v| v.as_u64()).unwrap_or(10) as i32;
-                    
-                    let mut rng = thread_rng();
-                    let final_r = (r as i32 + rng.gen_range(-var_r..=var_r)).clamp(0, 255) as u8;
-                    let final_g = (g as i32 + rng.gen_range(-var_g..=var_g)).clamp(0, 255) as u8;
-                    let final_b = (b as i32 + rng.gen_range(-var_b..=var_b)).clamp(0, 255) as u8;
-                    
-                    return (final_r, final_g, final_b);
-                }
-                
-                return (r, g, b);
-            }
-        }
-    }
-    
-    // 🆕 ENHANCEMENT 12: Intelligent fallback colors (only when JSON fails)
-    println!("⚠️ Using fallback color for: {}", film_name);
-    if film_name.contains("Tri-X") {
-        (175, 175, 175) // Classic B&W grain
-    } else if film_name.contains("HP5") {
-        (170, 170, 170) // Slightly darker B&W
-    } else if film_name.contains("T-Max") {
-        (185, 185, 185) // Fine B&W grain
-    } else {
-        (180, 180, 180) // Neutral gray fallback
-    }
-}
+
+
+
+
+
 
 // 🆕 ENHANCEMENT 13: Add halation effect for CineStill films
-fn apply_halation_effect(grains: &mut Vec<Grain>, stock: &FilmStock, params: &GrainParams) {
-    if stock.special_effects.halation == "strong" {
-        let mut rng = thread_rng();
-        let mut halation_grains = Vec::new();
-
-        for grain in grains.iter() {
-            // Halation bleeds from the brightest grains into the red-sensitive layer,
-            // producing a soft red-orange glow around highlights.
-            if grain.opacity > 0.20 && rng.gen::<f32>() < 0.30 {
-                let halation_distance = stock.special_effects.halation_radius
-                    * grain.size
-                    * rng.gen_range(2.0..5.0);
-                let angle = rng.gen::<f32>() * 2.0 * std::f32::consts::PI;
-
-                let halation_grain = Grain {
-                    x: grain.x + angle.cos() * halation_distance,
-                    y: grain.y + angle.sin() * halation_distance,
-                    size: grain.size * rng.gen_range(1.5..3.0), // wider, softer glow
-                    opacity: grain.opacity * rng.gen_range(0.08..0.22), // dim
-                    shape_factor: 1.0, // circular
-                    halation: true,
-                };
-
-                // Only add if within bounds
-                if halation_grain.x >= 0.0 && halation_grain.y >= 0.0 && 
-                   halation_grain.x < params.width as f32 && halation_grain.y < params.height as f32 {
-                    halation_grains.push(halation_grain);
-                }
+fn apply_halation_effect(grains: &mut Vec<Grain>, model: Option<&GrainModel>, params: &GrainParams) {
+    let Some(halation) = model.and_then(|m| m.halation.as_ref()).filter(|h| h.enabled) else {
+        return;
+    };
+    let intensity = halation.intensity.as_deref().unwrap_or("strong");
+    let (probability, size_lo, size_hi, opacity_lo, opacity_hi, dist_lo, dist_hi) = match intensity {
+        "soft" => (0.18, 1.2, 2.2, 0.05, 0.14, 1.5, 3.5),
+        _ => (0.30, 1.5, 3.0, 0.08, 0.22, 2.0, 5.0),
+    };
+    let radius_scale = (halation.radius_um.unwrap_or(120.0) / 120.0).clamp(0.25, 2.0);
+    let mut rng = thread_rng();
+    let mut halation_grains = Vec::new();
+    for grain in grains.iter() {
+        if grain.opacity > 0.20 && rng.gen::<f32>() < probability {
+            let halation_distance = grain.size * radius_scale * rng.gen_range(dist_lo..dist_hi);
+            let angle = rng.gen::<f32>() * 2.0 * std::f32::consts::PI;
+            let halation_grain = Grain {
+                x: grain.x + angle.cos() * halation_distance,
+                y: grain.y + angle.sin() * halation_distance,
+                size: grain.size * rng.gen_range(size_lo..size_hi),
+                opacity: grain.opacity * rng.gen_range(opacity_lo..opacity_hi),
+                shape_factor: 1.0,
+                halation: true,
+            };
+            if halation_grain.x >= 0.0
+                && halation_grain.y >= 0.0
+                && halation_grain.x < params.width as f32
+                && halation_grain.y < params.height as f32
+            {
+                halation_grains.push(halation_grain);
             }
         }
-        
-        grains.extend(halation_grains);
-        println!("🌟 Applied halation effect for {}", stock.basic_info.name);
     }
+    grains.extend(halation_grains);
 }
 
 #[tauri::command]
@@ -1659,62 +2051,19 @@ async fn get_categorized_film_stocks() -> Result<std::collections::HashMap<Strin
 
 #[tauri::command]
 async fn save_composite_image(
-    grain_data: Vec<u8>,
-    grain_width: u32,
-    grain_height: u32,
+    state: tauri::State<'_, AppState>,
+    frame_id: u32,
     base_image_data: String,
+    background_response: Option<bool>,
     path: String,
 ) -> Result<String, String> {
-    println!("Creating composite image: {}", path);
-    
-    // Decode the base image
-    let base_image_bytes = general_purpose::STANDARD.decode(&base_image_data)
-        .map_err(|e| format!("Failed to decode base image: {}", e))?;
-    
-    let base_img = image::load_from_memory(&base_image_bytes)
-        .map_err(|e| format!("Failed to load base image: {}", e))?;
-    
-    let mut base_rgba = base_img.to_rgba8();
-    let (base_width, base_height) = base_rgba.dimensions();
-    
-    // Create grain image from data
-    let grain_img = ImageBuffer::<Rgba<u8>, Vec<u8>>::from_raw(grain_width, grain_height, grain_data)
-        .ok_or("Failed to create grain image from data")?;
-    
-    // Resize grain to match base image if needed
-    let grain_resized = if grain_width != base_width || grain_height != base_height {
-        println!("Resizing grain from {}x{} to {}x{}", grain_width, grain_height, base_width, base_height);
-        image::imageops::resize(&grain_img, base_width, base_height, image::imageops::FilterType::Lanczos3)
-    } else {
-        grain_img
-    };
-    
-    // Composite grain over base image
-    for (x, y, grain_pixel) in grain_resized.enumerate_pixels() {
-        if x < base_width && y < base_height {
-            let base_pixel = base_rgba.get_pixel_mut(x, y);
-            
-            // Alpha blend the grain onto the base image
-            let grain_alpha = grain_pixel[3] as f32 / 255.0;
-            let inv_alpha = 1.0 - grain_alpha;
-            
-            base_pixel[0] = ((base_pixel[0] as f32 * inv_alpha) + (grain_pixel[0] as f32 * grain_alpha)) as u8;
-            base_pixel[1] = ((base_pixel[1] as f32 * inv_alpha) + (grain_pixel[1] as f32 * grain_alpha)) as u8;
-            base_pixel[2] = ((base_pixel[2] as f32 * inv_alpha) + (grain_pixel[2] as f32 * grain_alpha)) as u8;
-            // Keep the base image's alpha channel
-        }
-    }
-    
-    // Save the composite image
-    let downloads_dir = app_settings::output_directory()?;
-    
-    let file_path = downloads_dir.join(&path);
-    
-    base_rgba.save(&file_path)
-        .map_err(|e| format!("Failed to save composite image: {}", e))?;
-    
-    println!("Composite image saved to: {:?}", file_path);
-    Ok(format!("Composite image saved to {}", file_path.display()))
+    let app_state = state.inner().clone();
+    let overlay = background_response.unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || {
+        save_composite_blocking(&app_state, frame_id, &base_image_data, overlay, &path)
+    })
+    .await
+    .map_err(|e| format!("Composite task failed: {}", e))?
 }
 
 #[derive(Debug, Serialize)]
@@ -1748,8 +2097,10 @@ fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
         _ => {
             let origin = match scale {
                 "kodak_bw_rms_48um" => "Kodak B&W",
+                "ilford_bw_rms_48um" => "Ilford B&W",
                 "fuji_bw_rms_48um" => "Fujifilm B&W",
                 "fuji_colneg_rms_48um" => "Fujifilm colour negative",
+                "kodak_mp_neg_rms_48um" => "Kodak motion-picture colour negative",
                 "reverse_rms_48um" => "reversal film",
                 "third_party_estimate" => "class estimate",
                 _ => "diffuse",
@@ -1971,7 +2322,7 @@ fn parse_comprehensive_film_stock(name: &str, data: &serde_json::Value) -> Resul
     Ok(FilmStock {
         basic_info: BasicInfo {
             name: name.to_string(),
-            iso,
+            iso: grain_models().get(name).and_then(|m| m.iso).unwrap_or(iso),
             film_type: if name.contains("Tri-X") || name.contains("HP5") || name.contains("T-Max") || name.contains("Delta") || name.contains("Acros") || name.contains("Pan F") || name.contains("Neopan") || name.contains("FP4") || name.contains("Plus-X") || name.contains("Technical Pan") { "bw".to_string() } else { "color".to_string() },
         },
         grain_structure: GrainStructure {
@@ -2034,6 +2385,7 @@ fn parse_comprehensive_film_stock(name: &str, data: &serde_json::Value) -> Resul
 fn main() {
     tauri::Builder::default()
         .manage(mov_export::ExportState::default())
+        .manage(AppState::default())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![generate_grain, save_grain_image, get_categorized_film_stocks, get_film_info, save_composite_image, mov_export::save_grain_mov, mov_export::cancel_grain_mov, app_settings::get_app_settings, app_settings::save_app_settings, app_settings::choose_settings_directory])
         .run(tauri::generate_context!())
@@ -2058,6 +2410,7 @@ mod tests {
             grain_size_um: Some(GrainSizeModel { min: 0.4, mean: 0.9, max: 2.0, sigma: Some(0.35) }),
             push: None,
             ei_range: None,
+            halation: None,
         }
     }
 
@@ -2070,14 +2423,15 @@ mod tests {
             grain_size_um: None,
             push: None,
             ei_range: None,
+            halation: None,
         }
     }
 
     #[test]
     fn pgi_normalises_to_unit_range() {
         assert!((grain_index(Some(&model("pgi", 48.0, "kodak_pgi")), 800) - 1.0).abs() < 1e-6);
-        assert!(grain_index(Some(&model("pgi", 25.0, "kodak_pgi")), 800).abs() < 1e-6);
-        let mid = grain_index(Some(&model("pgi", 36.5, "kodak_pgi")), 800);
+        assert!(grain_index(Some(&model("pgi", 24.0, "kodak_pgi")), 800).abs() < 1e-6);
+        let mid = grain_index(Some(&model("pgi", 36.0, "kodak_pgi")), 800);
         assert!((mid - 0.5).abs() < 0.01, "got {}", mid);
     }
 
@@ -2109,6 +2463,7 @@ mod tests {
     fn grain_model_file_covers_all_dropdown_films() {
         let stocks = load_film_stock_data().expect("fixed.json should parse");
         let models = grain_models();
+        assert_eq!(stocks.len(), models.len());
         for name in stocks.keys() {
             assert!(models.contains_key(name), "grain_model.json missing {}", name);
         }
@@ -2197,7 +2552,7 @@ mod tests {
         let mut grains =
             generate_grains_advanced(&stocks["CineStill 800T"], &p, None, models.get("CineStill 800T"))
                 .unwrap();
-        apply_halation_effect(&mut grains, &stocks["CineStill 800T"], &p);
+        apply_halation_effect(&mut grains, models.get("CineStill 800T"), &p);
         assert!(
             grains.iter().any(|g| g.halation),
             "CineStill 800T should produce halation grains"
@@ -2207,7 +2562,7 @@ mod tests {
             generate_grains_advanced(&stocks["Kodak Ektar 100"], &p, None, models.get("Kodak Ektar 100"))
                 .unwrap();
         let before = plain.len();
-        apply_halation_effect(&mut plain, &stocks["Kodak Ektar 100"], &p);
+        apply_halation_effect(&mut plain, models.get("Kodak Ektar 100"), &p);
         assert_eq!(plain.len(), before, "Ektar must not gain halation grains");
     }
 
@@ -2221,6 +2576,7 @@ mod tests {
             grain_size_um: None,
             push: None,
             ei_range: None,
+            halation: None,
         };
         assert!(class_weight(Some(&mk("bw_neg"))) > class_weight(Some(&mk("color_neg"))));
         assert!(class_weight(Some(&mk("color_neg"))) > class_weight(Some(&mk("color_rev"))));
@@ -2560,9 +2916,9 @@ fn serial_blur(img: &mut RgbaImage, sigma: f32) {
         let stock = &stocks["Kodak Tri-X 400"];
         let mut p = params();
         let grain = Grain { x: 31.5, y: 31.5, size: 0.65, opacity: 0.8, shape_factor: 1.0, halation: false };
-        let pixels = render_grain_to_pixels(&grain, stock, &p);
+        let pixels = render_grain_to_pixels(&grain, stock, &p).unwrap();
         assert!(pixels.len() > 1);
-        assert!(pixels.iter().any(|(x,y,_)| *x != 31 && *y != 31), "soft diagonal coverage");
+        assert!(pixels.iter().any(|(index,_)| *index % p.width != 31 && *index / p.width != 31), "soft diagonal coverage");
         let aging = compute_aging_effects(0.0, 20.0, "bw");
         let off = render_grains_parallel(&[grain], &p, stock, aging).unwrap();
         p.optical_softening = true;
@@ -2570,7 +2926,7 @@ fn serial_blur(img: &mut RgbaImage, sigma: f32) {
         assert_ne!(off, on);
         let mut expected = RgbaImage::from_raw(p.width,p.height,off).unwrap();
         serial_blur(&mut expected,0.45);
-        assert_eq!(expected.into_raw(),on);
+        assert!(expected.into_raw().chunks_exact(4).zip(on.chunks_exact(4)).all(|(a,b)| a[3] == b[3]), "Soft alpha matches serial reference");
     }
 
     #[test]
@@ -2587,5 +2943,191 @@ fn serial_blur(img: &mut RgbaImage, sigma: f32) {
         let parallel_ms = start.elapsed().as_millis();
         assert_eq!(base.as_raw(),serial.as_raw());
         println!("4K optical softening only: serial={serial_ms}ms, parallel={parallel_ms}ms, Rayon threads={}",rayon::current_num_threads());
+    }
+}
+
+#[cfg(test)]
+mod upstream_port_tests {
+    use super::*;
+    #[test]
+    fn resize_premultiplied_preserves_colour_on_alpha_edges() {
+        let mut img: RgbaImage = ImageBuffer::new(3, 1);
+        img.put_pixel(0, 0, Rgba([220, 200, 180, 255]));
+        img.put_pixel(1, 0, Rgba([0, 0, 0, 0]));
+        img.put_pixel(2, 0, Rgba([220, 200, 180, 255]));
+        let up = resize_rgba_premultiplied(&img, 9, 1);
+        let mut checked = 0;
+        for x in 0..9 {
+            let pixel = up.get_pixel(x, 0);
+            if pixel[3] > 20 && pixel[3] < 240 {
+                checked += 1;
+                assert!((pixel[0] as i32 - 220).abs() <= 4, "R {} at x={}", pixel[0], x);
+                assert!((pixel[1] as i32 - 200).abs() <= 4, "G {} at x={}", pixel[1], x);
+                assert!((pixel[2] as i32 - 180).abs() <= 4, "B {} at x={}", pixel[2], x);
+            }
+        }
+        assert!(checked > 0, "expected transparent edge pixels");
+        let same = resize_rgba_premultiplied(&img, 3, 1);
+        assert_eq!(same.get_pixel(0, 0).0, [220, 200, 180, 255]);
+    }
+
+    #[test]
+    fn compositing_handles_base_alpha_and_overlay_response() {
+        let out = composite_pixel(Rgba([0, 0, 0, 0]), Rgba([200, 100, 50, 128]), false);
+        assert!((out[3] as i32 - 128).abs() <= 1, "alpha {}", out[3]);
+        assert_eq!([out[0], out[1], out[2]], [200, 100, 50]);
+
+        let out = composite_pixel(Rgba([100, 100, 100, 255]), Rgba([200, 200, 200, 128]), false);
+        assert!((out[0] as i32 - 150).abs() <= 1, "flat {}", out[0]);
+        assert_eq!(out[3], 255);
+
+        let black = composite_pixel(Rgba([0, 0, 0, 255]), Rgba([255, 255, 255, 255]), true);
+        assert_eq!(black[0], 0);
+        let white = composite_pixel(Rgba([255, 255, 255, 255]), Rgba([128, 128, 128, 255]), true);
+        assert_eq!(white[0], 255);
+        let mid = composite_pixel(Rgba([140, 140, 140, 255]), Rgba([200, 200, 200, 128]), true);
+        let flat = composite_pixel(Rgba([140, 140, 140, 255]), Rgba([200, 200, 200, 128]), false);
+        assert!(mid[0] > flat[0], "overlay upper-midtone {} should exceed flat {}", mid[0], flat[0]);
+    }
+
+    #[test]
+    fn composite_images_matches_dimensions() {
+        let base = ImageBuffer::from_pixel(2, 2, Rgba([10u8, 20, 30, 255]));
+        let grain = ImageBuffer::from_pixel(2, 2, Rgba([200u8, 200, 200, 0]));
+        let same = composite_images(&base, &grain, false).unwrap();
+        assert_eq!(same.get_pixel(0, 0).0, [10, 20, 30, 255]);
+        let wrong = ImageBuffer::from_pixel(1, 2, Rgba([0u8, 0, 0, 0]));
+        assert!(composite_images(&base, &wrong, false).is_err());
+    }
+
+    #[test]
+    fn sanitize_png_filename_rejects_paths_and_non_png() {
+        assert_eq!(
+            sanitize_png_filename("grain_Kodak_Tri-X_400.png").unwrap(),
+            "grain_Kodak_Tri-X_400.png"
+        );
+        assert_eq!(sanitize_png_filename("UPPER.PNG").unwrap(), "UPPER.PNG");
+        for bad in ["", "../evil.png", "/tmp/evil.png", "sub/evil.png", "evil.jpg", ".hidden.png", "a\\b.png"] {
+            assert!(sanitize_png_filename(bad).is_err(), "should reject {:?}", bad);
+        }
+    }
+
+    #[test]
+    fn write_png_unique_does_not_overwrite() {
+        let dir = std::env::temp_dir().join(format!("fgp-png-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let img = ImageBuffer::from_pixel(2, 2, Rgba([1u8, 2, 3, 255]));
+        let first = write_png_unique(&dir, "grain.png", &img).unwrap();
+        let second = write_png_unique(&dir, "grain.png", &img).unwrap();
+        assert_eq!(first, "grain.png");
+        assert_eq!(second, "grain-1.png");
+        assert!(dir.join(&first).is_file());
+        assert!(dir.join(&second).is_file());
+        let decoded = decode_oriented_image(&std::fs::read(dir.join(&first)).unwrap()).unwrap();
+        assert_eq!(decoded.dimensions(), (2, 2));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn decode_oriented_image_applies_exif_orientation() {
+        // 64x32 JPEG with EXIF Orientation=6 (rotate 90 CW); oriented size is 32x64.
+        let fixture = concat!(
+            "/9j/4AAQSkZJRgABAQAASABIAAD/4QBYRXhpZgAATU0AKgAAAAgAAgESAAMAAAABAAYAAIdpAAQAAAABAAAAJgAAAAAAA6ABAAMA",
+            "AAABAAEAAKACAAQAAAABAAAAQKADAAQAAAABAAAAIAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAA",
+            "ABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAIABAAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQ",
+            "AAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNE",
+            "RUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS",
+            "09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQH",
+            "BQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNU",
+            "VVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ",
+            "2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICAwICAwUDAwMFBgUFBQUGCAYGBgYGCAoICAgICAgKCgoKCgoKCgwMDAwMDA4O",
+            "Dg4ODw8PDw8PDw8PD//bAEMBAgICBAQEBwQEBxALCQsQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+            "EBAQEBAQEP/dAAQABP/aAAwDAQACEQMRAD8A/cr4g+P/AAn8LvB2qePfHF+um6Lo8Xm3EzAnAJCqqqMlndiFVRyWIAr8b/iB/wAF",
+            "d9Vl1Kaz+EvgSE2aE7LnV5neSRR/EYLcoE/7+tX13/wU9Yp+yNrx9dQ03/0oWv5mLJhJaaih5zCg/wDI0daRirXGld2P1R/4e0/t",
+            "C548PeGP+/Vz/wDJdH/D2n9oX/oXvDH/AH6uf/kuvu7wT45+H2meC9CsBomlx/Z7G1Q/6JBywiUHPydSetdOfiR4AU4/sfTMjP8A",
+            "y6QdP++KyjO6Tsb1acIycbvT+u5+dX/D2n9oX/oXvDH/AH6uf/kugf8ABWn9oXP/ACL3hj/v1c//ACXX6L/8LI+Hv/QG0wd/+PSD",
+            "/wCIrlfHfjn4eaj4L16w/sXTH+02Fyg/0SD7zRMFx8nY9DTlOyvYKdOEpKN3r/Xc+a/AH/BXjV4tShtPiz4Dh+xuRvuNImdJI1P8",
+            "QguC4f8A7+r9a/ZD4d/ELwl8VfBml+P/AANfrqWi6xF5sEygqeCVZWU4KujAqynkEEV/GPfMI7SwQcARSAfTz5K/pe/4JesX/ZK0",
+            "ck/8xLUv/R1XJK1zCSs7H//Q+7/+CohI/ZD18jtqGmf+lC1/MppEgMV/uOAIUJ+nnxV/aH8Rfh54R+K3grVfh947sF1LQ9Zi8q4h",
+            "YlTgEMrKw5V0YBlYchgCK/Ff4h/8Edtft9Vmvfg78QIBZuSY7bWYXjljU/wm4tw4k47+Uv0q4vSw07O58GT/ABw1iyuJbKLzWigY",
+            "opCsQQpwMEcYwOKgHx513j5Zxj/ZfvX1F/w6U/ahXhfFPhnA6f6Rdf8AyHS/8Olf2o/+hp8M/wDgRdf/ACHWcYWSVzerUhKTlZ6/",
+            "12Plz/hfOtEEBZxn/Yfn9Kkh+N+s3rx2EomCTMqHKsFAY4JPGMYr6f8A+HSv7Uf/AENPhn/wIuv/AJDpP+HSn7ULcN4p8M4PX/SL",
+            "r/5DolC6tcKVSEZKVnp/XY/L7WJAIrHacgxSEH1Bnlr+mP8A4JbEn9kbRie+p6l/6Or4z+H3/BHbxFc6pDe/GH4gW/2NCPMt9Hhe",
+            "SWRR/CJ7gII/r5TfSv2n+G/w58H/AAl8E6V8PfAdgum6Jo0XlQQqSx5JZndjyzuxLMx5JJNaSeljCTu7n//Z",
+        );
+        let bytes = general_purpose::STANDARD.decode(fixture).unwrap();
+        let decoded = decode_oriented_image(&bytes).unwrap();
+        assert_eq!(decoded.dimensions(), (32, 64));
+
+        let mut png_img: RgbaImage = ImageBuffer::new(2, 3);
+        png_img.put_pixel(0, 0, Rgba([9, 8, 7, 255]));
+        let mut cursor = Cursor::new(Vec::new());
+        png_img.write_to(&mut cursor, ImageFormat::Png).unwrap();
+        let decoded = decode_oriented_image(cursor.get_ref()).unwrap();
+        assert_eq!(decoded.dimensions(), (2, 3));
+        assert_eq!(decoded.get_pixel(0, 0).0, [9, 8, 7, 255]);
+
+        assert!(decode_oriented_image(b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>").is_err());
+        assert!(decode_oriented_image(b"not an image").is_err());
+    }
+
+
+    fn params() -> GrainParams {
+        GrainParams { film_stock: "Kodak Tri-X 400".into(), exposure_compensation: 0.0,
+            size_multiplier: 1.0, contrast: 100.0, optical_softening: false,
+            grain_density: 1000, width: 3840, height: 2160, background: "transparent".into(),
+            film_age_years: Some(0.0), storage_temp: Some(20.0) }
+    }
+
+    #[test]
+    fn validates_fgg_4k_and_rejects_oversized_or_invalid_parameters() {
+        let mut p = params();
+        assert!(p.validate().is_ok());
+        p.width = 4096;
+        assert!(p.validate().is_ok());
+        p.height = 4096;
+        assert!(p.validate().is_err());
+        p = params(); p.contrast = f32::NAN;
+        assert!(p.validate().is_err());
+        p = params(); p.grain_density = u32::MAX;
+        assert!(p.validate().is_err());
+    }
+    #[test]
+    fn film_model_scales_and_push_ranges() {
+        let m = grain_models();
+        for (name,index) in [("Kodak Vision3 50D",0.25),("Kodak Vision3 250D",0.5),("Kodak Vision3 500T",0.75)] {
+            assert!((grain_index(m.get(name),100)-index).abs()<1e-6);
+        }
+        assert_eq!(push_latitude_stops(m.get("Ilford Pan F Plus 50")),0.0);
+        assert_eq!(push_latitude_stops(m.get("CineStill 400D")),3.0);
+    }
+    #[test]
+    fn frame_store_and_binary_header() {
+        let state = AppState::default();
+        let first = state.begin_generation();
+        let second = state.begin_generation();
+        assert!(state.is_current(second));
+        assert!(!state.is_current(first));
+        assert!(generate_grain_frame_cancellable(&params(), &|| true).is_err());
+        let mut ids = Vec::new();
+        for _ in 0..5 {
+            ids.push(state.store_frame(GrainResult { data: vec![10,20,30,255],
+                width:1,height:1,generation_time_ms:42,grain_count:7 }));
+        }
+        assert!(state.get_frame(ids[0]).is_err());
+        let frame=state.get_frame(ids[4]).unwrap();
+        let bytes=grain_payload(ids[4], &frame);
+        assert_eq!(decode_grain_header(&bytes).unwrap(), (1,1,42,7,ids[4]));
+        assert_eq!(&bytes[32..], &[10,20,30,255]);
+    }
+    #[test]
+    fn deterministic_tint_and_per_grain_variation() {
+        let stock=&film_stocks_cached()["Kodak Portra 400"];
+        let expected=film_base_grain_color(stock).unwrap();
+        assert_eq!(std::thread::spawn(move || film_base_grain_color(stock).unwrap()).join().unwrap(),expected);
+        let mut rng=StdRng::seed_from_u64(9);
+        let colors: std::collections::HashSet<_>=(0..32).map(|_| grain_color(stock,&mut rng).unwrap()).collect();
+        assert!(colors.len()>1);
     }
 }

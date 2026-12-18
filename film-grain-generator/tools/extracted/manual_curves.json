@@ -4,7 +4,7 @@
     "sensitometric_curves": {
       "x_axis": "Camera Stops -8..8",
       "y_axis": "Density 0..3",
-      "source": "KODAK VISION3 50D 5203 / H-1-5203t, page 4",
+      "source": "kodak_vision3_50d_curves",
       "confidence": "manual_visual_read",
       "curves": {
         "B": [[-8,0.85],[-6,0.90],[-4,1.15],[-2,1.40],[0,1.67],[2,1.95],[4,2.35],[6,2.55],[8,2.68]],
@@ -17,7 +17,7 @@
     "sensitometric_curves": {
       "x_axis": "Camera Stops -8..8",
       "y_axis": "Density 0..3",
-      "source": "KODAK VISION3 500T 5219 / H-1-5219t, page 3",
+      "source": "kodak_vision3_500t_curves",
       "confidence": "manual_visual_read",
       "curves": {
         "B": [[-8,0.72],[-6,0.75],[-4,1.10],[-2,1.85],[0,2.40],[2,2.68],[4,2.77],[6,2.80],[8,2.83]],
@@ -30,7 +30,7 @@
     "characteristic_curves": {
       "x_axis": "Log exposure (lux-seconds), 4.0 (left) to 1.0 (right)",
       "y_axis": "Diffuse density 0..4",
-      "source": "KODAK T-MAX 100 / F-4016, page 8 (D-76, small tank)",
+      "source": "kodak_tmax100_curves",
       "confidence": "manual_visual_read",
       "curves": {
         "10 min": [[4.0,0.10],[3.5,0.12],[3.0,0.18],[2.6,0.35],[2.3,0.75],[2.0,1.35],[1.7,1.95],[1.4,2.40],[1.2,2.58],[1.0,2.64]],

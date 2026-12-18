@@ -1,3 +1,4 @@
+import { computeCanvasSize, parseGrainResponse, buildSaveFilename, isSupportedImageFile } from './src/utils.js';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, availableMonitors, PhysicalPosition, LogicalSize } from '@tauri-apps/api/window';
@@ -86,11 +87,13 @@ class FilmGrainGenerator {
         this.canvas = document.getElementById('grainCanvas');
         this.ctx = this.canvas.getContext('2d');
         this.currentImageData = null;
+        this.currentFrame = null;
         this.uploadedImage = null;
         this.uploadedImageWidth = 0;
         this.uploadedImageHeight = 0;
         this.updateTimeout = null;
         this.generationId = 0;
+        this.uploadToken = 0;
         this.loadingHideTimeout = null;
         this.loadingAnimTimeouts = [];
         this.regenerateLabel = document.getElementById('regenerateBtn').textContent;
@@ -393,7 +396,7 @@ class FilmGrainGenerator {
                 updateDisplay(e.target.value);
                 
                 if (sliderId === 'canvasWidth' || sliderId === 'canvasHeight') {
-                    this.updateCanvasSize();
+                    this.scheduleRegeneration();
                 }
             });
             
@@ -481,12 +484,7 @@ class FilmGrainGenerator {
             // Real-time updates for immediate feedback (but show loading for heavy operations)
             if (sliderId !== 'canvasWidth' && sliderId !== 'canvasHeight') {
                 slider.addEventListener('input', () => {
-                    clearTimeout(this.updateTimeout);
-                    this.updateTimeout = setTimeout(() => {
-                        // Show loading for real-time updates too
-                        this.showLoadingBar('Updating grain...');
-                        setTimeout(() => this.regenerateGrain(), 10);
-                    }, 300);
+                    this.scheduleRegeneration();
                 });
             }
         });
@@ -576,51 +574,28 @@ class FilmGrainGenerator {
     }
     
     autoResizeCanvasToImage(imageWidth, imageHeight) {
-        // Calculate optimal canvas size while maintaining aspect ratio
-        const maxCanvasSize = 2048; // Maximum dimension
-        const minCanvasSize = 512;  // Minimum dimension
-        
-        const aspectRatio = imageWidth / imageHeight;
-        let newWidth, newHeight;
-        
-        if (imageWidth > imageHeight) {
-            // Landscape orientation
-            newWidth = Math.min(imageWidth, maxCanvasSize);
-            newHeight = Math.round(newWidth / aspectRatio);
-        } else {
-            // Portrait orientation
-            newHeight = Math.min(imageHeight, maxCanvasSize);
-            newWidth = Math.round(newHeight * aspectRatio);
-        }
-        
-        // Ensure minimum size
-        if (newWidth < minCanvasSize) {
-            newWidth = minCanvasSize;
-            newHeight = Math.round(newWidth / aspectRatio);
-        }
-        if (newHeight < minCanvasSize) {
-            newHeight = minCanvasSize;
-            newWidth = Math.round(newHeight * aspectRatio);
-        }
-        
-        // Update the canvas size controls
-        document.getElementById('canvasWidth').value = newWidth;
-        document.getElementById('canvasHeight').value = newHeight;
-        document.getElementById('canvasWidthValue').textContent = newWidth;
-        document.getElementById('canvasHeightValue').textContent = newHeight;
-        
-        console.log(`📐 Auto-resized canvas: ${imageWidth}×${imageHeight} → ${newWidth}×${newHeight} (${aspectRatio.toFixed(2)}:1)`);
-        
-        // Trigger canvas update
-        this.updateCanvasSize();
+        const { width, height } = computeCanvasSize(imageWidth, imageHeight);
+        const w = document.getElementById('canvasWidth');
+        const h = document.getElementById('canvasHeight');
+        w.value = String(width);
+        h.value = String(height);
+        document.getElementById('canvasWidthValue').textContent = w.value;
+        document.getElementById('canvasHeightValue').textContent = h.value;
     }
-    
+
     updateCanvasSize() {
         this.regenerateGrain();
     }
 
+    scheduleRegeneration() {
+        clearTimeout(this.updateTimeout);
+        this.updateTimeout = setTimeout(() => this.regenerateGrain(), 300);
+    }
+
     async regenerateGrain() {
         if (this.restoringSettings) return;
+        clearTimeout(this.updateTimeout);
+        this.updateTimeout = null;
         this.scheduleSettingsSave();
         const params = this.getMovParameters();
         const regenerateBtn = document.getElementById('regenerateBtn');
@@ -641,13 +616,16 @@ class FilmGrainGenerator {
             if (requestId !== this.generationId) return;
 
             // Call Rust backend for high-performance grain generation
-            const result = await invoke('generate_grain', { params });
+            const buffer = await invoke('generate_grain', { params });
 
             // Ignore results from superseded requests so stale grain never wins.
             if (requestId !== this.generationId) return;
             
             // Convert the raw data to ImageData and display
+            const result = parseGrainResponse(buffer);
+            result.filmStock = params.film_stock;
             this.displayGrainResult(result);
+            this.currentFrame = result;
             
             // Update performance info
             this.updatePerformanceInfo(result);
@@ -797,7 +775,7 @@ class FilmGrainGenerator {
         this.canvas.height = height;
         
         // Create ImageData from the raw RGBA data
-        const imageData = new ImageData(new Uint8ClampedArray(data), width, height);
+        const imageData = new ImageData(data instanceof Uint8ClampedArray ? data : new Uint8ClampedArray(data), width, height);
         
         const mode = document.getElementById('previewMode').value;
         const respond = document.getElementById('previewBlend').value === 'luminance';
@@ -806,10 +784,10 @@ class FilmGrainGenerator {
         const diagnostic = !['neutral_gray', 'alpha'].includes(mode);
         document.getElementById('previewBlend').disabled = !diagnostic;
         const responseHint = mode === 'neutral_gray'
-            ? 'Unavailable In 50% Gray Mode: This View Matches Neutral-Gray MOV. Choose 18% Gray, A Ramp Or Original To Enable. Preview Only; Exports Are Unchanged.'
+            ? 'Unavailable In 50% Gray Mode: This View Matches Neutral-Gray MOV. Choose 18% Gray, A Ramp Or Original To Enable. Grain PNG And MOV Exports Are Unchanged.'
             : mode === 'alpha'
                 ? 'Unavailable In Alpha Matte: This View Shows Coverage Only. Choose 18% Gray, A Ramp Or Original To Enable.'
-                : 'Preview Only: On Uses Brightness-Dependent Overlay Blending. PNG And MOV Exports Are Unchanged; This Does Not Simulate Video Compositing.';
+                : 'On Uses Brightness-Dependent Overlay Blending For Original Image Preview And Composite PNG. Grain PNG And MOV Are Unchanged.';
         document.getElementById('previewBlendHint').textContent = responseHint;
         document.getElementById('previewBlend').parentElement.title = responseHint;
         if (mode === 'neutral_gray') {
@@ -843,12 +821,12 @@ class FilmGrainGenerator {
     
     updatePerformanceInfo(result) {
         const info = document.getElementById('performanceInfo');
-        info.innerHTML = `Generation time: ${result.generation_time_ms}ms | Grains: ${result.grain_count.toLocaleString()}`;
+        info.innerHTML = `Generation time: ${result.generationTimeMs}ms | Grains: ${result.grainCount.toLocaleString()}`;
         
         // Add performance indicator (CPU multi-threaded rendering)
-        const perfIndicator = result.generation_time_ms < 100 ? '🚀 Instant' : 
-                             result.generation_time_ms < 500 ? '⚡ Fast' : 
-                             result.generation_time_ms < 2000 ? '🔄 Normal' : '🐌 Slow';
+        const perfIndicator = result.generationTimeMs < 100 ? '🚀 Instant' : 
+                             result.generationTimeMs < 500 ? '⚡ Fast' : 
+                             result.generationTimeMs < 2000 ? '🔄 Normal' : '🐌 Slow';
         info.innerHTML += ` | ${perfIndicator}`;
     }
     
@@ -858,73 +836,57 @@ class FilmGrainGenerator {
 
     async handleImageUpload(event) {
         const file = event.target.files[0];
+        event.target.value = '';
         if (!file) return;
-
-        try {
-            // Show loading for image upload
-            this.showLoadingBar('Loading image...');
-            
-            // Simple approach - load image directly in browser
+        if (!isSupportedImageFile(file) || file.size > 36 * 1024 * 1024) {
+            alert('Choose a PNG, JPEG, WebP, GIF or BMP image under 36 MiB.');
+            return;
+        }
+        const token = ++this.uploadToken;
+        this.showLoadingBar('Loading image...');
+        const reader = new FileReader();
+        const fail = () => {
+            if (token !== this.uploadToken) return;
+            this.hideLoadingBar();
+            alert('Failed to load image.');
+        };
+        reader.onerror = fail;
+        reader.onload = () => {
+            if (token !== this.uploadToken) return;
+            const url = String(reader.result);
             const img = new Image();
+            img.onerror = fail;
             img.onload = () => {
-                console.log('Image loaded successfully:', file.name);
-                
-                // Store the image element for later use
+                if (token !== this.uploadToken) return;
+                if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth > 16384 ||
+                    img.naturalHeight > 16384 || img.naturalWidth * img.naturalHeight > 32000000) {
+                    fail(); return;
+                }
                 this.uploadedImageElement = img;
-                this.uploadedImage = true; // Flag to indicate image is loaded
-                
-                this.currentImageData = null;
-                // Store image dimensions and auto-resize canvas
+                this.uploadedImage = true;
+                this.uploadedImageBase64 = url.slice(url.indexOf(',') + 1);
                 this.uploadedImageWidth = img.naturalWidth;
                 this.uploadedImageHeight = img.naturalHeight;
+                this.currentImageData = null;
+                this.currentFrame = null;
                 this.autoResizeCanvasToImage(img.naturalWidth, img.naturalHeight);
-                
-                // Update canvas to show the image immediately
+                document.getElementById('movResolution').value = 'canvas';
+                document.getElementById('previewMode').value = 'original';
                 const params = this.getGrainParameters();
                 this.canvas.width = params.width;
                 this.canvas.height = params.height;
-                
-                // Draw the uploaded image as background
-                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-                this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
-                
-                // Show the composite save button
+                this.ctx.globalAlpha = 1;
+                this.ctx.globalCompositeOperation = 'source-over';
+                this.ctx.clearRect(0, 0, params.width, params.height);
+                this.ctx.drawImage(img, 0, 0, params.width, params.height);
+                this.updatePreviewView();
                 document.getElementById('saveCompositeBtn').style.display = 'inline-block';
-                
-                // Update button text to show image is loaded
                 document.getElementById('uploadBtn').textContent = `📁 ${file.name}`;
-                
-                console.log('Image displayed on canvas');
-                
-                // Hide loading bar
-                this.hideLoadingBar();
-                
-                // Regenerate grain on top of the image
                 this.regenerateGrain();
             };
-            
-            img.onerror = () => {
-                console.error('Failed to load image');
-                this.hideLoadingBar();
-                alert('Failed to load image');
-            };
-            
-            // Load image from file
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                // Keep the raw base64 (no data-URL prefix) for the Rust composite save
-                this.uploadedImageBase64 = String(e.target.result).split(',')[1] || e.target.result;
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-
-            // Reset the input so selecting the same file again still fires 'change'
-            event.target.value = '';
-            
-        } catch (error) {
-            console.error('Error loading image:', error);
-            alert('Error loading image: ' + error);
-        }
+            img.src = url;
+        };
+        reader.readAsDataURL(file);
     }
 
     async loadAppSettings() {
@@ -1017,63 +979,34 @@ class FilmGrainGenerator {
     }
 
     async saveImage() {
-        if (!this.currentImageData) {
-            alert('No grain image to save');
-            return;
-        }
-        
+        const frame = this.currentFrame;
+        if (!frame) { alert('No grain image to save'); return; }
         try {
-            const params = this.getGrainParameters();
-            
-            // Generate filename with timestamp and parameters
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const filename = `grain_${params.film_stock.replace(/\s+/g, '_')}_${timestamp}.png`;
-            
-            // Save to Downloads folder (simplified approach)
-            await invoke('save_grain_image', {
-                data: this.currentImageData,
-                width: this.canvas.width,
-                height: this.canvas.height,
-                path: filename
-            });
-            
-            alert(`Grain image saved as ${filename}!`);
-            
+            const filename = buildSaveFilename('grain', frame.filmStock);
+            const saved = await invoke('save_grain_image', { frameId: frame.frameId, path: filename });
+            alert(`Grain image saved as ${saved}!`);
         } catch (error) {
-            console.error('Error saving image:', error);
             alert('Error saving image: ' + error);
         }
     }
 
     async saveCompositeImage() {
-        if (!this.currentImageData || !this.uploadedImage) {
-            alert('Please upload an image and generate grain first');
-            return;
+        const frame = this.currentFrame;
+        if (!frame || !this.uploadedImage || !this.uploadedImageBase64) {
+            alert('Please upload an image and generate grain first'); return;
         }
-        
         try {
-            const params = this.getGrainParameters();
-            
-            // Generate filename with timestamp and parameters
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const filename = `composite_${params.film_stock.replace(/\s+/g, '_')}_${timestamp}.png`;
-            
-            // Composite image with grain in Rust backend
-            await invoke('save_composite_image', {
-                grainData: this.currentImageData,
-                grainWidth: this.canvas.width,
-                grainHeight: this.canvas.height,
-                baseImageData: this.uploadedImageBase64,
-                path: filename
-            });
-            
-            alert(`Composite image saved as ${filename}!`);
-            
+            const filename = buildSaveFilename('composite', frame.filmStock);
+            const backgroundResponse = document.getElementById('previewMode').value === 'original'
+                && document.getElementById('previewBlend').value === 'luminance';
+            const saved = await invoke('save_composite_image', { frameId: frame.frameId,
+                baseImageData: this.uploadedImageBase64, backgroundResponse, path: filename });
+            alert(`Composite image saved as ${saved}!`);
         } catch (error) {
-            console.error('Error saving composite image:', error);
             alert('Error saving composite image: ' + error);
         }
     }
+
 }
 
 // Initialize the application when the DOM is loaded

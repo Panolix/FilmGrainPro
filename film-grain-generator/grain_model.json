@@ -41,16 +41,18 @@
       "ei_range": {
         "min": 400,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4017",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak T-Max 100": {
@@ -93,20 +95,22 @@
       "ei_range": {
         "min": 100,
         "max": 800,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4016",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 63,
         "toc_1000_to_1": 200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4016"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak T-Max 400": {
@@ -149,20 +153,22 @@
       "ei_range": {
         "min": 400,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4043",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
         "toc_1000_to_1": 200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4043"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Ektar 100": {
@@ -196,10 +202,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Gold 200": {
@@ -233,10 +240,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak UltraMax 400": {
@@ -270,10 +278,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Portra 160": {
@@ -307,10 +316,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Portra 400": {
@@ -344,10 +354,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Portra 800": {
@@ -389,16 +400,18 @@
       "ei_range": {
         "min": 800,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_e4040",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Ektachrome E100": {
@@ -410,8 +423,8 @@
         "scale": "reverse_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
-        "source": "kodak_e4024",
-        "confidence": "derived"
+        "source": "kodak_e4000",
+        "confidence": "datasheet"
       },
       "morphology": {
         "family": "tabular"
@@ -433,22 +446,24 @@
           200
         ],
         "stops": 1,
-        "src": "kodak_e4024",
+        "src": "kodak_e4000",
         "confidence": "datasheet"
       },
       "ei_range": {
         "min": 100,
         "max": 200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_e4000",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Vision3 500T": {
@@ -457,7 +472,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 7,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_500t",
@@ -482,10 +497,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Vision3 50D": {
@@ -494,7 +510,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_50d",
@@ -519,10 +535,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Kodak Vision3 250D": {
@@ -531,7 +548,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6.5,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_250d",
@@ -556,10 +573,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "CineStill 400D": {
@@ -568,7 +586,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6.5,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_250d",
@@ -587,12 +605,29 @@
         "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
         "source": "kodak_tgrain_paper"
       },
-      "push": null,
-      "ei_range": null,
+      "push": {
+        "rated": 400,
+        "ei": [
+          400,
+          800,
+          1600,
+          3200
+        ],
+        "stops": 3,
+        "src": "cinestill_400d",
+        "confidence": "derived"
+      },
+      "ei_range": {
+        "min": 200,
+        "max": 800,
+        "source": "cinestill_400d",
+        "confidence": "derived"
+      },
       "resolving_power_lines_mm": null,
-      "anti_halation": "Rem-jet anti-halation layer removed, producing halation.",
+      "anti_halation": "Anti-halation layer removed, producing soft halation.",
       "halation": {
         "enabled": true,
+        "intensity": "soft",
         "color": "#ff3b1f",
         "radius_um": 120,
         "source": "wikipedia_halation",
@@ -629,15 +664,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
         "toc_1000_to_1": 200,
-        "source": "manufacturer datasheet"
+        "source": "fuji_acros"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Neopan 400": {
@@ -671,10 +707,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Neopan 1600": {
@@ -708,10 +745,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Pro 160S": {
@@ -744,15 +782,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 63,
         "toc_1000_to_1": 125,
-        "source": "manufacturer datasheet"
+        "source": "fuji_pro160s"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Pro 400H": {
@@ -785,15 +824,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
         "toc_1000_to_1": 125,
-        "source": "manufacturer datasheet"
+        "source": "fuji_pro400h"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Superia 400": {
@@ -826,15 +866,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
         "toc_1000_to_1": 125,
-        "source": "manufacturer datasheet"
+        "source": "fuji_superia400"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji C200": {
@@ -846,8 +887,8 @@
         "scale": "fuji_colneg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
-        "source": null,
-        "confidence": "estimated"
+        "source": "fuji_af3_0249e",
+        "confidence": "datasheet"
       },
       "morphology": {
         "family": "sigma"
@@ -868,10 +909,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Natura 1600": {
@@ -905,10 +947,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Velvia 50": {
@@ -950,15 +993,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
         "toc_1000_to_1": 160,
-        "source": "manufacturer datasheet"
+        "source": "fuji_velvia50"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Velvia 100": {
@@ -1000,15 +1044,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
         "toc_1000_to_1": 160,
-        "source": "manufacturer datasheet"
+        "source": "fuji_velvia100"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Provia 100F": {
@@ -1050,15 +1095,16 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
         "toc_1000_to_1": 140,
-        "source": "manufacturer datasheet"
+        "source": "fuji_provia100f"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Fuji Provia 400X": {
@@ -1099,20 +1145,22 @@
       "ei_range": {
         "min": 280,
         "max": 1600,
-        "source": "manufacturer datasheet"
+        "source": "fuji_provia400x",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 55,
         "toc_1000_to_1": 135,
-        "source": "manufacturer datasheet"
+        "source": "fuji_provia400x"
       },
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Ilford Delta 100": {
@@ -1144,16 +1192,18 @@
       "ei_range": {
         "min": 50,
         "max": 200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_delta100",
+        "confidence": "derived"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Ilford Delta 400": {
@@ -1185,16 +1235,18 @@
       "ei_range": {
         "min": 200,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_delta400",
+        "confidence": "derived"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Ilford Delta 3200": {
@@ -1226,16 +1278,18 @@
       "ei_range": {
         "min": 1000,
         "max": 6400,
-        "source": "manufacturer datasheet"
+        "source": "ilford_delta3200",
+        "confidence": "derived"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Ilford HP5 Plus": {
@@ -1243,12 +1297,12 @@
       "type": "bw_neg",
       "graininess": {
         "metric": "rms_diffuse",
-        "value": 17,
-        "scale": "third_party_estimate",
+        "value": 16,
+        "scale": "ilford_bw_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
-        "source": null,
-        "confidence": "estimated"
+        "source": "ilford_hp5_mp",
+        "confidence": "datasheet"
       },
       "morphology": {
         "family": "cubic"
@@ -1267,16 +1321,18 @@
       "ei_range": {
         "min": 400,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_hp5",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": "Anti-halation backing that clears during development (sheet film).",
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Ilford FP4 Plus": {
@@ -1284,12 +1340,12 @@
       "type": "bw_neg",
       "graininess": {
         "metric": "rms_diffuse",
-        "value": 11,
-        "scale": "third_party_estimate",
+        "value": 10,
+        "scale": "ilford_bw_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
-        "source": null,
-        "confidence": "estimated"
+        "source": "ilford_fp4_mp",
+        "confidence": "datasheet"
       },
       "morphology": {
         "family": "cubic"
@@ -1308,16 +1364,18 @@
       "ei_range": {
         "min": 50,
         "max": 200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_fp4",
+        "confidence": "datasheet"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": "Anti-halation backing that clears during development (sheet film).",
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Ilford Pan F Plus 50": {
@@ -1349,16 +1407,18 @@
       "ei_range": {
         "min": 25,
         "max": 50,
-        "source": "manufacturer datasheet"
+        "source": "ilford_panf",
+        "confidence": "derived"
       },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Agfa CT Precisa 100": {
@@ -1392,10 +1452,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Agfa Vista 200": {
@@ -1429,10 +1490,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "Agfa Vista 400": {
@@ -1466,10 +1528,11 @@
       "anti_halation": null,
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       }
     },
     "CineStill 50D": {
@@ -1478,7 +1541,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_50d",
@@ -1500,9 +1563,10 @@
       "push": null,
       "ei_range": null,
       "resolving_power_lines_mm": null,
-      "anti_halation": "Rem-jet anti-halation layer removed, producing halation.",
+      "anti_halation": "Anti-halation layer removed, producing soft halation.",
       "halation": {
         "enabled": true,
+        "intensity": "soft",
         "color": "#ff3b1f",
         "radius_um": 120,
         "source": "wikipedia_halation",
@@ -1515,7 +1579,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 7,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_500t",
@@ -1537,9 +1601,10 @@
       "push": null,
       "ei_range": null,
       "resolving_power_lines_mm": null,
-      "anti_halation": "Rem-jet anti-halation layer removed, producing strong halation.",
+      "anti_halation": "Anti-halation layer removed, producing strong halation.",
       "halation": {
         "enabled": true,
+        "intensity": "strong",
         "color": "#ff3b1f",
         "radius_um": 120,
         "source": "wikipedia_halation",

@@ -1,6 +1,26 @@
 # Grain data sources
 
-Collected to characterise the 35 film stocks. Primary sources are manufacturer data sheets; anything not published by the manufacturer is marked `estimated`/`derived`.
+Collected to characterise the 37 film stocks. Primary sources are manufacturer data sheets; anything not published by the manufacturer is marked `estimated`/`derived`.
+
+## kodak_e4000
+- **KODAK PROFESSIONAL EKTACHROME Film E100 - Technical Data E-4000 (rev. 8-18)**
+- https://business.kodakmoments.com/sites/default/files/files/products/e4000_ektachrome_100.pdf
+- Provides: Diffuse RMS granularity 8 (48 um aperture, gross diffuse density 1.0)
+
+## ilford_hp5_mp
+- **ILFORD HP5 Plus negative motion picture film - Fact Sheet**
+- https://bioskoplab.wordpress.com/wp-content/uploads/2011/10/hp5mpic.pdf
+- Provides: Diffuse RMS granularity 16 (Kodak D-96, 6 min at 75F)
+
+## ilford_fp4_mp
+- **ILFORD FP4 Plus negative motion picture film - Fact Sheet**
+- https://bioskoplab.wordpress.com/wp-content/uploads/2011/10/fp4mpic.pdf
+- Provides: Diffuse RMS granularity 10 (Kodak D-96, 5.5 min at 75F)
+
+## fuji_af3_0249e
+- **FUJICOLOR C200 - Product Information Bulletin AF3-0249E**
+- https://asset.fujifilm.com/www/us/files/2019-09/cce1e1943550fc3e76c22411066f0100/films_c200_datasheet_01.pdf
+- Provides: Diffuse RMS granularity 4 (48 um aperture, density 1.0 above minimum density); resolving power 50/125
 
 ## kodak_f4017
 - **KODAK PROFESSIONAL TRI-X 400 Film - Technical Data F-4017 (2007)**
@@ -75,7 +95,57 @@ Collected to characterise the 35 film stocks. Primary sources are manufacturer d
 ## cinestill_400d
 - **CineStill 400Dynamic product launch (March 2022)**
 - https://cinestillfilm.com/blogs/news/more-color-film-introducing-cinestill-400dynamic
-- Provides: ISO 400 daylight colour negative based on Vision3 250D without rem-jet, designed for C-41; EI 200-800 (push to 3200); soft red halation
+- Provides: ISO 400 daylight colour negative based on Vision3 250D with the anti-halation layer removed, designed for C-41; EI 200-800 (push to 3200); soft red halation
+
+## ilford_delta100
+- **ILFORD DELTA 100 PROFESSIONAL Technical Information**
+- https://www.ilfordphoto.com/amfile/file/download/file/3/product/680/
+- Provides: Exposure index range EI 50-200 and recommended development
+
+## ilford_delta400
+- **ILFORD DELTA 400 PROFESSIONAL Technical Information (2018)**
+- https://ilfordphoto.com/amfile/file/download/file/1915/product/684
+- Provides: Exposure index range EI 200-3200 with adapted development
+
+## ilford_delta3200
+- **ILFORD DELTA 3200 PROFESSIONAL Technical Information**
+- https://www.ilfordphoto.com/amfile/file/download/file/1913/product/683
+- Provides: Nominal ISO 1000, metering range EI 400-6400, ratings up to EI 25000
+
+## ilford_hp5
+- **ILFORD HP5 Plus Technical Information (2018)**
+- https://www.ilfordphoto.com/amfile/file/download/file/1903/product/686
+- Provides: Exposure index range EI 400-3200 with push processing
+
+## ilford_fp4
+- **ILFORD FP4 Plus Technical Information (2018)**
+- https://www.ilfordphoto.com/amfile/file/download/file/1919/product/690/
+- Provides: Exposure index range EI 50-200
+
+## ilford_panf
+- **ILFORD PAN F Plus Technical Information**
+- https://ilfordphoto.com/amfile/file/download/file/1905/product/699
+- Provides: Exposure index range EI 25-50
+
+## ilford_reciprocity
+- **ILFORD Film Reciprocity Failure Compensation (v2, 2024)**
+- https://ilfordphoto.com/wp/wp-content/uploads/2024/05/Reciprocity-Failure-Compensation-v2.pdf
+- Provides: Corrected long-exposure formula Ta = Tm^P with per-film factors: Pan F+ 1.33, Delta 100 1.26, Delta 400 1.41, Delta 3200 1.33, FP4+ 1.26, HP5+ 1.31
+
+## kodak_vision3_50d_curves
+- **Kodak Vision3 50D 5203 sensitometric curves (read visually)**
+- https://125px.com/docs/motionpicture/kodak/2018/5203_ti2657.pdf
+- Provides: B/G/R sensitometric curves, page 4 (manual visual read, +/-0.05 density)
+
+## kodak_vision3_500t_curves
+- **Kodak Vision3 500T 5219 sensitometric curves (read visually)**
+- https://125px.com/docs/motionpicture/kodak/5219-Vision3-500T-tech.pdf
+- Provides: B/G/R sensitometric curves, page 3 (manual visual read, +/-0.05 density)
+
+## kodak_tmax100_curves
+- **Kodak T-Max 100 F-4016 characteristic curves (read visually)**
+- https://125px.com/docs/film/kodak/f4016_tmax_100-2018.pdf
+- Provides: Characteristic curves for 6 / 7.5 / 10 min D-76, page 8 (manual visual read, +/-0.05 density)
 
 ## fuji_velvia50
 - **FUJICHROME Velvia 50 Professional [RVP50] - Product Information Bulletin**

@@ -129,3 +129,26 @@ test('softening survives snapshots and is shared by preview and MOV parameters',
     assert.equal(app.getMovParameters().optical_softening,true);
     assert.equal(fields.movSeconds.value,'30');
 });
+
+
+test('binary IPC decodes 4K and rejects malformed frames', async () => {
+    const { parseGrainResponse } = await import('../src/utils.js');
+    const bytes = new ArrayBuffer(32 + 3840*2160*4);
+    const view = new DataView(bytes);
+    [0x46475031,1,3840,2160,42,7,9,0].forEach((n,i)=>view.setUint32(i*4,n,true));
+    const result = parseGrainResponse(bytes);
+    assert.equal(result.data.length,3840*2160*4);
+    assert.equal(result.frameId,9);
+    assert.equal(result.generationTimeMs,42);
+    assert.equal(result.data.buffer,bytes);
+    assert.throws(()=>parseGrainResponse(bytes.slice(0,32)));
+    view.setUint32(0,0,true);
+    assert.throws(()=>parseGrainResponse(bytes));
+});
+
+test('upload canvas fits normal and panoramic images without distorting ratio', async () => {
+    const { computeCanvasSize } = await import('../src/utils.js');
+    assert.deepEqual(computeCanvasSize(3840,2160),{width:2048,height:1152});
+    assert.deepEqual(computeCanvasSize(6000,300),{width:2048,height:102});
+    assert.deepEqual(computeCanvasSize(300,6000),{width:102,height:2048});
+});
