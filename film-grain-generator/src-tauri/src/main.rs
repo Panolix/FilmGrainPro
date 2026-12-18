@@ -791,6 +791,12 @@ fn generate_grains_advanced(stock: &FilmStock, params: &GrainParams, variation_d
     generate_grains_advanced_cancellable(stock, params, variation_data, model, &|| false)
 }
 
+// Preserve the established 3840x2160 grain appearance at native pixel scale.
+// UHD previously used sqrt((3840*2160)/(1024*1024)) = 2.8125.
+const GRAIN_REFERENCE_AREA: f32 = 3840.0 * 2160.0;
+const GRAIN_PIXEL_SCALE: f32 = 2.8125;
+const SOFTENING_SIGMA_PX: f32 = 0.45 * GRAIN_PIXEL_SCALE;
+
 fn generate_grains_advanced_cancellable(stock: &FilmStock, params: &GrainParams, variation_data: Option<&VariationData>, model: Option<&GrainModel>, cancel: &(dyn Fn() -> bool + Sync)) -> Result<Vec<Grain>, String> {
     let mut rng = thread_rng();
     let mut grains = Vec::new();
@@ -809,13 +815,9 @@ fn generate_grains_advanced_cancellable(stock: &FilmStock, params: &GrainParams,
         _ => (stock.size_metrics.min_size_um, stock.size_metrics.max_size_um),
     };
 
-    // The canvas is a film frame, not a fixed texture: a larger canvas is just a
-    // higher-resolution scan of the same frame. Grain count stays at the 1024px
-    // baseline (so extending the canvas never changes how dense the grain looks)
-    // while the grain itself grows in pixels with the canvas (see size below).
-    let canvas_area_ratio = (params.width * params.height) as f32 / (1024.0 * 1024.0);
-    let canvas_linear_scale = canvas_area_ratio.sqrt().max(1.0);
-    let resolved_area_ratio = canvas_area_ratio.min(1.0);
+    // The canvas is a pixel-space grain plate for compositing. Keep grain size
+    // fixed to the UHD native-pixel reference and scale count with area.
+    let canvas_area_ratio = (params.width as f32 * params.height as f32) / GRAIN_REFERENCE_AREA;
     let user_density_multiplier = params.grain_density as f32 / 1000.0; // Convert from 0.5-5.0 range
 
     // Count is calibrated from the sourced grain size instead of the unpublished
@@ -829,7 +831,7 @@ fn generate_grains_advanced_cancellable(stock: &FilmStock, params: &GrainParams,
         .max(0.2);
     let size_scale = (0.9 / mean_size_um).powi(2).clamp(0.3, 3.0);
     let final_grain_count =
-        (70000.0 * resolved_area_ratio * user_density_multiplier * size_scale) as usize;
+        ((70000.0 * canvas_area_ratio * user_density_multiplier * size_scale) as usize).max(1);
     println!("Grain: {} | index {:.2} | mean {:.2} um | {:.1}x | {} grains",
              stock.basic_info.name, gi, mean_size_um, user_density_multiplier, final_grain_count);
 
@@ -873,11 +875,9 @@ fn generate_grains_advanced_cancellable(stock: &FilmStock, params: &GrainParams,
         };
         let shape_size_factor = get_shape_size_factor(&shape_key, &mut rng);
         let base_size = size_range_um * 0.5 * shape_size_factor;
-        // The 0.56px floor matches the single-pixel splat used by the rasteriser,
-        // scaled with the canvas so the smallest grains keep the same apparent
-        // size relative to the frame at every resolution.
-        let min_render_size = 0.56 * canvas_linear_scale;
-        let mut size = (base_size * size_factor * params.size_multiplier * canvas_linear_scale)
+        // Keep the old UHD minimum size and rasterisation path at every resolution.
+        let min_render_size = 0.56 * GRAIN_PIXEL_SCALE;
+        let mut size = (base_size * size_factor * params.size_multiplier * GRAIN_PIXEL_SCALE)
             .max(min_render_size);
 
         // Amplitude anchored on published graininess: fine-grained films stay subtle,
@@ -1139,10 +1139,8 @@ fn render_grains_parallel_cancellable(
     if is_cancelled() {
         return Err("Generation superseded".to_string());
     }
-    // Optical / MTF softening, scaled with the canvas so texture character is
-    // resolution independent.
-    let canvas_scale = ((params.width * params.height) as f32 / (1024.0 * 1024.0)).sqrt().max(1.0);
-    if params.optical_softening { blur_rgba(&mut img, 0.45 * canvas_scale); }
+    // Match the existing UHD optical blur in pixel units at every resolution.
+    if params.optical_softening { blur_rgba(&mut img, SOFTENING_SIGMA_PX); }
     if is_cancelled() { return Err("Generation superseded".into()); }
     Ok(img.into_raw())
 }
@@ -2740,45 +2738,57 @@ mod tests {
         }
     }
 
-    /// The canvas is a film frame: a larger canvas is a finer scan of the same
-    /// frame, so grain count must not change and grain size must scale with the
-    /// canvas. Otherwise extending the canvas turns grain into sub-pixel speckle
-    /// that aliases into box/line patterns when the canvas is displayed scaled.
+    /// Native-pixel texture must have constant grain size, count per pixel,
+    /// and rendered alpha statistics across output resolutions.
     #[test]
     fn grain_is_resolution_independent() {
         let stocks = load_film_stock_data().expect("fixed.json parses");
         let models = grain_models();
-        let stats = |w: u32, h: u32| {
+        let name = "Ilford Delta 100";
+        let stock = &stocks[name];
+        let aging = compute_aging_effects(0.0, 20.0, &stock.basic_info.film_type);
+        let stats = |w: u32, h: u32, soft: bool| {
             let mut p = params();
             p.width = w;
             p.height = h;
-            let grains = generate_grains_advanced(&stocks["Kodak Tri-X 400"], &p, None, models.get("Kodak Tri-X 400"))
+            p.optical_softening = soft;
+            let grains = generate_grains_advanced(stock, &p, None, models.get(name))
                 .expect("generation should succeed");
-            let mean = grains.iter().map(|g| g.size).sum::<f32>() / grains.len() as f32;
-            (grains.len(), mean)
+            let mean_size = grains.iter().map(|g| f64::from(g.size)).sum::<f64>() / grains.len() as f64;
+            let data = render_grains_parallel(&grains, &p, stock, aging).unwrap();
+            // Exclude image borders so truncation of grains and blur does not bias comparisons.
+            let mut sum = 0.0f64;
+            let mut sum_sq = 0.0f64;
+            let mut samples = 0usize;
+            for y in 16..h - 16 {
+                for x in 16..w - 16 {
+                    let alpha = f64::from(data[((y * w + x) * 4 + 3) as usize]);
+                    sum += alpha;
+                    sum_sq += alpha * alpha;
+                    samples += 1;
+                }
+            }
+            let mean = sum / samples as f64;
+            let stddev = (sum_sq / samples as f64 - mean * mean).max(0.0).sqrt();
+            (grains.len(), mean_size, mean, stddev)
         };
 
-        let (n_lo, s_lo) = stats(1024, 1024);
-        let (n_hi, s_hi) = stats(2048, 2048);
-        assert_eq!(n_lo, n_hi, "grain count must not grow with canvas resolution");
-        assert!(
-            (s_hi / s_lo - 2.0).abs() < 0.05,
-            "grain size should double when the canvas doubles: {:.2} -> {:.2}",
-            s_lo, s_hi
-        );
-
-        // Below the 1024 baseline the grain keeps its pixel size and the count
-        // scales with area, so the look is unchanged.
-        let (n_small, s_small) = stats(512, 512);
-        assert!(
-            (n_small as f32 / n_lo as f32 - 0.25).abs() < 0.01,
-            "small canvases keep area-scaled density"
-        );
-        assert!(
-            (s_small / s_lo - 1.0).abs() < 0.05,
-            "small canvases keep the baseline grain size: {:.3} vs {:.3}",
-            s_small, s_lo
-        );
+        let compare = |lo: (usize, f64, f64, f64), hi: (usize, f64, f64, f64)| {
+            assert!(lo.0 > 0 && hi.0 > 0 && lo.2 > 0.0 && lo.3 > 0.0);
+            assert!((hi.0 as f64 / lo.0 as f64 - 4.0).abs() < 0.01,
+                "grain count must scale with pixel area: {} vs {}", lo.0, hi.0);
+            assert!((hi.1 / lo.1 - 1.0).abs() < 0.05,
+                "native-pixel grain radius must be constant: {} vs {}", lo.1, hi.1);
+            assert!((hi.2 / lo.2 - 1.0).abs() < 0.12,
+                "mean alpha must be comparable: {} vs {}", lo.2, hi.2);
+            assert!((hi.3 / lo.3 - 1.0).abs() < 0.12,
+                "alpha contrast must be comparable: {} vs {}", lo.3, hi.3);
+            println!("native grain stats: {:?} vs {:?}", lo, hi);
+        };
+        compare(stats(1920, 1080, false), stats(3840, 2160, false));
+        compare(stats(512, 512, true), stats(1024, 1024, true));
+        assert_eq!(GRAIN_PIXEL_SCALE, (GRAIN_REFERENCE_AREA / (1024.0 * 1024.0)).sqrt());
+        assert_eq!(SOFTENING_SIGMA_PX, 0.45 * GRAIN_PIXEL_SCALE);
     }
 
     #[test]
@@ -2925,7 +2935,7 @@ fn serial_blur(img: &mut RgbaImage, sigma: f32) {
         let on = render_grains_parallel(&[grain], &p, stock, aging).unwrap();
         assert_ne!(off, on);
         let mut expected = RgbaImage::from_raw(p.width,p.height,off).unwrap();
-        serial_blur(&mut expected,0.45);
+        serial_blur(&mut expected, SOFTENING_SIGMA_PX);
         assert!(expected.into_raw().chunks_exact(4).zip(on.chunks_exact(4)).all(|(a,b)| a[3] == b[3]), "Soft alpha matches serial reference");
     }
 
@@ -2934,7 +2944,7 @@ fn serial_blur(img: &mut RgbaImage, sigma: f32) {
     fn optical_softening_4k_timing() {
         let mut base = RgbaImage::from_fn(3840,2160,|x,y| Rgba([180,160,140,((x*37+y*13)%256) as u8]));
         let mut serial = base.clone();
-        let sigma = 0.45 * ((3840.0f32*2160.0)/(1024.0*1024.0)).sqrt();
+        let sigma = SOFTENING_SIGMA_PX;
         let start = std::time::Instant::now();
         serial_blur(&mut serial,sigma);
         let serial_ms = start.elapsed().as_millis();
