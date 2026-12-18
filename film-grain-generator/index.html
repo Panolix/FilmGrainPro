@@ -17,6 +17,22 @@
 
         html, body { height: 100%; }
 
+        /* Keep native scrollbars consistent with the dark interface. */
+        :root { scrollbar-color: #555 #151515; }
+
+        /* Fallback for older WebView2 runtimes. */
+        ::-webkit-scrollbar, ::-webkit-scrollbar-track,
+        ::-webkit-scrollbar-corner, ::-webkit-scrollbar-button {
+            background: #151515;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover { background: #777; }
+
         body {
             margin: 0;
             padding: 12px;
