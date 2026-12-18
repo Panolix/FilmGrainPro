@@ -1,7 +1,14 @@
 {
   "schema_version": 1,
-  "generated": "2026-12-14",
   "description": "Sourced grain characterisation for the app's 37 film stocks. 'datasheet' = manufacturer-published value; 'derived' = computed from a published parent film; 'estimated' = not published, literature/class based.",
+  "methodology_sources": [
+    "iso10505",
+    "kodak_e58",
+    "wikipedia_filmgrain",
+    "wikipedia_tabular",
+    "wikipedia_halation",
+    "kodak_tgrain_paper"
+  ],
   "sources": {
     "kodak_e4000": {
       "title": "KODAK PROFESSIONAL EKTACHROME Film E100 - Technical Data E-4000 (rev. 8-18)",
@@ -96,7 +103,57 @@
     "cinestill_400d": {
       "title": "CineStill 400Dynamic product launch (March 2022)",
       "url": "https://cinestillfilm.com/blogs/news/more-color-film-introducing-cinestill-400dynamic",
-      "provides": "ISO 400 daylight colour negative based on Vision3 250D without rem-jet, designed for C-41; EI 200-800 (push to 3200); soft red halation"
+      "provides": "ISO 400 daylight colour negative based on Vision3 250D with the anti-halation layer removed, designed for C-41; EI 200-800 (push to 3200); soft red halation"
+    },
+    "ilford_delta100": {
+      "title": "ILFORD DELTA 100 PROFESSIONAL Technical Information",
+      "url": "https://www.ilfordphoto.com/amfile/file/download/file/3/product/680/",
+      "provides": "Exposure index range EI 50-200 and recommended development"
+    },
+    "ilford_delta400": {
+      "title": "ILFORD DELTA 400 PROFESSIONAL Technical Information (2018)",
+      "url": "https://ilfordphoto.com/amfile/file/download/file/1915/product/684",
+      "provides": "Exposure index range EI 200-3200 with adapted development"
+    },
+    "ilford_delta3200": {
+      "title": "ILFORD DELTA 3200 PROFESSIONAL Technical Information",
+      "url": "https://www.ilfordphoto.com/amfile/file/download/file/1913/product/683",
+      "provides": "Nominal ISO 1000, metering range EI 400-6400, ratings up to EI 25000"
+    },
+    "ilford_hp5": {
+      "title": "ILFORD HP5 Plus Technical Information (2018)",
+      "url": "https://www.ilfordphoto.com/amfile/file/download/file/1903/product/686",
+      "provides": "Exposure index range EI 400-3200 with push processing"
+    },
+    "ilford_fp4": {
+      "title": "ILFORD FP4 Plus Technical Information (2018)",
+      "url": "https://www.ilfordphoto.com/amfile/file/download/file/1919/product/690/",
+      "provides": "Exposure index range EI 50-200"
+    },
+    "ilford_panf": {
+      "title": "ILFORD PAN F Plus Technical Information",
+      "url": "https://ilfordphoto.com/amfile/file/download/file/1905/product/699",
+      "provides": "Exposure index range EI 25-50"
+    },
+    "ilford_reciprocity": {
+      "title": "ILFORD Film Reciprocity Failure Compensation (v2, 2024)",
+      "url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/05/Reciprocity-Failure-Compensation-v2.pdf",
+      "provides": "Corrected long-exposure formula Ta = Tm^P with per-film factors: Pan F+ 1.33, Delta 100 1.26, Delta 400 1.41, Delta 3200 1.33, FP4+ 1.26, HP5+ 1.31"
+    },
+    "kodak_vision3_50d_curves": {
+      "title": "Kodak Vision3 50D 5203 sensitometric curves (read visually)",
+      "url": "https://125px.com/docs/motionpicture/kodak/2018/5203_ti2657.pdf",
+      "provides": "B/G/R sensitometric curves, page 4 (manual visual read, +/-0.05 density)"
+    },
+    "kodak_vision3_500t_curves": {
+      "title": "Kodak Vision3 500T 5219 sensitometric curves (read visually)",
+      "url": "https://125px.com/docs/motionpicture/kodak/5219-Vision3-500T-tech.pdf",
+      "provides": "B/G/R sensitometric curves, page 3 (manual visual read, +/-0.05 density)"
+    },
+    "kodak_tmax100_curves": {
+      "title": "Kodak T-Max 100 F-4016 characteristic curves (read visually)",
+      "url": "https://125px.com/docs/film/kodak/f4016_tmax_100-2018.pdf",
+      "provides": "Characteristic curves for 6 / 7.5 / 10 min D-76, page 8 (manual visual read, +/-0.05 density)"
     },
     "fuji_velvia50": {
       "title": "FUJICHROME Velvia 50 Professional [RVP50] - Product Information Bulletin",
@@ -187,7 +244,7 @@
         "family": "cubic",
         "crystal": "cubic_silver_halide",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.36,
@@ -201,8 +258,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "high",
       "color_cast": "neutral_gray",
@@ -213,10 +270,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 400,
@@ -234,7 +292,8 @@
       "ei_range": {
         "min": 400,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4017",
+        "confidence": "datasheet"
       },
       "anti_halation": null,
       "reciprocity": {
@@ -245,9 +304,9 @@
       "notes": "Classic cubic-silver emulsion; coarse grain is a defining feature.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.5,
-          "max": 3.0,
-          "average": 1.2
+          "min": 0.36,
+          "max": 1.98,
+          "average": 0.9
         },
         "clustering": {
           "level": "moderate",
@@ -270,11 +329,11 @@
           "size_variation_coeff": 0.9,
           "opacity_variation": 0.8
         },
-        "halation_text": "moderate halation around highlights",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push 1-3 stops"
+            "push up to 3 stops (EI 400-3200)"
           ],
           "iso_grain_relationship": "grain increases with higher ISO and push processing",
           "exposure_response": {
@@ -315,13 +374,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 63,
         "toc_1000_to_1": 200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4016"
       },
       "morphology": {
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.18,
@@ -335,8 +394,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral_gray",
@@ -347,10 +406,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 100,
@@ -368,7 +428,8 @@
       "ei_range": {
         "min": 100,
         "max": 800,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4016",
+        "confidence": "datasheet"
       },
       "anti_halation": null,
       "reciprocity": {
@@ -380,13 +441,13 @@
       "notes": "Kodak T-GRAIN tabular emulsion.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.3,
-          "max": 1.0,
-          "average": 0.6
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.9,
           "spatial_correlation": 0.1,
           "cluster_probability": 0.05
@@ -405,11 +466,11 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "hard base, reduced halation",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push 1-2 stops"
+            "push up to 3 stops (EI 100-800)"
           ],
           "iso_grain_relationship": "grain minimal for base ISO",
           "exposure_response": {
@@ -438,7 +499,7 @@
         "characteristic_curves": {
           "x_axis": "Log exposure (lux-seconds), 4.0 (left) to 1.0 (right)",
           "y_axis": "Diffuse density 0..4",
-          "source": "KODAK T-MAX 100 / F-4016, page 8 (D-76, small tank)",
+          "source": "kodak_tmax100_curves",
           "confidence": "manual_visual_read",
           "curves": {
             "10 min": [
@@ -586,13 +647,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
         "toc_1000_to_1": 200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4043"
       },
       "morphology": {
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.32,
@@ -606,8 +667,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral_gray",
@@ -618,10 +679,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 400,
@@ -639,7 +701,8 @@
       "ei_range": {
         "min": 400,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_f4043",
+        "confidence": "datasheet"
       },
       "anti_halation": null,
       "reciprocity": {
@@ -651,13 +714,13 @@
       "notes": "Kodak T-GRAIN tabular emulsion.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.4,
-          "max": 1.5,
-          "average": 0.9
+          "min": 0.32,
+          "max": 1.78,
+          "average": 0.81
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.8,
           "spatial_correlation": 0.2,
           "cluster_probability": 0.12
@@ -676,11 +739,11 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push 1-2 stops"
+            "push up to 3 stops (EI 400-3200)"
           ],
           "iso_grain_relationship": "grain very fine for 400, linear increase if pushed",
           "exposure_response": {
@@ -723,7 +786,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.18,
@@ -737,8 +800,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "high",
       "color_cast": "neutral",
@@ -749,10 +812,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -762,13 +826,13 @@
       "notes": "Datasheet states PGI is 'less than 25' (at/below the visual grain threshold).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.2,
-          "max": 1.0,
-          "average": 0.5
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.9,
           "spatial_correlation": 0.1,
           "cluster_probability": 0.05
@@ -787,7 +851,7 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.4
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -833,7 +897,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.22,
@@ -847,8 +911,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "warm",
@@ -859,10 +923,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -872,9 +937,9 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.6,
-          "max": 2.0,
-          "average": 1.2
+          "min": 0.22,
+          "max": 1.19,
+          "average": 0.54
         },
         "clustering": {
           "level": "light",
@@ -897,7 +962,7 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.6
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -943,7 +1008,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.32,
@@ -957,8 +1022,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "slightly warm",
@@ -969,10 +1034,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -982,9 +1048,9 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.5,
-          "max": 2.5,
-          "average": 1.5
+          "min": 0.32,
+          "max": 1.78,
+          "average": 0.81
         },
         "clustering": {
           "level": "moderate",
@@ -1007,7 +1073,7 @@
           "size_variation_coeff": 0.7,
           "opacity_variation": 0.7
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -1053,7 +1119,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.2,
@@ -1067,8 +1133,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "low",
       "color_cast": "warm (orange-red bias)",
@@ -1079,10 +1145,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -1092,9 +1159,9 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.3,
-          "max": 1.2,
-          "average": 0.7
+          "min": 0.2,
+          "max": 1.1,
+          "average": 0.5
         },
         "clustering": {
           "level": "light",
@@ -1117,7 +1184,7 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -1163,7 +1230,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.32,
@@ -1177,8 +1244,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral (slightly warm)",
@@ -1189,10 +1256,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -1202,9 +1270,9 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.4,
-          "max": 1.5,
-          "average": 0.9
+          "min": 0.32,
+          "max": 1.78,
+          "average": 0.81
         },
         "clustering": {
           "level": "light",
@@ -1227,11 +1295,10 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "C-41",
-            "push 1-2 stops"
+            "C-41"
           ],
           "iso_grain_relationship": "grain remains relatively fine at ISO 400",
           "exposure_response": {
@@ -1274,7 +1341,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.4,
@@ -1288,8 +1355,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -1300,10 +1367,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 800,
@@ -1320,16 +1388,17 @@
       "ei_range": {
         "min": 800,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_e4040",
+        "confidence": "datasheet"
       },
       "anti_halation": null,
       "reciprocity": null,
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.8,
-          "max": 2.0,
-          "average": 1.3
+          "min": 0.4,
+          "max": 2.18,
+          "average": 0.99
         },
         "clustering": {
           "level": "moderate",
@@ -1352,11 +1421,11 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.8
         },
-        "halation_text": "moderate in bright highlights",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41",
-            "push 1 stop"
+            "push up to 2 stops (EI 800-3200)"
           ],
           "iso_grain_relationship": "grain visible at ISO 800 but controlled by small crystals",
           "exposure_response": {
@@ -1399,7 +1468,7 @@
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.18,
@@ -1413,8 +1482,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "high",
       "color_cast": "neutral",
@@ -1425,10 +1494,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 100,
@@ -1437,27 +1507,28 @@
           200
         ],
         "stops": 1,
-        "src": "kodak_e4024",
+        "src": "kodak_e4000",
         "confidence": "datasheet"
       },
       "push_stops": 1,
       "ei_range": {
         "min": 100,
         "max": 200,
-        "source": "manufacturer datasheet"
+        "source": "kodak_e4000",
+        "confidence": "datasheet"
       },
       "anti_halation": null,
       "reciprocity": null,
       "notes": "Diffuse RMS granularity 8 from the Kodak Ektachrome E100 Technical Data E-4000 (48 um aperture, gross diffuse density 1.0).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 0.6,
-          "average": 0.3
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.28,
           "spatial_correlation": 0.15,
           "cluster_probability": 0.08
@@ -1476,11 +1547,11 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "E-6",
-            "push 1-2 stops"
+            "push up to 1 stops (EI 100-200)"
           ],
           "iso_grain_relationship": "grain very low at ISO 100",
           "exposure_response": {
@@ -1512,7 +1583,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 7,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_500t",
@@ -1537,8 +1608,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "neutral",
@@ -1549,10 +1620,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -1565,9 +1637,9 @@
       "notes": "Datasheet gives R/G/B granularity curves only; ~7 sigma*1000 at D=1.0 read from curve.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.3,
-          "max": 2.5,
-          "average": 1.2
+          "min": 0.34,
+          "max": 1.87,
+          "average": 0.85
         },
         "clustering": {
           "level": "moderate",
@@ -1590,10 +1662,10 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.8
         },
-        "halation_text": "low (rem-jet)",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "ECN-2"
+            "C-41"
           ],
           "iso_grain_relationship": "grain improved by Dye Layering Tech",
           "exposure_response": {
@@ -1622,7 +1694,7 @@
         "sensitometric_curves": {
           "x_axis": "Camera Stops -8..8",
           "y_axis": "Density 0..3",
-          "source": "KODAK VISION3 500T 5219 / H-1-5219t, page 3",
+          "source": "kodak_vision3_500t_curves",
           "confidence": "manual_visual_read",
           "curves": {
             "B": [
@@ -1749,7 +1821,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_50d",
@@ -1774,8 +1846,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -1786,10 +1858,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -1802,9 +1875,9 @@
       "notes": "Datasheet gives R/G/B granularity curves only; ~6 sigma*1000 at D=1.0 read from curve.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 1.0,
-          "average": 0.5
+          "min": 0.16,
+          "max": 0.9,
+          "average": 0.41
         },
         "clustering": {
           "level": "light",
@@ -1827,10 +1900,10 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "low (rem-jet backing reduces halation)",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "ECN-2"
+            "C-41"
           ],
           "iso_grain_relationship": "grain minimal at ISO 50",
           "exposure_response": {
@@ -1859,7 +1932,7 @@
         "sensitometric_curves": {
           "x_axis": "Camera Stops -8..8",
           "y_axis": "Density 0..3",
-          "source": "KODAK VISION3 50D 5203 / H-1-5203t, page 4",
+          "source": "kodak_vision3_50d_curves",
           "confidence": "manual_visual_read",
           "curves": {
             "B": [
@@ -1986,7 +2059,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6.5,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_250d",
@@ -2011,8 +2084,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -2023,10 +2096,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2064,10 +2138,10 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "none (rem-jet / AHU undercoat)",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "ECN-2"
+            "C-41"
           ],
           "iso_grain_relationship": "grain reduced in shadows by DLT",
           "exposure_response": {
@@ -2099,7 +2173,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6.5,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_250d",
@@ -2124,8 +2198,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -2136,15 +2210,32 @@
       ],
       "halation": {
         "enabled": true,
+        "intensity": "soft",
         "color": "#ff3b1f",
         "radius_um": 120,
         "source": "wikipedia_halation",
         "confidence": "derived"
       },
-      "push": null,
-      "push_stops": null,
-      "ei_range": null,
-      "anti_halation": "Rem-jet anti-halation layer removed, producing halation.",
+      "push": {
+        "rated": 400,
+        "ei": [
+          400,
+          800,
+          1600,
+          3200
+        ],
+        "stops": 3,
+        "src": "cinestill_400d",
+        "confidence": "derived"
+      },
+      "push_stops": 3,
+      "ei_range": {
+        "min": 200,
+        "max": 800,
+        "source": "cinestill_400d",
+        "confidence": "derived"
+      },
+      "anti_halation": "Anti-halation layer removed, producing soft halation.",
       "reciprocity": null,
       "notes": "Based on Kodak Vision3 250D with rem-jet removed and designed for C-41; granularity derived from Vision3 250D. Rated ISO 400 (EI 200-800, push to 3200); soft red halation.",
       "app_baseline": {
@@ -2177,7 +2268,8 @@
         "halation_text": "soft red/orange halation around highlights",
         "push": {
           "processing": [
-            "C-41 (rem-jet removed)"
+            "C-41",
+            "push up to 3 stops (EI 400-3200)"
           ],
           "iso_grain_relationship": "moderate grain at ISO 400",
           "exposure_response": {
@@ -2218,13 +2310,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
         "toc_1000_to_1": 200,
-        "source": "manufacturer datasheet"
+        "source": "fuji_acros"
       },
       "morphology": {
         "family": "sigma",
         "crystal": "sigma/super-fine",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.19,
@@ -2238,8 +2330,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral_gray",
@@ -2250,10 +2342,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2263,13 +2356,13 @@
       "notes": "Neopan 100 Acros; Super Fine Sigma grain.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.2,
-          "max": 0.8,
-          "average": 0.4
+          "min": 0.19,
+          "max": 1.03,
+          "average": 0.47
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.9,
           "spatial_correlation": 0.1,
           "cluster_probability": 0.05
@@ -2288,11 +2381,10 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "minimal",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "B&W",
-            "push 1-2 stops"
+            "B&W"
           ],
           "iso_grain_relationship": "grain extremely fine at ISO 100",
           "exposure_response": {
@@ -2349,8 +2441,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral_gray",
@@ -2361,10 +2453,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2374,9 +2467,9 @@
       "notes": "No numeric granularity in available AF datasheet; estimated from class (cubic ISO 400).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.5,
-          "max": 1.8,
-          "average": 1.0
+          "min": 0.36,
+          "max": 1.98,
+          "average": 0.9
         },
         "clustering": {
           "level": "light",
@@ -2399,11 +2492,10 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "B&W",
-            "push 1-2 stops"
+            "B&W"
           ],
           "iso_grain_relationship": "very fine grain at 400",
           "exposure_response": {
@@ -2460,8 +2552,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "cool_gray",
@@ -2472,10 +2564,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2485,9 +2578,9 @@
       "notes": "No numeric granularity in available AF datasheet; estimated from class (fast cubic B&W).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.8,
-          "max": 2.5,
-          "average": 1.5
+          "min": 0.56,
+          "max": 3.08,
+          "average": 1.4
         },
         "clustering": {
           "level": "moderate",
@@ -2510,11 +2603,10 @@
           "size_variation_coeff": 0.8,
           "opacity_variation": 1.0
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "B&W",
-            "push to EI 3200+"
+            "B&W"
           ],
           "iso_grain_relationship": "heavy grain at 1600",
           "exposure_response": {
@@ -2555,13 +2647,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 63,
         "toc_1000_to_1": 125,
-        "source": "manufacturer datasheet"
+        "source": "fuji_pro160s"
       },
       "morphology": {
         "family": "sigma",
         "crystal": "sigma/super-fine",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.21,
@@ -2575,8 +2667,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "low",
       "color_cast": "neutral",
@@ -2587,10 +2679,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2604,9 +2697,9 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.3,
-          "max": 1.2,
-          "average": 0.8
+          "min": 0.21,
+          "max": 1.14,
+          "average": 0.52
         },
         "clustering": {
           "level": "light",
@@ -2629,7 +2722,7 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "very low (optimised for sharpness)",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -2673,13 +2766,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
         "toc_1000_to_1": 125,
-        "source": "manufacturer datasheet"
+        "source": "fuji_pro400h"
       },
       "morphology": {
         "family": "sigma",
         "crystal": "sigma/super-fine",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.34,
@@ -2693,8 +2786,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "low-medium",
       "color_cast": "slight green bias",
@@ -2705,10 +2798,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2722,9 +2816,9 @@
       "notes": "Known for a pastel/green-cyan palette, not neutral colour.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.4,
-          "max": 1.8,
-          "average": 1.0
+          "min": 0.34,
+          "max": 1.87,
+          "average": 0.85
         },
         "clustering": {
           "level": "light",
@@ -2747,7 +2841,7 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -2791,13 +2885,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
         "toc_1000_to_1": 125,
-        "source": "manufacturer datasheet"
+        "source": "fuji_superia400"
       },
       "morphology": {
         "family": "sigma",
         "crystal": "sigma/super-fine",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.34,
@@ -2811,8 +2905,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "slight green bias",
@@ -2823,10 +2917,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2841,9 +2936,9 @@
       "notes": "Superia X-TRA 400; 4th cyan-sensitive layer.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.5,
-          "max": 2.0,
-          "average": 1.2
+          "min": 0.34,
+          "max": 1.87,
+          "average": 0.85
         },
         "clustering": {
           "level": "moderate",
@@ -2866,7 +2961,7 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.6
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -2912,7 +3007,7 @@
         "family": "sigma",
         "crystal": "sigma/super-fine",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.23,
@@ -2926,8 +3021,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "warm",
@@ -2938,10 +3033,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -2951,9 +3047,9 @@
       "notes": "Consumer C-41 film; diffuse RMS granularity 4 from Fujicolor C200 Product Information Bulletin AF3-0249E (48 um aperture, density 1.0 above minimum density).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.6,
-          "max": 1.8,
-          "average": 1.0
+          "min": 0.23,
+          "max": 1.25,
+          "average": 0.57
         },
         "clustering": {
           "level": "light",
@@ -2976,7 +3072,7 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.6
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -3036,8 +3132,8 @@
       },
       "clustering": {
         "level": "heavy",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "slight green bias",
@@ -3048,10 +3144,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -3061,9 +3158,9 @@
       "notes": "Japan-market high-speed film; no PIB in archive. Estimated on the Fujifilm colour-negative scale for ISO 1600.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 1.0,
-          "max": 3.0,
-          "average": 1.8
+          "min": 0.53,
+          "max": 2.93,
+          "average": 1.33
         },
         "clustering": {
           "level": "heavy",
@@ -3086,7 +3183,7 @@
           "size_variation_coeff": 0.7,
           "opacity_variation": 1.0
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -3130,13 +3227,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
         "toc_1000_to_1": 160,
-        "source": "manufacturer datasheet"
+        "source": "fuji_velvia50"
       },
       "morphology": {
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.16,
@@ -3150,8 +3247,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "very high",
       "color_cast": "saturated warm",
@@ -3162,10 +3259,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 50,
@@ -3184,13 +3282,13 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 0.5,
-          "average": 0.2
+          "min": 0.16,
+          "max": 0.9,
+          "average": 0.41
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.98,
           "spatial_correlation": 0.02,
           "cluster_probability": 0.01
@@ -3209,10 +3307,11 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.6
         },
-        "halation_text": "minimal",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "E-6"
+            "E-6",
+            "push up to 1 stops (EI 50-100)"
           ],
           "iso_grain_relationship": "grain extremely fine at ISO 50",
           "exposure_response": {
@@ -3253,13 +3352,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
         "toc_1000_to_1": 160,
-        "source": "manufacturer datasheet"
+        "source": "fuji_velvia100"
       },
       "morphology": {
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.18,
@@ -3273,8 +3372,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "very high",
       "color_cast": "saturated vibrant",
@@ -3285,10 +3384,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 100,
@@ -3307,13 +3407,13 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 0.6,
-          "average": 0.3
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.95,
           "spatial_correlation": 0.05,
           "cluster_probability": 0.01
@@ -3332,10 +3432,11 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.7
         },
-        "halation_text": "minimal",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "E-6"
+            "E-6",
+            "push up to 1 stops (EI 100-200)"
           ],
           "iso_grain_relationship": "grain extremely fine at ISO 100",
           "exposure_response": {
@@ -3376,13 +3477,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
         "toc_1000_to_1": 140,
-        "source": "manufacturer datasheet"
+        "source": "fuji_provia100f"
       },
       "morphology": {
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.18,
@@ -3396,8 +3497,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "faithful neutral",
@@ -3408,10 +3509,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 100,
@@ -3430,13 +3532,13 @@
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 0.6,
-          "average": 0.3
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.95,
           "spatial_correlation": 0.05,
           "cluster_probability": 0.01
@@ -3455,11 +3557,11 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "minimal",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "E-6",
-            "push 1-2 stops"
+            "push up to 2 stops (EI 100-400)"
           ],
           "iso_grain_relationship": "grain extremely fine at ISO 100",
           "exposure_response": {
@@ -3500,13 +3602,13 @@
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 55,
         "toc_1000_to_1": 135,
-        "source": "manufacturer datasheet"
+        "source": "fuji_provia400x"
       },
       "morphology": {
         "family": "tabular",
         "crystal": "tabular_silver_halide_T-grain",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.32,
@@ -3520,8 +3622,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -3532,10 +3634,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": {
         "rated": 400,
@@ -3551,20 +3654,21 @@
       "ei_range": {
         "min": 280,
         "max": 1600,
-        "source": "manufacturer datasheet"
+        "source": "fuji_provia400x",
+        "confidence": "datasheet"
       },
       "anti_halation": null,
       "reciprocity": null,
       "notes": "",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.2,
-          "max": 1.0,
-          "average": 0.5
+          "min": 0.32,
+          "max": 1.78,
+          "average": 0.81
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.8,
           "spatial_correlation": 0.2,
           "cluster_probability": 0.12
@@ -3583,11 +3687,11 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.7
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "E-6",
-            "push 1-2 stops"
+            "push up to 2 stops (EI 280-1600)"
           ],
           "iso_grain_relationship": "grain fine for ISO 400",
           "exposure_response": {
@@ -3644,8 +3748,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "neutral_gray",
@@ -3656,33 +3760,35 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
       "ei_range": {
         "min": 50,
         "max": 200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_delta100",
+        "confidence": "derived"
       },
       "anti_halation": null,
       "reciprocity": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_delta100"
+        "formula": "Ta = Tm^1.26",
+        "source": "ilford_reciprocity"
       },
       "notes": "Ilford does not publish numeric RMS; estimated from class (core-shell tabular ISO 100).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.2,
-          "max": 0.8,
-          "average": 0.4
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.9,
           "spatial_correlation": 0.1,
           "cluster_probability": 0.05
@@ -3701,11 +3807,11 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "very low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push to EI 200"
+            "EI 50-200 (push up to 1.0 stops)"
           ],
           "iso_grain_relationship": "lowest grain of Delta series",
           "exposure_response": {
@@ -3762,8 +3868,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "low-medium",
       "color_cast": "neutral_gray",
@@ -3774,29 +3880,31 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
       "ei_range": {
         "min": 200,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_delta400",
+        "confidence": "derived"
       },
       "anti_halation": null,
       "reciprocity": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_delta400"
+        "formula": "Ta = Tm^1.41",
+        "source": "ilford_reciprocity"
       },
       "notes": "Ilford does not publish numeric RMS; estimated from class.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.4,
-          "max": 2.0,
-          "average": 1.0
+          "min": 0.32,
+          "max": 1.78,
+          "average": 0.81
         },
         "clustering": {
           "level": "light",
@@ -3819,11 +3927,11 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push 1-2 stops"
+            "EI 200-3200 (push up to 3.0 stops)"
           ],
           "iso_grain_relationship": "very fine grain for ISO 400",
           "exposure_response": {
@@ -3880,8 +3988,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "neutral_gray",
@@ -3892,29 +4000,31 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
       "ei_range": {
         "min": 1000,
         "max": 6400,
-        "source": "manufacturer datasheet"
+        "source": "ilford_delta3200",
+        "confidence": "derived"
       },
       "anti_halation": null,
       "reciprocity": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_delta3200"
+        "formula": "Ta = Tm^1.33",
+        "source": "ilford_reciprocity"
       },
       "notes": "Ilford does not publish numeric RMS; estimated from class (nominal ISO 1000, EI 3200).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.8,
-          "max": 3.0,
-          "average": 2.0
+          "min": 0.65,
+          "max": 3.56,
+          "average": 1.62
         },
         "clustering": {
           "level": "moderate",
@@ -3937,11 +4047,11 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 1.0
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push to EI 3200-12500"
+            "EI 1000-6400 (push up to 1.0 stops)"
           ],
           "iso_grain_relationship": "grain minimal for EI 3200 but clearly visible",
           "exposure_response": {
@@ -3984,7 +4094,7 @@
         "family": "cubic",
         "crystal": "cubic_silver_halide",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.36,
@@ -3998,8 +4108,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral_gray",
@@ -4010,29 +4120,31 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
       "ei_range": {
         "min": 400,
         "max": 3200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_hp5",
+        "confidence": "datasheet"
       },
       "anti_halation": "Anti-halation backing that clears during development (sheet film).",
       "reciprocity": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_hp5"
+        "formula": "Ta = Tm^1.31",
+        "source": "ilford_reciprocity"
       },
       "notes": "Diffuse RMS granularity 16 from the ILFORD HP5 Plus negative motion picture film Fact Sheet (Kodak D-96, 6 min at 75F).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.5,
-          "max": 2.5,
-          "average": 1.0
+          "min": 0.36,
+          "max": 1.98,
+          "average": 0.9
         },
         "clustering": {
           "level": "light",
@@ -4055,11 +4167,11 @@
           "size_variation_coeff": 0.8,
           "opacity_variation": 0.8
         },
-        "halation_text": "minimal halation",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push 1-3 stops"
+            "EI 400-3200 (push up to 3.0 stops)"
           ],
           "iso_grain_relationship": "grain increases with higher exposure index",
           "exposure_response": {
@@ -4102,7 +4214,7 @@
         "family": "cubic",
         "crystal": "cubic_silver_halide",
         "source": "wikipedia_tabular",
-        "confidence": "datasheet"
+        "confidence": "documented_general"
       },
       "grain_size_um": {
         "min": 0.22,
@@ -4116,8 +4228,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral_gray",
@@ -4128,33 +4240,35 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
       "ei_range": {
         "min": 50,
         "max": 200,
-        "source": "manufacturer datasheet"
+        "source": "ilford_fp4",
+        "confidence": "datasheet"
       },
       "anti_halation": "Anti-halation backing that clears during development (sheet film).",
       "reciprocity": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_fp4"
+        "formula": "Ta = Tm^1.26",
+        "source": "ilford_reciprocity"
       },
       "notes": "Diffuse RMS granularity 10 from the ILFORD FP4 Plus negative motion picture film Fact Sheet (Kodak D-96, 5.5 min at 75F).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.3,
-          "max": 1.0,
-          "average": 0.5
+          "min": 0.22,
+          "max": 1.21,
+          "average": 0.55
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.9,
           "spatial_correlation": 0.1,
           "cluster_probability": 0.05
@@ -4173,11 +4287,11 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.6
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "B&W",
-            "push 1-2 stops"
+            "EI 50-200 (push up to 0.7 stops)"
           ],
           "iso_grain_relationship": "grain minimal at ISO 125",
           "exposure_response": {
@@ -4234,8 +4348,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "high",
       "color_cast": "neutral_gray",
@@ -4246,29 +4360,31 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
       "ei_range": {
         "min": 25,
         "max": 50,
-        "source": "manufacturer datasheet"
+        "source": "ilford_panf",
+        "confidence": "derived"
       },
       "anti_halation": null,
       "reciprocity": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_panf"
+        "formula": "Ta = Tm^1.33",
+        "source": "ilford_reciprocity"
       },
       "notes": "Ilford does not publish numeric RMS; estimated from class (slow cubic).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.2,
-          "max": 0.8,
-          "average": 0.4
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "light",
@@ -4291,10 +4407,11 @@
           "size_variation_coeff": 0.3,
           "opacity_variation": 0.4
         },
-        "halation_text": "very low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
-            "B&W"
+            "B&W",
+            "EI 25-50"
           ],
           "iso_grain_relationship": "grain extremely fine at ISO 50",
           "exposure_response": {
@@ -4351,8 +4468,8 @@
       },
       "clustering": {
         "level": "none",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "very high",
       "color_cast": "cool",
@@ -4363,10 +4480,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -4376,13 +4494,13 @@
       "notes": "AgfaPhoto-era reversal film. Value taken from Agfa's own RSX II 100 reversal class (RMS 10).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 0.5,
-          "average": 0.2
+          "min": 0.18,
+          "max": 0.99,
+          "average": 0.45
         },
         "clustering": {
           "level": "none",
-          "cluster_size": null,
+          "cluster_size": "single_grains",
           "fractal_dimension": 1.95,
           "spatial_correlation": 0.05,
           "cluster_probability": 0.01
@@ -4401,7 +4519,7 @@
           "size_variation_coeff": 0.5,
           "opacity_variation": 0.5
         },
-        "halation_text": "low",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "E-6"
@@ -4461,8 +4579,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "warm (slight magenta bias)",
@@ -4473,10 +4591,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -4486,9 +4605,9 @@
       "notes": "AgfaPhoto-branded consumer film. Value from Agfa's Optima II 200 colour-negative class (RMS 4.5).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.6,
-          "max": 2.0,
-          "average": 1.0
+          "min": 0.24,
+          "max": 1.32,
+          "average": 0.6
         },
         "clustering": {
           "level": "light",
@@ -4511,7 +4630,7 @@
           "size_variation_coeff": 0.6,
           "opacity_variation": 0.6
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -4571,8 +4690,8 @@
       },
       "clustering": {
         "level": "moderate",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -4583,10 +4702,11 @@
       ],
       "halation": {
         "enabled": false,
+        "intensity": null,
         "color": null,
         "radius_um": 0,
-        "source": "wikipedia_halation",
-        "confidence": "datasheet"
+        "source": null,
+        "confidence": "assumed"
       },
       "push": null,
       "push_stops": null,
@@ -4596,9 +4716,9 @@
       "notes": "AgfaPhoto-branded consumer film. Value from Agfa's Optima II 400 colour-negative class (RMS 4.5).",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.7,
-          "max": 2.5,
-          "average": 1.3
+          "min": 0.36,
+          "max": 1.98,
+          "average": 0.9
         },
         "clustering": {
           "level": "moderate",
@@ -4621,7 +4741,7 @@
           "size_variation_coeff": 0.7,
           "opacity_variation": 0.7
         },
-        "halation_text": "moderate",
+        "halation_text": "none (anti-halation layer)",
         "push": {
           "processing": [
             "C-41"
@@ -4656,7 +4776,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 6,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_50d",
@@ -4681,8 +4801,8 @@
       },
       "clustering": {
         "level": "light",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium",
       "color_cast": "neutral",
@@ -4693,6 +4813,7 @@
       ],
       "halation": {
         "enabled": true,
+        "intensity": "soft",
         "color": "#ff3b1f",
         "radius_um": 120,
         "source": "wikipedia_halation",
@@ -4701,14 +4822,14 @@
       "push": null,
       "push_stops": null,
       "ei_range": null,
-      "anti_halation": "Rem-jet anti-halation layer removed, producing halation.",
+      "anti_halation": "Anti-halation layer removed, producing soft halation.",
       "reciprocity": null,
       "notes": "Rebadged Kodak Vision3 50D (ECN-2) with rem-jet removed; granularity derived from Vision3 50D.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.1,
-          "max": 1.0,
-          "average": 0.5
+          "min": 0.16,
+          "max": 0.9,
+          "average": 0.41
         },
         "clustering": {
           "level": "light",
@@ -4731,10 +4852,10 @@
           "size_variation_coeff": 0.4,
           "opacity_variation": 0.5
         },
-        "halation_text": "soft orange halation around highlights",
+        "halation_text": "soft red/orange halation around highlights",
         "push": {
           "processing": [
-            "C-41 (rem-jet removed)"
+            "C-41"
           ],
           "iso_grain_relationship": "fine grain at 50",
           "exposure_response": {
@@ -4766,7 +4887,7 @@
       "graininess": {
         "metric": "rms_diffuse",
         "value": 7,
-        "scale": "reverse_rms_48um",
+        "scale": "kodak_mp_neg_rms_48um",
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_vision3_500t",
@@ -4791,8 +4912,8 @@
       },
       "clustering": {
         "level": "heavy",
-        "source": "app_baseline (unverified)",
-        "confidence": "estimated"
+        "source": "app_baseline",
+        "confidence": "unverified"
       },
       "contrast_level": "medium-high",
       "color_cast": "tungsten (warm cast)",
@@ -4803,6 +4924,7 @@
       ],
       "halation": {
         "enabled": true,
+        "intensity": "strong",
         "color": "#ff3b1f",
         "radius_um": 120,
         "source": "wikipedia_halation",
@@ -4811,14 +4933,14 @@
       "push": null,
       "push_stops": null,
       "ei_range": null,
-      "anti_halation": "Rem-jet anti-halation layer removed, producing strong halation.",
+      "anti_halation": "Anti-halation layer removed, producing strong halation.",
       "reciprocity": null,
       "notes": "Rebadged Kodak Vision3 500T (ECN-2), rated ISO 800, rem-jet removed -> strong halation.",
       "app_baseline": {
         "grain_size_um": {
-          "min": 0.5,
-          "max": 2.0,
-          "average": 1.2
+          "min": 0.4,
+          "max": 2.18,
+          "average": 0.99
         },
         "clustering": {
           "level": "heavy",
@@ -4844,7 +4966,7 @@
         "halation_text": "strong red/orange halation around highlights",
         "push": {
           "processing": [
-            "C-41 (rem-jet removed)"
+            "C-41"
           ],
           "iso_grain_relationship": "grain high at ISO 800",
           "exposure_response": {

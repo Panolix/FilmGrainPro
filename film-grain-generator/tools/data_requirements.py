@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""
-Generate DATA_REQUIREMENTS.md - what we have and what is still needed for accurate
-grain simulation, per film and per emulsion class (B&W / colour negative / slide).
+"""Generate DATA_REQUIREMENTS.md - coverage of sourced vs estimated grain data.
 
-Reads tools/grain_data.json (built by build_grain_data.py).
+Reads tools/grain_data.json (built by build_grain_data.py) and writes a
+deterministic report (no timestamps).
 """
-
-import json, os, collections
+import collections
+import json
+import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-data = json.load(open(os.path.join(HERE, "grain_data.json"), encoding="utf-8"))
+with open(os.path.join(HERE, "grain_data.json"), encoding="utf-8") as fh:
+    data = json.load(fh)
 films = data["films"]
 
 CLASS = {
@@ -19,7 +20,6 @@ CLASS = {
 }
 
 
-# Fields the grain renderer actually consumes, and where each comes from.
 def graininess_conf(f):
     return f["graininess"]["confidence"]
 
@@ -52,11 +52,14 @@ for name in sorted(films):
         }
     )
 
-# ---- coverage summaries -----------------------------------------------------
 gi = collections.Counter(r["graininess"][2] for r in rows)
 by_class = collections.defaultdict(collections.Counter)
 for r in rows:
     by_class[r["class"]][r["graininess"][2]] += 1
+total = len(rows)
+datasheet = gi["datasheet"]
+push_count = sum(1 for r in rows if r["push"] == "yes")
+halation_count = sum(1 for r in rows if r["halation"] == "yes")
 
 lines = []
 lines.append("# Data requirements for accurate grain simulation\n")
@@ -70,13 +73,13 @@ lines.append("## Fields the renderer needs\n")
 lines.append("| Field | Used for | Current source | Status |")
 lines.append("|---|---|---|---|")
 lines.append(
-    f"| Graininess (RMS/PGI at D=1.0) | grain amplitude | datasheet / class-derived / estimated | {gi['datasheet']}/{len(rows)} datasheet |"
+    f"| Graininess (RMS/PGI at D=1.0) | grain amplitude | datasheet / class-derived / estimated | {datasheet}/{total} datasheet |"
 )
 lines.append(
     "| Grain size distribution (mean, spread) | grain size + count | literature/ISO model | **all estimated** |"
 )
 lines.append(
-    "| Morphology (tabular/cubic/core-shell/sigma) | grain shape | datasheets + general docs | good |"
+    "| Morphology (tabular/cubic/core-shell/sigma) | grain shape | general emulsion references | documented |"
 )
 lines.append(
     "| Clustering probability / correlation length | cluster pass | app_baseline | **all unverified** |"
@@ -85,10 +88,10 @@ lines.append(
     "| Grain colour (per-channel for colour stocks) | grain tint | color.json | **all unverified** |"
 )
 lines.append(
-    f"| Halation (radius, intensity) | highlight glow | derived; CineStill only | {sum(1 for r in rows if r['halation'] == 'yes')} films |"
+    f"| Halation (radius, intensity) | highlight glow | derived; CineStill only | {halation_count} films |"
 )
 lines.append(
-    f"| Push response (stops, EI, grain increase) | exposure slider | datasheet (partial) | {sum(1 for r in rows if r['push'] == 'yes')}/{len(rows)} |"
+    f"| Push response (stops, EI, grain increase) | exposure slider | datasheet / derived (partial) | {push_count}/{total} |"
 )
 lines.append("")
 
@@ -99,9 +102,8 @@ lines.append(
 )
 for cls in ["Black & white", "Colour negative", "Colour slide"]:
     c = by_class[cls]
-    total = sum(c.values())
     lines.append(
-        f"- **{cls}** ({total}): " + ", ".join(f"{k}={v}" for k, v in sorted(c.items()))
+        f"- **{cls}** ({sum(c.values())}): " + ", ".join(f"{k}={v}" for k, v in sorted(c.items()))
     )
 lines.append("")
 
@@ -131,9 +133,8 @@ lines.append(
     "(autocorrelation / power-spectral density) - see `MEASUREMENT.md`."
 )
 lines.append(
-    "2. **Clustering (probability + correlation length).** Currently estimated from the "
-    "unverified `fixed.json`/`more.json` baseline. Obtain by measuring spatial statistics "
-    "from scans."
+    "2. **Clustering (probability + correlation length).** Currently taken unverified from "
+    "the `fixed.json`/`more.json` baseline. Obtain by measuring spatial statistics from scans."
 )
 lines.append(
     "3. **Per-channel grain colour for colour negative and slide films.** Currently the "
@@ -153,18 +154,19 @@ lines.append(
     "Currently derived; measure from a highlight on real footage/scans."
 )
 lines.append(
-    "6. **Push-response curves (grain vs push) for the remaining films.** Datasheet push "
-    "tables are already extracted for 15/37 films; extend to the rest, and refine the "
-    "exposure-slider mapping."
+    "6. **Push-response curves (grain vs push) for the remaining films.** Datasheet or "
+    f"derived push/EI data is already extracted for {push_count}/{total} films; extend to the "
+    "rest, and refine the exposure-slider mapping."
 )
 lines.append("")
 
 lines.append("## Not needed for this version\n")
 lines.append(
     "- Density-dependent granularity curves and characteristic curves: these modulate "
-    "grain against image tone, but the app renders grain on a **black/transparent "
-    "background** with no underlying image density, so they do not apply. The graininess "
-    "value we use is the curve's value at D=1.0."
+    "grain against image tone. The exported grain plate is neutral; the optional "
+    "uploaded-image preview/composite response is a luminance-based visual aid rather "
+    "than a full tone-dependent emulsion simulation, so these curves are not used yet. "
+    "The graininess value is the curve's value at D=1.0."
 )
 lines.append("")
 
@@ -209,8 +211,9 @@ lines.append(
     "or class-derived and wired into the renderer."
 )
 
-open(os.path.join(HERE, "DATA_REQUIREMENTS.md"), "w", encoding="utf-8").write(
-    "\n".join(lines) + "\n"
-)
+out_path = os.path.join(HERE, "DATA_REQUIREMENTS.md")
+with open(out_path, "w", encoding="utf-8") as fh:
+    fh.write("\n".join(lines) + "\n")
+
 print("Wrote DATA_REQUIREMENTS.md")
 print("graininess:", dict(gi))

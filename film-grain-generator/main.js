@@ -1,126 +1,105 @@
 import { invoke } from '@tauri-apps/api/core';
+import {
+    CANVAS_MAX,
+    CANVAS_MIN,
+    DEFAULT_FILM_STOCK,
+    LUMINANCE_STOPS,
+    SKIN_STOPS,
+    alphaMatteBytes,
+    buildSaveFilename,
+    chooseDefaultFilm,
+    computeCanvasSize,
+    densityFromSlider,
+    isSupportedImageFile,
+    orderedCategories,
+    parseGrainResponse,
+    sliderFromDensity
+} from './src/utils.js';
 
-// The density slider is mapped piecewise-linearly so each printed tick
-// (0.5x, 1.0x, 2.0x, 3.0x, 5.0x) sits at its true position under the track.
-const DENSITY_STOPS = [
-    { pos: 0, value: 0.5 },
-    { pos: 25, value: 1.0 },
-    { pos: 50, value: 2.0 },
-    { pos: 75, value: 3.0 },
-    { pos: 100, value: 5.0 }
-];
-
-function densityFromSlider(pos) {
-    for (let i = 0; i < DENSITY_STOPS.length - 1; i++) {
-        const a = DENSITY_STOPS[i];
-        const b = DENSITY_STOPS[i + 1];
-        if (pos <= b.pos) {
-            const t = (pos - a.pos) / (b.pos - a.pos);
-            return a.value + t * (b.value - a.value);
-        }
-    }
-    return DENSITY_STOPS[DENSITY_STOPS.length - 1].value;
-}
-
-function sliderFromDensity(value) {
-    const last = DENSITY_STOPS[DENSITY_STOPS.length - 1];
-    const v = Math.max(DENSITY_STOPS[0].value, Math.min(last.value, value));
-    for (let i = 0; i < DENSITY_STOPS.length - 1; i++) {
-        const a = DENSITY_STOPS[i];
-        const b = DENSITY_STOPS[i + 1];
-        if (v <= b.value) {
-            const t = (v - a.value) / (b.value - a.value);
-            return a.pos + t * (b.pos - a.pos);
-        }
-    }
-    return last.pos;
-}
-
-// Backgrounds are drawn as flat fills or horizontal ramps; the old
-// transparency checkerboard is gone in favour of the alpha-matte view.
-
-const LUMINANCE_STOPS = ['#000000', '#404040', '#767676', '#c0c0c0', '#ffffff'];
-const SKIN_STOPS = ['#3b2219', '#6b4433', '#9c6b4e', '#c68b59', '#e0ac69', '#f1d3b6'];
-
-// Horizontal tonal ramp. Used for both the luminance reference and the skin range.
+// Horizontal tonal ramp used for the luminance and skin-tone preview references.
 function drawRamp(ctx, width, height, stops) {
     const ramp = ctx.createLinearGradient(0, 0, width, 0);
-    stops.forEach((colour, i) => ramp.addColorStop(i / (stops.length - 1), colour));
+    stops.forEach((colour, index) => ramp.addColorStop(index / (stops.length - 1), colour));
     ctx.fillStyle = ramp;
     ctx.fillRect(0, 0, width, height);
-}
-
-// Coverage view: alpha as greyscale, so grain structure can be judged without a
-// background colour or blend mode getting in the way.
-function alphaMatte(data, width, height) {
-    const out = new Uint8ClampedArray(width * height * 4);
-    for (let i = 0; i < width * height; i++) {
-        const a = data[i * 4 + 3];
-        out[i * 4] = a;
-        out[i * 4 + 1] = a;
-        out[i * 4 + 2] = a;
-        out[i * 4 + 3] = 255;
-    }
-    return new ImageData(out, width, height);
 }
 
 class FilmGrainGenerator {
     constructor() {
         this.canvas = document.getElementById('grainCanvas');
         this.ctx = this.canvas.getContext('2d');
-        this.currentImageData = null;
-        this.uploadedImage = null;
+        this.currentResult = null;
+        this.uploadedImageElement = null;
+        this.uploadedImage = false;
+        this.uploadedImageBase64 = '';
         this.uploadedImageWidth = 0;
         this.uploadedImageHeight = 0;
+        this.uploadToken = 0;
         this.updateTimeout = null;
         this.generationId = 0;
         this.loadingHideTimeout = null;
         this.loadingAnimTimeouts = [];
+        this.loadingRaf = null;
         this.regenerateLabel = document.getElementById('regenerateBtn').textContent;
-        
+        this.filmInfoToken = 0;
+        this.controlDefaults = null;
+        this.sliders = [
+            'grainIntensity', 'grainSize', 'contrast', 'grainDensity',
+            'canvasWidth', 'canvasHeight', 'filmAge'
+        ];
+        this.sliderDefaults = {
+            grainIntensity: 0,
+            grainSize: 1.0,
+            contrast: 100,
+            grainDensity: 25,
+            canvasWidth: 1024,
+            canvasHeight: 1024,
+            filmAge: 0
+        };
+
         this.initializeControls();
     }
-    
+
     async loadFilmStocks() {
+        const filmStockSelect = document.getElementById('filmStock');
         try {
-            // Get categorized film stocks from backend
             const result = await invoke('get_categorized_film_stocks');
-            const filmStockSelect = document.getElementById('filmStock');
-            
-            // Clear existing options
+            const allNames = [];
             filmStockSelect.innerHTML = '';
-            
-            // Add categorized film stocks with optgroups
-            Object.keys(result).forEach(category => {
+
+            orderedCategories(result).forEach(category => {
+                const manufacturers = result[category] || {};
                 const optgroup = document.createElement('optgroup');
                 optgroup.label = category;
-                
-                // Sort manufacturers within each category
-                const manufacturers = result[category];
                 Object.keys(manufacturers).sort().forEach(manufacturer => {
-                    const stocks = manufacturers[manufacturer].sort();
+                    const stocks = [...(manufacturers[manufacturer] || [])].sort();
                     stocks.forEach(stockName => {
                         const option = document.createElement('option');
                         option.value = stockName;
                         option.textContent = stockName;
                         optgroup.appendChild(option);
+                        allNames.push(stockName);
                     });
                 });
-                
-                filmStockSelect.appendChild(optgroup);
+                if (optgroup.children.length > 0) {
+                    filmStockSelect.appendChild(optgroup);
+                }
             });
-            
-            // Generate initial grain after loading stocks
-            this.updateFilmInfo();
-            this.captureControlDefaults();
-            this.generateInitialGrain();
-            
+
+            if (allNames.length === 0) {
+                throw new Error('Film stock list is empty');
+            }
+            filmStockSelect.value = chooseDefaultFilm(allNames);
         } catch (error) {
             console.error('Failed to load film stocks:', error);
-            // Fall back to generating with default stock
-            this.captureControlDefaults();
-            this.generateInitialGrain();
+            // Keep the static fallback <select> options if the backend fails.
+            if (!filmStockSelect.value) {
+                filmStockSelect.value = DEFAULT_FILM_STOCK;
+            }
         }
+        await this.updateFilmInfo();
+        this.captureControlDefaults();
+        this.generateInitialGrain();
     }
 
     // Snapshot the control values once the film list is populated, so "Reset All"
@@ -136,375 +115,297 @@ class FilmGrainGenerator {
     resetAllDefaults() {
         const defaults = this.controlDefaults;
         if (!defaults) return;
+        this.clearScheduledRegeneration();
 
         Object.entries(defaults).forEach(([id, value]) => {
             const el = document.getElementById(id);
             if (el && el.type !== 'file') el.value = value;
         });
+        this.sliders.forEach(id => this.updateSliderDisplay(id));
+        this.syncCanvasLabels();
 
-        // Background Response is implied by the background choice.
-        document.getElementById('previewMode').dispatchEvent(new Event('change'));
+        // Reset the uploaded image state as well: "starting values" includes no upload.
+        this.uploadToken += 1;
+        this.uploadedImageElement = null;
+        this.uploadedImage = false;
+        this.uploadedImageBase64 = '';
+        this.uploadedImageWidth = 0;
+        this.uploadedImageHeight = 0;
+        document.getElementById('saveCompositeBtn').style.display = 'none';
+        document.getElementById('uploadBtn').textContent = '📁 Upload Image';
+        document.getElementById('imageUpload').value = '';
 
-        // Refresh the value labels. The canvas sliders also trigger a regeneration.
-        ['grainDensity', 'grainSize', 'contrast', 'grainIntensity', 'filmAge', 'canvasWidth', 'canvasHeight']
-            .forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.dispatchEvent(new Event('input'));
-            });
-
+        this.applyPreviewMode(document.getElementById('previewMode').value, { redraw: false });
         this.updateFilmInfo();
+        this.regenerateGrain();
     }
 
     async updateFilmInfo() {
         const filmStock = document.getElementById('filmStock').value;
         if (!filmStock) return;
-        
+        const token = ++this.filmInfoToken;
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value ?? '—';
+        };
         try {
             const filmInfo = await invoke('get_film_info', { filmName: filmStock });
-            
-            document.getElementById('filmInfoTitle').textContent = filmStock;
-            document.getElementById('filmInfoDescription').textContent = filmInfo.description;
-            document.getElementById('filmInfoUses').textContent = filmInfo.primary_uses.join(', ');
-            document.getElementById('filmInfoCharacteristics').textContent = filmInfo.characteristics.join(', ');
-            document.getElementById('filmInfoUsers').textContent = filmInfo.famous_users.join(', ');
-            document.getElementById('filmInfoEra').textContent = filmInfo.era;
-            document.getElementById('filmInfoPrice').textContent = filmInfo.price_category;
-            const src = (v) => (v === null || v === undefined || v === '') ? '—' : v;
-            document.getElementById('filmInfoIso').textContent = src(filmInfo.iso);
-            document.getElementById('filmInfoQuality').textContent = src(filmInfo.data_quality);
-            document.getElementById('filmInfoGraininess').textContent = src(filmInfo.graininess);
-            document.getElementById('filmInfoIndex').textContent = src(filmInfo.relative_index);
-            document.getElementById('filmInfoMorphology').textContent = src(filmInfo.morphology);
-            document.getElementById('filmInfoGrainSize').textContent = src(filmInfo.grain_size_um);
-            document.getElementById('filmInfoClustering').textContent = src(filmInfo.clustering);
-            document.getElementById('filmInfoPush').textContent = src(filmInfo.push_range);
-            document.getElementById('filmInfoResolving').textContent = src(filmInfo.resolving_power);
-            
+            if (token !== this.filmInfoToken || document.getElementById('filmStock').value !== filmStock) return;
+            setText('filmInfoTitle', filmStock);
+            setText('filmInfoDescription', filmInfo.description);
+            setText('filmInfoUses', (filmInfo.primary_uses || []).join(', '));
+            setText('filmInfoCharacteristics', (filmInfo.characteristics || []).join(', '));
+            setText('filmInfoUsers', (filmInfo.famous_users || []).join(', '));
+            setText('filmInfoEra', filmInfo.era);
+            setText('filmInfoPrice', filmInfo.price_category);
+            const source = value => (value === null || value === undefined || value === '') ? '—' : value;
+            setText('filmInfoIso', source(filmInfo.iso));
+            setText('filmInfoQuality', source(filmInfo.data_quality));
+            setText('filmInfoGraininess', source(filmInfo.graininess));
+            setText('filmInfoIndex', source(filmInfo.relative_index));
+            setText('filmInfoMorphology', source(filmInfo.morphology));
+            setText('filmInfoGrainSize', source(filmInfo.grain_size_um));
+            setText('filmInfoClustering', source(filmInfo.clustering));
+            setText('filmInfoPush', source(filmInfo.push_range));
+            setText('filmInfoResolving', source(filmInfo.resolving_power));
             document.getElementById('filmInfoDetails').style.display = 'block';
-            
         } catch (error) {
+            if (token !== this.filmInfoToken || document.getElementById('filmStock').value !== filmStock) return;
             console.error('Failed to load film info:', error);
-            document.getElementById('filmInfoTitle').textContent = filmStock;
-            document.getElementById('filmInfoDescription').textContent = 'Film information not available.';
+            setText('filmInfoTitle', filmStock);
+            setText('filmInfoDescription', 'Film information not available.');
             document.getElementById('filmInfoDetails').style.display = 'none';
         }
     }
-    
+
     async initializeControls() {
-        // Load available film stocks dynamically
         await this.loadFilmStocks();
-        
-        // Film stock selector
-        const filmStock = document.getElementById('filmStock');
-        filmStock.addEventListener('change', () => {
+
+        document.getElementById('filmStock').addEventListener('change', () => {
             this.updateFilmInfo();
-            this.regenerateGrain();
+            this.scheduleRegeneration(0);
         });
-        
-        // Sliders with real-time updates
-        const sliders = [
-            'grainIntensity', 'grainSize', 'contrast', 'grainDensity',
-            'canvasWidth', 'canvasHeight', 'filmAge'
-        ];
-        
-        
-        sliders.forEach(sliderId => {
+
+        this.sliders.forEach(sliderId => {
             const slider = document.getElementById(sliderId);
             const valueDisplay = document.getElementById(sliderId + 'Value');
-            
-            // Store default values
-            const defaultValues = {
-                'grainIntensity': 0,
-                'grainSize': 1.0,
-                'contrast': 100,
-                'grainDensity': 25,
-                'canvasWidth': 1024,
-                'canvasHeight': 1024,
-                'filmAge': 0
-            };
-            
-            const updateDisplay = (value) => {
-                let displayValue = value;
-                if (sliderId === 'grainIntensity') {
-                    displayValue = displayValue == '0' ? '0' : (displayValue > 0 ? '+' + displayValue : displayValue);
-                } else if (sliderId === 'contrast') {
-                    displayValue += '%';
-                } else if (sliderId === 'grainSize') {
-                    displayValue += 'x';
-                } else if (sliderId === 'grainDensity') {
-                    displayValue = densityFromSlider(parseFloat(displayValue)).toFixed(1) + 'x';
-                } else if (sliderId === 'filmAge') {
-                    displayValue = displayValue == '0' ? 'Fresh' : displayValue + 'y';
-                }
-                valueDisplay.textContent = displayValue;
-            };
-            
-            slider.addEventListener('input', (e) => {
-                updateDisplay(e.target.value);
-                
-                if (sliderId === 'canvasWidth' || sliderId === 'canvasHeight') {
-                    this.updateCanvasSize();
-                }
+            if (!slider || !valueDisplay) return;
+
+            slider.addEventListener('input', () => {
+                this.updateSliderDisplay(sliderId);
+                this.scheduleRegeneration(300);
             });
-            
-            // Double-click to reset to default
+            slider.addEventListener('change', () => {
+                this.updateSliderDisplay(sliderId);
+                this.scheduleRegeneration(0);
+            });
+
             slider.addEventListener('dblclick', () => {
-                const defaultValue = defaultValues[sliderId];
-                if (defaultValue !== undefined) {
-                    slider.value = defaultValue;
-                    updateDisplay(defaultValue);
-                    
-                    if (sliderId === 'canvasWidth' || sliderId === 'canvasHeight') {
-                        this.updateCanvasSize();
-                    } else {
-                        this.regenerateGrain();
-                    }
-                }
+                const defaultValue = this.sliderDefaults[sliderId];
+                if (defaultValue === undefined) return;
+                slider.value = defaultValue;
+                this.updateSliderDisplay(sliderId);
+                this.scheduleRegeneration(0);
             });
-            
-            // Click value display to edit
+
+            // Click the value display to type an exact value.
             valueDisplay.addEventListener('click', () => {
-                // Density edits happen in multiplier units (0.5x-5.0x), not slider position.
                 const isDensity = sliderId === 'grainDensity';
                 const sliderValue = parseFloat(slider.value);
                 const currentValue = isDensity ? densityFromSlider(sliderValue) : sliderValue;
-                const min = isDensity ? DENSITY_STOPS[0].value : parseFloat(slider.min);
-                const max = isDensity ? DENSITY_STOPS[DENSITY_STOPS.length - 1].value : parseFloat(slider.max);
+                const min = isDensity ? 0.5 : parseFloat(slider.min);
+                const max = isDensity ? 5.0 : parseFloat(slider.max);
                 const step = isDensity ? 0.1 : (parseFloat(slider.step) || 1);
-                
+
                 const input = document.createElement('input');
                 input.type = 'number';
-                input.value = currentValue;
-                input.min = min;
-                input.max = max;
-                input.step = step;
-                // Get exact position of the value display
+                input.value = String(currentValue);
+                input.min = String(min);
+                input.max = String(max);
+                input.step = String(step);
                 const rect = valueDisplay.getBoundingClientRect();
-                
-                input.style.width = valueDisplay.offsetWidth + 'px';
-                input.style.height = valueDisplay.offsetHeight + 'px';
-                input.style.background = '#333';
-                input.style.border = '1px solid #555';
-                input.style.color = 'white';
-                input.style.padding = '2px 4px';
-                input.style.borderRadius = '3px';
-                input.style.fontSize = '12px';
-                input.style.textAlign = 'right';
-                input.style.position = 'fixed';
-                input.style.left = rect.left + 'px';
-                input.style.top = rect.top + 'px';
-                input.style.zIndex = '10000';
-                
+                Object.assign(input.style, {
+                    width: valueDisplay.offsetWidth + 'px',
+                    height: valueDisplay.offsetHeight + 'px',
+                    background: '#333',
+                    border: '1px solid #555',
+                    color: 'white',
+                    padding: '2px 4px',
+                    borderRadius: '3px',
+                    fontSize: '12px',
+                    textAlign: 'right',
+                    position: 'fixed',
+                    left: rect.left + 'px',
+                    top: rect.top + 'px',
+                    zIndex: '10000'
+                });
                 document.body.appendChild(input);
                 input.focus();
                 input.select();
-                
+
+                let finished = false;
                 const finishEdit = () => {
+                    if (finished) return;
+                    finished = true;
                     let newValue = parseFloat(input.value);
-                    if (isNaN(newValue)) newValue = currentValue;
+                    if (Number.isNaN(newValue)) newValue = currentValue;
                     newValue = Math.max(min, Math.min(max, newValue));
-                    
-                    const newSliderValue = isDensity ? sliderFromDensity(newValue) : newValue;
-                    slider.value = newSliderValue;
-                    updateDisplay(newSliderValue);
-                    
+                    slider.value = String(isDensity ? sliderFromDensity(newValue) : newValue);
                     input.remove();
-                    
-                    if (sliderId === 'canvasWidth' || sliderId === 'canvasHeight') {
-                        this.updateCanvasSize();
-                    } else {
-                        this.regenerateGrain();
-                    }
+                    this.updateSliderDisplay(sliderId);
+                    this.scheduleRegeneration(0);
                 };
-                
                 input.addEventListener('blur', finishEdit);
-                input.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') finishEdit();
-                    if (e.key === 'Escape') {
+                input.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') finishEdit();
+                    if (event.key === 'Escape') {
+                        finished = true;
                         input.remove();
                     }
                 });
             });
-            
-            slider.addEventListener('change', () => this.regenerateGrain());
-            
-            // Real-time updates for immediate feedback (but show loading for heavy operations)
-            if (sliderId !== 'canvasWidth' && sliderId !== 'canvasHeight') {
-                slider.addEventListener('input', () => {
-                    clearTimeout(this.updateTimeout);
-                    this.updateTimeout = setTimeout(() => {
-                        // Show loading for real-time updates too
-                        this.showLoadingBar('Updating grain...');
-                        setTimeout(() => this.regenerateGrain(), 10);
-                    }, 300);
-                });
-            }
-        });
-        
-        // Storage type selector
-        const storageType = document.getElementById('storageType');
-        storageType.addEventListener('change', () => {
-            this.regenerateGrain();
-        });
-        
-        // Buttons
-        document.getElementById('uploadBtn').addEventListener('click', () => {
-            this.uploadImage();
         });
 
-        document.getElementById('imageUpload').addEventListener('change', (e) => {
-            this.handleImageUpload(e);
-        });
+        document.getElementById('storageType').addEventListener('change', () => this.scheduleRegeneration(0));
+        document.getElementById('uploadBtn').addEventListener('click', () => document.getElementById('imageUpload').click());
+        document.getElementById('imageUpload').addEventListener('change', event => this.handleImageUpload(event));
+        document.getElementById('regenerateBtn').addEventListener('click', () => this.scheduleRegeneration(0));
+        document.getElementById('resetAllBtn').addEventListener('click', () => this.resetAllDefaults());
+        document.getElementById('saveBtn').addEventListener('click', () => this.saveImage());
+        document.getElementById('saveCompositeBtn').addEventListener('click', () => this.saveCompositeImage());
 
-        document.getElementById('regenerateBtn').addEventListener('click', () => {
-            this.regenerateGrain();
+        document.getElementById('previewMode').addEventListener('change', event => {
+            this.applyPreviewMode(event.target.value, { redraw: true });
         });
-
-        document.getElementById('resetAllBtn').addEventListener('click', () => {
-            this.resetAllDefaults();
-        });
-        
-        document.getElementById('saveBtn').addEventListener('click', () => {
-            this.saveImage();
-        });
-
-        document.getElementById('saveCompositeBtn').addEventListener('click', () => {
-            this.saveCompositeImage();
-        });
-
-        document.getElementById('previewMode').addEventListener('change', () => {
-            // Luminance response only makes sense when there is something visible
-            // to respond to; black and the alpha matte default to flat.
-            const mode = document.getElementById('previewMode').value;
-            document.getElementById('previewBlend').value = (mode === 'black' || mode === 'alpha') ? 'flat' : 'luminance';
-            if (this.currentImageData) this.displayGrainResult({
-                data: this.currentImageData, width: this.canvas.width, height: this.canvas.height
-            });
-        });
-        document.getElementById('previewBlend').addEventListener('change', () => {
-            if (this.currentImageData) this.displayGrainResult({
-                data: this.currentImageData, width: this.canvas.width, height: this.canvas.height
-            });
-        });
+        document.getElementById('previewBlend').addEventListener('change', () => this.redrawCurrentResult());
         document.getElementById('previewZoom').addEventListener('change', () => this.updatePreviewView());
         window.addEventListener('resize', () => this.updatePreviewView());
         this.setupPreviewPanning();
-
-        // Tab functionality
         this.initializeTabs();
     }
-    
+
     initializeTabs() {
         const tabButtons = document.querySelectorAll('.tab-button');
         const tabPanels = document.querySelectorAll('.tab-panel');
-        
         tabButtons.forEach(button => {
             button.addEventListener('click', () => {
                 const targetTab = button.getAttribute('data-tab');
-                
-                // Remove active class from all buttons and panels
                 tabButtons.forEach(btn => btn.classList.remove('active'));
                 tabPanels.forEach(panel => panel.classList.remove('active'));
-                
-                // Add active class to clicked button and corresponding panel
                 button.classList.add('active');
                 document.getElementById(targetTab + '-tab').classList.add('active');
             });
         });
     }
-    
+
+    applyPreviewMode(mode, { redraw = true } = {}) {
+        document.getElementById('previewMode').value = mode;
+        // Luminance response only makes sense when there is something visible
+        // to respond to; black and the alpha matte default to flat.
+        document.getElementById('previewBlend').value = (mode === 'black' || mode === 'alpha') ? 'flat' : 'luminance';
+        if (redraw) this.redrawCurrentResult();
+    }
+
+    clearScheduledRegeneration() {
+        if (this.updateTimeout) {
+            clearTimeout(this.updateTimeout);
+            this.updateTimeout = null;
+        }
+    }
+
+    // Single regeneration path: debounced slider input is coalesced, and
+    // immediate triggers (change, buttons, upload, reset) cancel the pending timer.
+    scheduleRegeneration(delayMs = 300) {
+        this.clearScheduledRegeneration();
+        if (delayMs <= 0) {
+            this.regenerateGrain();
+            return;
+        }
+        this.updateTimeout = setTimeout(() => {
+            this.updateTimeout = null;
+            this.regenerateGrain();
+        }, delayMs);
+    }
+
+    updateSliderDisplay(sliderId) {
+        const slider = document.getElementById(sliderId);
+        const valueDisplay = document.getElementById(sliderId + 'Value');
+        if (!slider || !valueDisplay) return;
+        const raw = slider.value;
+        let text = raw;
+        if (sliderId === 'grainIntensity') {
+            const numeric = parseFloat(raw);
+            text = numeric > 0 ? '+' + raw : raw;
+        } else if (sliderId === 'contrast') {
+            text = raw + '%';
+        } else if (sliderId === 'grainSize') {
+            text = parseFloat(raw).toFixed(1) + 'x';
+        } else if (sliderId === 'grainDensity') {
+            text = densityFromSlider(parseFloat(raw)).toFixed(1) + 'x';
+        } else if (sliderId === 'filmAge') {
+            text = parseFloat(raw) === 0 ? 'Fresh' : raw + 'y';
+        }
+        valueDisplay.textContent = text;
+    }
+
+    syncCanvasLabels() {
+        document.getElementById('canvasWidthValue').textContent = document.getElementById('canvasWidth').value;
+        document.getElementById('canvasHeightValue').textContent = document.getElementById('canvasHeight').value;
+    }
+
     autoResizeCanvasToImage(imageWidth, imageHeight) {
-        // Calculate optimal canvas size while maintaining aspect ratio
-        const maxCanvasSize = 2048; // Maximum dimension
-        const minCanvasSize = 512;  // Minimum dimension
-        
-        const aspectRatio = imageWidth / imageHeight;
-        let newWidth, newHeight;
-        
-        if (imageWidth > imageHeight) {
-            // Landscape orientation
-            newWidth = Math.min(imageWidth, maxCanvasSize);
-            newHeight = Math.round(newWidth / aspectRatio);
-        } else {
-            // Portrait orientation
-            newHeight = Math.min(imageHeight, maxCanvasSize);
-            newWidth = Math.round(newHeight * aspectRatio);
-        }
-        
-        // Ensure minimum size
-        if (newWidth < minCanvasSize) {
-            newWidth = minCanvasSize;
-            newHeight = Math.round(newWidth / aspectRatio);
-        }
-        if (newHeight < minCanvasSize) {
-            newHeight = minCanvasSize;
-            newWidth = Math.round(newHeight * aspectRatio);
-        }
-        
-        // Update the canvas size controls
-        document.getElementById('canvasWidth').value = newWidth;
-        document.getElementById('canvasHeight').value = newHeight;
-        document.getElementById('canvasWidthValue').textContent = newWidth;
-        document.getElementById('canvasHeightValue').textContent = newHeight;
-        
-        console.log(`📐 Auto-resized canvas: ${imageWidth}×${imageHeight} → ${newWidth}×${newHeight} (${aspectRatio.toFixed(2)}:1)`);
-        
-        // Trigger canvas update
-        this.updateCanvasSize();
+        const { width, height } = computeCanvasSize(imageWidth, imageHeight);
+        this.setCanvasControls(width, height);
     }
-    
-    updateCanvasSize() {
-        const width = parseInt(document.getElementById('canvasWidth').value);
-        const height = parseInt(document.getElementById('canvasHeight').value);
-        
-        this.canvas.width = width;
-        this.canvas.height = height;
-        
-        // Regenerate grain with new size
-        this.regenerateGrain();
+
+    setCanvasControls(width, height) {
+        const clamp = value => Math.min(CANVAS_MAX, Math.max(CANVAS_MIN, Math.round(value)));
+        const widthInput = document.getElementById('canvasWidth');
+        const heightInput = document.getElementById('canvasHeight');
+        widthInput.value = String(clamp(width));
+        heightInput.value = String(clamp(height));
+        // Read back the sanitised values so labels always match the actual controls.
+        this.syncCanvasLabels();
+        this.clearScheduledRegeneration();
     }
-    
+
+    readCanvasSize() {
+        const width = parseInt(document.getElementById('canvasWidth').value, 10);
+        const height = parseInt(document.getElementById('canvasHeight').value, 10);
+        const safeWidth = Number.isFinite(width) ? Math.min(CANVAS_MAX, Math.max(CANVAS_MIN, width)) : 1024;
+        const safeHeight = Number.isFinite(height) ? Math.min(CANVAS_MAX, Math.max(CANVAS_MIN, height)) : 1024;
+        return { width: safeWidth, height: safeHeight };
+    }
+
     async generateInitialGrain() {
         await this.regenerateGrain();
     }
-    
+
     async regenerateGrain() {
+        this.clearScheduledRegeneration();
         const params = this.getGrainParameters();
         const regenerateBtn = document.getElementById('regenerateBtn');
         const requestId = ++this.generationId;
 
         try {
-            // Show loading state immediately
             regenerateBtn.textContent = 'Generating...';
             regenerateBtn.disabled = true;
-            
-            // Show loading bar immediately and force UI update
             this.showLoadingBar('Generating grain...');
-            
-            // Force browser to render the loading bar before heavy computation
+            // Let the browser paint the loading state before invoking the backend.
             await new Promise(resolve => setTimeout(resolve, 50));
-
-            // A newer request has superseded this one while waiting.
             if (requestId !== this.generationId) return;
 
-            // Call Rust backend for high-performance grain generation
-            const result = await invoke('generate_grain', { params });
-
+            const buffer = await invoke('generate_grain', { params });
             // Ignore results from superseded requests so stale grain never wins.
             if (requestId !== this.generationId) return;
-            
-            // Convert the raw data to ImageData and display
+
+            const result = parseGrainResponse(buffer);
+            result.filmStock = params.film_stock;
             this.displayGrainResult(result);
-            
-            // Update performance info
             this.updatePerformanceInfo(result);
-            
-            // Hide loading bar
             this.hideLoadingBar();
-            
             regenerateBtn.textContent = this.regenerateLabel;
             regenerateBtn.disabled = false;
-            
         } catch (error) {
             if (requestId !== this.generationId) return;
             console.error('Error generating grain:', error);
@@ -514,78 +415,87 @@ class FilmGrainGenerator {
             alert('Error generating grain: ' + error);
         }
     }
-    
+
     showLoadingBar(text = 'Loading...') {
         const loadingBar = document.getElementById('loadingBar');
         const loadingText = document.getElementById('loadingText');
         const loadingProgress = document.getElementById('loadingProgress');
-        
-        // Cancel any pending hide or in-flight progress animation from a previous run
         if (this.loadingHideTimeout) {
             clearTimeout(this.loadingHideTimeout);
             this.loadingHideTimeout = null;
         }
         this.loadingAnimTimeouts.forEach(clearTimeout);
         this.loadingAnimTimeouts = [];
-        
+        if (this.loadingRaf !== null) {
+            cancelAnimationFrame(this.loadingRaf);
+            this.loadingRaf = null;
+        }
+
         loadingText.textContent = text;
         loadingProgress.style.width = '0%';
         loadingBar.style.display = 'block';
-        
-        // Force immediate display
         loadingBar.style.opacity = '1';
-        
-        // Start progress animation immediately
-        requestAnimationFrame(() => {
+
+        this.loadingRaf = requestAnimationFrame(() => {
+            this.loadingRaf = null;
             loadingProgress.style.width = '20%';
-            
-            this.loadingAnimTimeouts.push(setTimeout(() => {
-                loadingProgress.style.width = '40%';
-            }, 100));
-            this.loadingAnimTimeouts.push(setTimeout(() => {
-                loadingProgress.style.width = '70%';
-            }, 200));
-            this.loadingAnimTimeouts.push(setTimeout(() => {
-                loadingProgress.style.width = '85%';
-            }, 300));
+            this.loadingAnimTimeouts.push(setTimeout(() => { loadingProgress.style.width = '40%'; }, 100));
+            this.loadingAnimTimeouts.push(setTimeout(() => { loadingProgress.style.width = '70%'; }, 200));
+            this.loadingAnimTimeouts.push(setTimeout(() => { loadingProgress.style.width = '85%'; }, 300));
         });
     }
-    
+
     hideLoadingBar() {
         const loadingBar = document.getElementById('loadingBar');
         const loadingProgress = document.getElementById('loadingProgress');
-        
-        // Complete the progress bar
-        loadingProgress.style.width = '100%';
-        
-        // Hide after a brief moment
-        if (this.loadingHideTimeout) {
-            clearTimeout(this.loadingHideTimeout);
+        if (this.loadingRaf !== null) {
+            cancelAnimationFrame(this.loadingRaf);
+            this.loadingRaf = null;
         }
+        this.loadingAnimTimeouts.forEach(clearTimeout);
+        this.loadingAnimTimeouts = [];
+        loadingProgress.style.width = '100%';
+        if (this.loadingHideTimeout) clearTimeout(this.loadingHideTimeout);
         this.loadingHideTimeout = setTimeout(() => {
             loadingBar.style.display = 'none';
             this.loadingHideTimeout = null;
         }, 200);
     }
-    
+
     getGrainParameters() {
+        const numberValue = (id, fallback) => {
+            const value = parseFloat(document.getElementById(id).value);
+            return Number.isFinite(value) ? value : fallback;
+        };
+        const { width, height } = this.readCanvasSize();
         return {
             film_stock: document.getElementById('filmStock').value,
-            exposure_compensation: parseFloat(document.getElementById('grainIntensity').value),
-            size_multiplier: parseFloat(document.getElementById('grainSize').value),
-            contrast: parseFloat(document.getElementById('contrast').value),
-            grain_density: Math.round(densityFromSlider(parseFloat(document.getElementById('grainDensity').value)) * 1000),
-            width: parseInt(document.getElementById('canvasWidth').value),
-            height: parseInt(document.getElementById('canvasHeight').value),
-            background: 'transparent',
-            film_age_years: parseFloat(document.getElementById('filmAge')?.value || 0),
-            storage_temp: parseFloat(document.getElementById('storageType')?.value || 20)
+            exposure_compensation: numberValue('grainIntensity', 0),
+            size_multiplier: numberValue('grainSize', 1.0),
+            contrast: numberValue('contrast', 100),
+            grain_density: Math.round(densityFromSlider(numberValue('grainDensity', 25)) * 1000),
+            width,
+            height,
+            film_age_years: numberValue('filmAge', 0),
+            storage_temp: numberValue('storageType', 20)
         };
     }
-    
+
+    redrawCurrentResult() {
+        if (!this.currentResult) return;
+        try {
+            this.displayGrainResult({ ...this.currentResult });
+        } catch (error) {
+            console.error('Failed to redraw preview:', error);
+        }
+    }
+
     displayGrainResult(result) {
         const { data, width, height } = result;
-
+        if (data.length !== width * height * 4) {
+            console.warn('Ignoring grain result whose size does not match its dimensions');
+            return;
+        }
         this.canvas.width = width;
         this.canvas.height = height;
 
@@ -597,10 +507,13 @@ class FilmGrainGenerator {
         ctx.globalCompositeOperation = 'source-over';
 
         if (mode === 'alpha') {
-            ctx.putImageData(alphaMatte(data, width, height), 0, 0);
+            ctx.putImageData(new ImageData(alphaMatteBytes(data, width, height), width, height), 0, 0);
         } else {
             if (mode === 'image' && this.uploadedImage && this.uploadedImageElement) {
                 ctx.drawImage(this.uploadedImageElement, 0, 0, width, height);
+            } else if (mode === 'image') {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, width, height);
             } else if (mode === 'ramp') {
                 drawRamp(ctx, width, height, LUMINANCE_STOPS);
             } else if (mode === 'skin') {
@@ -617,16 +530,14 @@ class FilmGrainGenerator {
             const grainLayer = document.createElement('canvas');
             grainLayer.width = width;
             grainLayer.height = height;
-            grainLayer.getContext('2d').putImageData(
-                new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
+            grainLayer.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
 
             ctx.globalCompositeOperation = respond ? 'overlay' : 'source-over';
             ctx.drawImage(grainLayer, 0, 0);
             ctx.globalCompositeOperation = 'source-over';
         }
 
-        // Store original transparent data for saving (unchanged)
-        this.currentImageData = data;
+        this.currentResult = result;
         this.updatePreviewView();
     }
 
@@ -634,9 +545,13 @@ class FilmGrainGenerator {
         const viewport = document.getElementById('previewViewport');
         const native = document.getElementById('previewZoom').value === 'native';
         const ratio = window.devicePixelRatio || 1;
-        const scale = native ? 1 / ratio : Math.min(
-            viewport.clientWidth / this.canvas.width,
-            viewport.clientHeight / this.canvas.height, 1 / ratio);
+        // The canvas uses content-box with a 1px border, so reserve 2px of the viewport.
+        const fitScale = Math.min(
+            Math.max(0.01, (viewport.clientWidth - 2) / this.canvas.width),
+            Math.max(0.01, (viewport.clientHeight - 2) / this.canvas.height),
+            1 / ratio
+        );
+        const scale = native ? 1 / ratio : fitScale;
         this.canvas.style.width = `${this.canvas.width * scale}px`;
         this.canvas.style.height = `${this.canvas.height * scale}px`;
         viewport.classList.toggle('native', native);
@@ -648,23 +563,31 @@ class FilmGrainGenerator {
     setupPreviewPanning() {
         const viewport = document.getElementById('previewViewport');
         let drag = null;
-        const stop = (event) => {
+        const stop = event => {
             if (!drag || event.pointerId !== drag.id) return;
             drag = null;
             viewport.classList.remove('dragging');
             if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
         };
-        viewport.addEventListener('pointerdown', (event) => {
+        viewport.addEventListener('pointerdown', event => {
             if (drag || event.button !== 0 || document.getElementById('previewZoom').value !== 'native') return;
-            drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
-                left: viewport.scrollLeft, top: viewport.scrollTop };
+            drag = {
+                id: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                left: viewport.scrollLeft,
+                top: viewport.scrollTop
+            };
             viewport.setPointerCapture(event.pointerId);
             viewport.classList.add('dragging');
             event.preventDefault();
         });
-        viewport.addEventListener('pointermove', (event) => {
+        viewport.addEventListener('pointermove', event => {
             if (!drag || event.pointerId !== drag.id) return;
-            if (document.getElementById('previewZoom').value !== 'native') { stop(event); return; }
+            if (document.getElementById('previewZoom').value !== 'native') {
+                stop(event);
+                return;
+            }
             viewport.scrollLeft = drag.left - (event.clientX - drag.x);
             viewport.scrollTop = drag.top - (event.clientY - drag.y);
         });
@@ -672,115 +595,85 @@ class FilmGrainGenerator {
         viewport.addEventListener('pointercancel', stop);
         viewport.addEventListener('lostpointercapture', stop);
     }
-    
+
     updatePerformanceInfo(result) {
         const info = document.getElementById('performanceInfo');
-        info.innerHTML = `Generation time: ${result.generation_time_ms}ms | Grains: ${result.grain_count.toLocaleString()}`;
-        
-        // Add performance indicator (CPU multi-threaded rendering)
-        const perfIndicator = result.generation_time_ms < 100 ? '🚀 Instant' : 
-                             result.generation_time_ms < 500 ? '⚡ Fast' : 
-                             result.generation_time_ms < 2000 ? '🔄 Normal' : '🐌 Slow';
-        info.innerHTML += ` | ${perfIndicator}`;
-    }
-    
-    uploadImage() {
-        document.getElementById('imageUpload').click();
+        const time = result.generationTimeMs;
+        const indicator = time < 100 ? '🚀 Instant' : time < 500 ? '⚡ Fast' : time < 2000 ? '🔄 Normal' : '🐌 Slow';
+        info.textContent = `Generation time: ${time}ms | Grains: ${result.grainCount.toLocaleString()} | ${indicator}`;
     }
 
-    async handleImageUpload(event) {
+    handleImageUpload(event) {
         const file = event.target.files[0];
+        event.target.value = '';
         if (!file) return;
+        if (!isSupportedImageFile(file)) {
+            alert('Unsupported image type. Please choose a PNG, JPEG, WebP, GIF or BMP image.');
+            return;
+        }
+        const token = ++this.uploadToken;
+        this.showLoadingBar('Loading image...');
 
         try {
-            // Show loading for image upload
-            this.showLoadingBar('Loading image...');
-            
-            // Simple approach - load image directly in browser
-            const img = new Image();
-            img.onload = () => {
-                console.log('Image loaded successfully:', file.name);
-                
-                // Store the image element for later use
-                this.uploadedImageElement = img;
-                this.uploadedImage = true; // Flag to indicate image is loaded
-                
-                // Store image dimensions and auto-resize canvas
-                this.uploadedImageWidth = img.naturalWidth;
-                this.uploadedImageHeight = img.naturalHeight;
-                this.autoResizeCanvasToImage(img.naturalWidth, img.naturalHeight);
-                
-                // Update canvas to show the image immediately
-                const params = this.getGrainParameters();
-                this.canvas.width = params.width;
-                this.canvas.height = params.height;
-                
-                // Draw the uploaded image as background
-                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-                this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
-                
-                // Show the composite save button
-                document.getElementById('saveCompositeBtn').style.display = 'inline-block';
-                
-                // Update button text to show image is loaded
-                document.getElementById('uploadBtn').textContent = `📁 ${file.name}`;
-                
-                console.log('Image displayed on canvas');
-                
-                // Hide loading bar
-                this.hideLoadingBar();
-                
-                // Regenerate grain on top of the image
-                this.regenerateGrain();
-            };
-            
-            img.onerror = () => {
-                console.error('Failed to load image');
-                this.hideLoadingBar();
-                alert('Failed to load image');
-            };
-            
-            // Load image from file
             const reader = new FileReader();
-            reader.onload = (e) => {
-                // Keep the raw base64 (no data-URL prefix) for the Rust composite save
-                this.uploadedImageBase64 = String(e.target.result).split(',')[1] || e.target.result;
-                img.src = e.target.result;
+            reader.onerror = () => {
+                if (token !== this.uploadToken) return;
+                this.hideLoadingBar();
+                alert('Failed to read image file');
+            };
+            reader.onload = loadEvent => {
+                if (token !== this.uploadToken) return;
+                const dataUrl = String(loadEvent.target.result);
+                const commaIndex = dataUrl.indexOf(',');
+                const base64 = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
+                const img = new Image();
+                img.onload = () => {
+                    if (token !== this.uploadToken) return;
+                    if (!img.naturalWidth || !img.naturalHeight) {
+                        this.hideLoadingBar();
+                        alert('Failed to load image');
+                        return;
+                    }
+                    this.uploadedImageElement = img;
+                    this.uploadedImage = true;
+                    this.uploadedImageBase64 = base64;
+                    this.uploadedImageWidth = img.naturalWidth;
+                    this.uploadedImageHeight = img.naturalHeight;
+
+                    this.autoResizeCanvasToImage(img.naturalWidth, img.naturalHeight);
+                    // Show the uploaded image immediately instead of leaving the black preview.
+                    this.applyPreviewMode('image', { redraw: false });
+                    document.getElementById('saveCompositeBtn').style.display = 'inline-block';
+                    document.getElementById('uploadBtn').textContent = `📁 ${file.name}`;
+                    this.regenerateGrain();
+                };
+                img.onerror = () => {
+                    if (token !== this.uploadToken) return;
+                    this.hideLoadingBar();
+                    alert('Failed to load image. Use a PNG, JPEG, WebP, GIF or BMP file.');
+                };
+                img.src = dataUrl;
             };
             reader.readAsDataURL(file);
-
-            // Reset the input so selecting the same file again still fires 'change'
-            event.target.value = '';
-            
         } catch (error) {
-            console.error('Error loading image:', error);
+            this.hideLoadingBar();
             alert('Error loading image: ' + error);
         }
     }
 
     async saveImage() {
-        if (!this.currentImageData) {
+        const result = this.currentResult;
+        if (!result) {
             alert('No grain image to save');
             return;
         }
-        
         try {
-            const params = this.getGrainParameters();
-            
-            // Generate filename with timestamp and parameters
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const filename = `grain_${params.film_stock.replace(/\s+/g, '_')}_${timestamp}.png`;
-            
-            // Save to Downloads folder (simplified approach)
-            await invoke('save_grain_image', {
-                data: this.currentImageData,
-                width: params.width,
-                height: params.height,
+            const filename = buildSaveFilename('grain', result.filmStock);
+            const saved = await invoke('save_grain_image', {
+                frameId: result.frameId,
                 path: filename
             });
-            
-            alert(`Grain image saved as ${filename}!`);
-            
+            alert(`Grain image saved as ${saved}!`);
         } catch (error) {
             console.error('Error saving image:', error);
             alert('Error saving image: ' + error);
@@ -788,29 +681,21 @@ class FilmGrainGenerator {
     }
 
     async saveCompositeImage() {
-        if (!this.currentImageData || !this.uploadedImage) {
+        const result = this.currentResult;
+        if (!result || !this.uploadedImage || !this.uploadedImageBase64) {
             alert('Please upload an image and generate grain first');
             return;
         }
-        
         try {
-            const params = this.getGrainParameters();
-            
-            // Generate filename with timestamp and parameters
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const filename = `composite_${params.film_stock.replace(/\s+/g, '_')}_${timestamp}.png`;
-            
-            // Composite image with grain in Rust backend
-            await invoke('save_composite_image', {
-                grainData: this.currentImageData,
-                grainWidth: params.width,
-                grainHeight: params.height,
+            const filename = buildSaveFilename('composite', result.filmStock);
+            const backgroundResponse = document.getElementById('previewBlend').value === 'luminance';
+            const saved = await invoke('save_composite_image', {
+                frameId: result.frameId,
                 baseImageData: this.uploadedImageBase64,
+                backgroundResponse,
                 path: filename
             });
-            
-            alert(`Composite image saved as ${filename}!`);
-            
+            alert(`Composite image saved as ${saved}!`);
         } catch (error) {
             console.error('Error saving composite image:', error);
             alert('Error saving composite image: ' + error);
@@ -818,7 +703,9 @@ class FilmGrainGenerator {
     }
 }
 
-// Initialize the application when the DOM is loaded
+// Initialize the application when the DOM is loaded.
 document.addEventListener('DOMContentLoaded', () => {
     new FilmGrainGenerator();
 });
+
+export { FilmGrainGenerator };

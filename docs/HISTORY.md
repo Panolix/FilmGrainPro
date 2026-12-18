@@ -165,6 +165,8 @@ shipped both an NSIS `.exe` and a WiX `.msi` on Windows.
   was derived from `<productName>.exe.app.x64`, so the 2.1.1 rename also changed
   the UpgradeCode.
 
-The current NSIS hooks (`film-grain-generator/src-tauri/nsis/`) detect and
-migrate these legacy installs; see the root `README.md` for the current
-installer behavior.
+The current NSIS hooks (`film-grain-generator/src-tauri/nsis/hooks.nsh`,
+`reinstall.nsh`, `installer.nsi`) detect and migrate these legacy installs.
+Release assets and checksums are produced by
+`.github/workflows/createInstaller.yml`; see the root `README.md` for install
+and build instructions.

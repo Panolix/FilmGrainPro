@@ -2,11 +2,11 @@
   "Fuji Neopan 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.5,
-        "max": 1.8,
-        "average": 1.0
+        "min": 0.36,
+        "max": 1.98,
+        "average": 0.9
       },
-      "shape": "Sigma grain",
+      "shape": "irregular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -69,8 +69,7 @@
         "mixed light"
       ],
       "processing": [
-        "B&W",
-        "push 1-2 stops"
+        "B&W"
       ],
       "era": "1990s-2018 (discontinued)",
       "price_category": "mid-range",
@@ -80,10 +79,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super Sigma-grain",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "very fine grain at 400",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "limited shift",
       "age_effects": "stable short-term",
       "scanner_artifacts": "grain negligible in scanned images"
@@ -92,9 +91,9 @@
   "Kodak T-Max 100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.3,
-        "max": 1.0,
-        "average": 0.6
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
       "shape": "tabular",
       "edge_type": "sharp",
@@ -104,7 +103,7 @@
       "grains_per_mm2": 1000000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -161,7 +160,7 @@
       ],
       "processing": [
         "B&W",
-        "push 1-2 stops"
+        "push up to 3 stops (EI 100-800)"
       ],
       "era": "1986-present",
       "price_category": "premium",
@@ -171,10 +170,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "tabular (T-grain)",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain minimal for base ISO",
-      "halation": "hard base, reduced halation",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A (reversal modes not applicable)",
       "age_effects": "stable, low base fog",
       "scanner_artifacts": "T-grain structure can appear as very fine grain in scans"
@@ -183,11 +182,11 @@
   "Fuji Superia 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.5,
-        "max": 2.0,
-        "average": 1.2
+        "min": 0.34,
+        "max": 1.87,
+        "average": 0.85
       },
-      "shape": "irregular",
+      "shape": "Sigma grain",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -261,10 +260,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion",
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "moderate grain controlled by Sigma-grain tech",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "strong colour shifts",
       "age_effects": "colour fade over time",
       "scanner_artifacts": "grain visible in shadows/highlights"
@@ -273,11 +272,11 @@
   "Ilford Delta 3200": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.8,
-        "max": 3.0,
-        "average": 2.0
+        "min": 0.65,
+        "max": 3.56,
+        "average": 1.62
       },
-      "shape": "core-shell",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -342,7 +341,7 @@
       ],
       "processing": [
         "B&W",
-        "push to EI 3200-12500"
+        "EI 1000-6400 (push up to 1.0 stops)"
       ],
       "era": "1998-present",
       "price_category": "premium",
@@ -352,10 +351,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "core-shell crystallites (T-grain)",
+      "crystal_structure": "Core-shell tabular silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain minimal for EI 3200 but clearly visible",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "prefers cool, dry storage; base fog rises with age",
       "scanner_artifacts": "high grain, especially in deep shadows"
@@ -364,9 +363,9 @@
   "Kodak Vision3 50D": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 1.0,
-        "average": 0.5
+        "min": 0.16,
+        "max": 0.9,
+        "average": 0.41
       },
       "shape": "tabular",
       "edge_type": "soft",
@@ -431,7 +430,7 @@
         "studio"
       ],
       "processing": [
-        "ECN-2"
+        "C-41"
       ],
       "era": "2008-present",
       "price_category": "premium",
@@ -441,10 +440,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-Grain emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain minimal at ISO 50",
-      "halation": "low (rem-jet backing reduces halation)",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A (motion film)",
       "age_effects": "specialized storage needed",
       "scanner_artifacts": "designed for digital scanning"
@@ -453,9 +452,9 @@
   "Kodak Tri-X 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.5,
-        "max": 3.0,
-        "average": 1.2
+        "min": 0.36,
+        "max": 1.98,
+        "average": 0.9
       },
       "shape": "irregular",
       "edge_type": "sharp",
@@ -526,7 +525,7 @@
       ],
       "processing": [
         "B&W",
-        "push 1-3 stops"
+        "push up to 3 stops (EI 400-3200)"
       ],
       "era": "1940 (sheets); 1954 (35 mm)-present",
       "price_category": "mid-range",
@@ -536,10 +535,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "cubic_silver_halide",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain increases with higher ISO and push processing",
-      "halation": "moderate halation around highlights",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A (B&W film)",
       "age_effects": "aging can increase base fog and alter grain appearance",
       "scanner_artifacts": "minimal with modern scanners; fine grain reproduction"
@@ -548,11 +547,11 @@
   "Kodak Ektachrome E100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 0.6,
-        "average": 0.3
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
-      "shape": "T-grain",
+      "shape": "tabular",
       "edge_type": "sharp",
       "aspect_ratio": 3.0
     },
@@ -560,7 +559,7 @@
       "grains_per_mm2": 500000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -618,7 +617,7 @@
       ],
       "processing": [
         "E-6",
-        "push 1-2 stops"
+        "push up to 1 stops (EI 100-200)"
       ],
       "era": "2018-present (revived)",
       "price_category": "premium",
@@ -628,10 +627,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-grain color emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "grain very low at ISO 100",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "significant color shifts",
       "age_effects": "color cast warm with age",
       "scanner_artifacts": "very smooth grain in scans"
@@ -640,11 +639,11 @@
   "Fuji Velvia 50": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 0.5,
-        "average": 0.2
+        "min": 0.16,
+        "max": 0.9,
+        "average": 0.41
       },
-      "shape": "T-grain",
+      "shape": "tabular",
       "edge_type": "hard",
       "aspect_ratio": 3.0
     },
@@ -652,7 +651,7 @@
       "grains_per_mm2": 600000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -708,7 +707,8 @@
         "bright outdoor light"
       ],
       "processing": [
-        "E-6"
+        "E-6",
+        "push up to 1 stops (EI 50-100)"
       ],
       "era": "1990-2005; reintroduced 2007-present",
       "price_category": "premium",
@@ -718,10 +718,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super-fine Sigma crystal",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "grain extremely fine at ISO 50",
-      "halation": "minimal",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "extreme color shifts",
       "age_effects": "stable due to slide processing",
       "scanner_artifacts": "very high resolution, grain not seen"
@@ -730,9 +730,9 @@
   "Fuji Acros 100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.2,
-        "max": 0.8,
-        "average": 0.4
+        "min": 0.19,
+        "max": 1.03,
+        "average": 0.47
       },
       "shape": "Sigma grain",
       "edge_type": "hard",
@@ -742,7 +742,7 @@
       "grains_per_mm2": 950000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -798,8 +798,7 @@
         "long exposure"
       ],
       "processing": [
-        "B&W",
-        "push 1-2 stops"
+        "B&W"
       ],
       "era": "1998-2018; Fujifilm Acros II 2019-present",
       "price_category": "mid-range",
@@ -809,10 +808,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super Sigma-grain",
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain extremely fine at ISO 100",
-      "halation": "minimal",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "long archival stability",
       "scanner_artifacts": "ideal for scanning"
@@ -821,11 +820,11 @@
   "Ilford Delta 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.4,
-        "max": 2.0,
-        "average": 1.0
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
       },
-      "shape": "core-shell",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -889,7 +888,7 @@
       ],
       "processing": [
         "B&W",
-        "push 1-2 stops"
+        "EI 200-3200 (push up to 3.0 stops)"
       ],
       "era": "1992-present",
       "price_category": "premium",
@@ -899,10 +898,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "core-shell crystallites (T-grain)",
+      "crystal_structure": "Core-shell tabular silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "very fine grain for ISO 400",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "stable",
       "scanner_artifacts": "virtually no grain in normal scans"
@@ -911,9 +910,9 @@
   "Agfa Vista 200": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.6,
-        "max": 2.0,
-        "average": 1.0
+        "min": 0.24,
+        "max": 1.32,
+        "average": 0.6
       },
       "shape": "irregular",
       "edge_type": "soft",
@@ -987,10 +986,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer color emulsion",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain fine at ISO 200",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "color shifts with cross",
       "age_effects": "colors fade with age",
       "scanner_artifacts": "fine grain when scanned"
@@ -999,11 +998,11 @@
   "Ilford Delta 100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.2,
-        "max": 0.8,
-        "average": 0.4
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
-      "shape": "core-shell",
+      "shape": "tabular",
       "edge_type": "sharp",
       "aspect_ratio": 1.0
     },
@@ -1011,7 +1010,7 @@
       "grains_per_mm2": 950000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -1067,7 +1066,7 @@
       ],
       "processing": [
         "B&W",
-        "push to EI 200"
+        "EI 50-200 (push up to 1.0 stops)"
       ],
       "era": "1992-present",
       "price_category": "premium",
@@ -1077,10 +1076,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "core-shell crystallites",
+      "crystal_structure": "Core-shell tabular silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "lowest grain of Delta series",
-      "halation": "very low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "minimal",
       "scanner_artifacts": "grain almost invisible"
@@ -1089,11 +1088,11 @@
   "Agfa CT Precisa 100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 0.5,
-        "average": 0.2
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "sharp",
       "aspect_ratio": 1.0
     },
@@ -1101,7 +1100,7 @@
       "grains_per_mm2": 550000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -1165,10 +1164,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Special European emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "grain very low at ISO 100",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "major shifts",
       "age_effects": "fade less than Kodak",
       "scanner_artifacts": "very fine grain"
@@ -1177,11 +1176,11 @@
   "Fuji C200": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.6,
-        "max": 1.8,
-        "average": 1.0
+        "min": 0.23,
+        "max": 1.25,
+        "average": 0.57
       },
-      "shape": "irregular",
+      "shape": "Sigma grain",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -1253,10 +1252,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer color emulsion",
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain moderate at ISO 200",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "color shifts to orange/green",
       "age_effects": "slight color cast with age",
       "scanner_artifacts": "grain increases in post processing"
@@ -1265,11 +1264,11 @@
   "Kodak Portra 800": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.8,
-        "max": 2.0,
-        "average": 1.3
+        "min": 0.4,
+        "max": 2.18,
+        "average": 0.99
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -1334,7 +1333,7 @@
       ],
       "processing": [
         "C-41",
-        "push 1 stop"
+        "push up to 2 stops (EI 800-3200)"
       ],
       "era": "1998-present",
       "price_category": "premium",
@@ -1344,10 +1343,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain visible at ISO 800 but controlled by small crystals",
-      "halation": "moderate in bright highlights",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "strong colour shifts",
       "age_effects": "sensitivity falls with age",
       "scanner_artifacts": "grain pronounced in scans"
@@ -1356,11 +1355,11 @@
   "Kodak Portra 160": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.3,
-        "max": 1.2,
-        "average": 0.7
+        "min": 0.2,
+        "max": 1.1,
+        "average": 0.5
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -1434,10 +1433,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer color emulsion (cubic grains)",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain extremely fine at ISO 160",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "overexposure yields warmer tones",
       "age_effects": "color shifts if expired",
       "scanner_artifacts": "very fine grain, minimal moiré"
@@ -1446,9 +1445,9 @@
   "CineStill 50D": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 1.0,
-        "average": 0.5
+        "min": 0.16,
+        "max": 0.9,
+        "average": 0.41
       },
       "shape": "tabular",
       "edge_type": "soft",
@@ -1513,7 +1512,7 @@
         "studio flash"
       ],
       "processing": [
-        "C-41 (rem-jet removed)"
+        "C-41"
       ],
       "era": "2014-present",
       "price_category": "premium",
@@ -1523,10 +1522,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-Grain",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "fine grain at 50",
-      "halation": "soft orange halation around highlights",
+      "halation": "soft red/orange halation around highlights",
       "cross_process_effects": "N/A",
       "age_effects": "stable base",
       "scanner_artifacts": "halation appears in scans"
@@ -1535,11 +1534,11 @@
   "CineStill 800T": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.5,
-        "max": 2.0,
-        "average": 1.2
+        "min": 0.4,
+        "max": 2.18,
+        "average": 0.99
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -1603,7 +1602,7 @@
         "neon"
       ],
       "processing": [
-        "C-41 (rem-jet removed)"
+        "C-41"
       ],
       "era": "2013-present",
       "price_category": "premium",
@@ -1613,7 +1612,7 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-Grain",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain high at ISO 800",
       "halation": "strong red/orange halation around highlights",
@@ -1694,7 +1693,8 @@
         "mixed light"
       ],
       "processing": [
-        "C-41 (rem-jet removed)"
+        "C-41",
+        "push up to 3 stops (EI 400-3200)"
       ],
       "era": "2022-present",
       "price_category": "premium",
@@ -1705,7 +1705,7 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-Grain",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "moderate grain at ISO 400",
       "halation": "soft red/orange halation around highlights",
@@ -1717,11 +1717,11 @@
   "Kodak Gold 200": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.6,
-        "max": 2.0,
-        "average": 1.2
+        "min": 0.22,
+        "max": 1.19,
+        "average": 0.54
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -1794,10 +1794,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain visible at ISO 200",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "colour shifts with cross-processing",
       "age_effects": "fades and colour shifts with age",
       "scanner_artifacts": "grain visible when scanned heavily"
@@ -1806,11 +1806,11 @@
   "Fuji Neopan 1600": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.8,
-        "max": 2.5,
-        "average": 1.5
+        "min": 0.56,
+        "max": 3.08,
+        "average": 1.4
       },
-      "shape": "Sigma grain",
+      "shape": "irregular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -1874,8 +1874,7 @@
         "indoor ambient"
       ],
       "processing": [
-        "B&W",
-        "push to EI 3200+"
+        "B&W"
       ],
       "era": "1990s-2013 (discontinued)",
       "price_category": "mid-range",
@@ -1885,10 +1884,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super Sigma-grain",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "heavy grain at 1600",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "prone to color shifts over time",
       "scanner_artifacts": "grain very prominent"
@@ -1897,11 +1896,11 @@
   "Fuji Provia 100F": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 0.6,
-        "average": 0.3
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
-      "shape": "T-grain",
+      "shape": "tabular",
       "edge_type": "sharp",
       "aspect_ratio": 3.0
     },
@@ -1909,7 +1908,7 @@
       "grains_per_mm2": 600000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -1967,7 +1966,7 @@
       ],
       "processing": [
         "E-6",
-        "push 1-2 stops"
+        "push up to 2 stops (EI 100-400)"
       ],
       "era": "1994-present",
       "price_category": "premium",
@@ -1977,10 +1976,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super-fine Sigma grain",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "grain extremely fine at ISO 100",
-      "halation": "minimal",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "subtle shifts",
       "age_effects": "minimal change",
       "scanner_artifacts": "grain almost invisible, excellent for scanning"
@@ -1989,11 +1988,11 @@
   "Fuji Pro 400H": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.4,
-        "max": 1.8,
-        "average": 1.0
+        "min": 0.34,
+        "max": 1.87,
+        "average": 0.85
       },
-      "shape": "irregular",
+      "shape": "Sigma grain",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -2068,10 +2067,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion",
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "very fine grain for ISO 400 (Sigma-grain tech)",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "colour shifts, muted contrast",
       "age_effects": "shifts magenta with age",
       "scanner_artifacts": "skin tones scan very smoothly"
@@ -2080,11 +2079,11 @@
   "Kodak Portra 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.4,
-        "max": 1.5,
-        "average": 0.9
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -2149,8 +2148,7 @@
         "mixed light"
       ],
       "processing": [
-        "C-41",
-        "push 1-2 stops"
+        "C-41"
       ],
       "era": "1998-present",
       "price_category": "premium",
@@ -2160,10 +2158,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer color emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain remains relatively fine at ISO 400",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "cross processing yields strong color shifts",
       "age_effects": "color shifts with age, muted contrast",
       "scanner_artifacts": "color grain subtle"
@@ -2172,11 +2170,11 @@
   "Kodak Ektar 100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.2,
-        "max": 1.0,
-        "average": 0.5
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "sharp",
       "aspect_ratio": 1.0
     },
@@ -2184,7 +2182,7 @@
       "grains_per_mm2": 600000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -2249,10 +2247,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain remains very low at ISO 100",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "over-exposure yields glowing highlights",
       "age_effects": "colour shift toward magenta when expired",
       "scanner_artifacts": "almost no visible grain; very sharp scans"
@@ -2330,7 +2328,7 @@
         "high-contrast scenes"
       ],
       "processing": [
-        "ECN-2"
+        "C-41"
       ],
       "era": "2009-present",
       "price_category": "premium",
@@ -2341,10 +2339,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-Grain with Dye Layering Technology",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain reduced in shadows by DLT",
-      "halation": "none (rem-jet / AHU undercoat)",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "store cold for long-term keeping",
       "scanner_artifacts": "designed for digital scanning"
@@ -2353,9 +2351,9 @@
   "Kodak Vision3 500T": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.3,
-        "max": 2.5,
-        "average": 1.2
+        "min": 0.34,
+        "max": 1.87,
+        "average": 0.85
       },
       "shape": "tabular",
       "edge_type": "soft",
@@ -2421,7 +2419,7 @@
         "studio"
       ],
       "processing": [
-        "ECN-2"
+        "C-41"
       ],
       "era": "2007-present",
       "price_category": "premium",
@@ -2431,10 +2429,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "T-Grain",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain improved by Dye Layering Tech",
-      "halation": "low (rem-jet)",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "film recommended fresh",
       "scanner_artifacts": "fine details preserved"
@@ -2443,11 +2441,11 @@
   "Fuji Provia 400X": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.2,
-        "max": 1.0,
-        "average": 0.5
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
       },
-      "shape": "T-grain",
+      "shape": "tabular",
       "edge_type": "sharp",
       "aspect_ratio": 3.0
     },
@@ -2455,7 +2453,7 @@
       "grains_per_mm2": 600000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -2511,7 +2509,7 @@
       ],
       "processing": [
         "E-6",
-        "push 1-2 stops"
+        "push up to 2 stops (EI 280-1600)"
       ],
       "era": "2006-2013 (discontinued)",
       "price_category": "premium",
@@ -2521,10 +2519,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super-fine Sigma grain",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "grain fine for ISO 400",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "unique shifts",
       "age_effects": "stable due to Slide film consistency",
       "scanner_artifacts": "grain small"
@@ -2533,9 +2531,9 @@
   "Kodak T-Max 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.4,
-        "max": 1.5,
-        "average": 0.9
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
       },
       "shape": "tabular",
       "edge_type": "sharp",
@@ -2545,7 +2543,7 @@
       "grains_per_mm2": 900000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -2602,7 +2600,7 @@
       ],
       "processing": [
         "B&W",
-        "push 1-2 stops"
+        "push up to 3 stops (EI 400-3200)"
       ],
       "era": "1986-present",
       "price_category": "premium",
@@ -2612,10 +2610,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "tabular (T-grain)",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain very fine for 400, linear increase if pushed",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "good retention over time",
       "scanner_artifacts": "fine grain appears almost invisible"
@@ -2624,9 +2622,9 @@
   "Ilford HP5 Plus": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.5,
-        "max": 2.5,
-        "average": 1.0
+        "min": 0.36,
+        "max": 1.98,
+        "average": 0.9
       },
       "shape": "irregular",
       "edge_type": "soft",
@@ -2693,7 +2691,7 @@
       ],
       "processing": [
         "B&W",
-        "push 1-3 stops"
+        "EI 400-3200 (push up to 3.0 stops)"
       ],
       "era": "1976 (HP5); 1989-present (HP5 Plus)",
       "price_category": "mid-range",
@@ -2703,10 +2701,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "cubic_silver_halide",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain increases with higher exposure index",
-      "halation": "minimal halation",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A (B&W film)",
       "age_effects": "aging may increase fog",
       "scanner_artifacts": "finer grain scans well"
@@ -2715,11 +2713,11 @@
   "Fuji Velvia 100": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.1,
-        "max": 0.6,
-        "average": 0.3
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
-      "shape": "T-grain",
+      "shape": "tabular",
       "edge_type": "hard",
       "aspect_ratio": 3.0
     },
@@ -2727,7 +2725,7 @@
       "grains_per_mm2": 600000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -2782,7 +2780,8 @@
         "bright outdoor light"
       ],
       "processing": [
-        "E-6"
+        "E-6",
+        "push up to 1 stops (EI 100-200)"
       ],
       "era": "2005-2021 (discontinued in most markets)",
       "price_category": "premium",
@@ -2792,10 +2791,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "Super-fine Sigma crystal",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "grain extremely fine at ISO 100",
-      "halation": "minimal",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "significant",
       "age_effects": "minimal fading",
       "scanner_artifacts": "high resolution, negligible grain"
@@ -2804,11 +2803,11 @@
   "Fuji Pro 160S": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.3,
-        "max": 1.2,
-        "average": 0.8
+        "min": 0.21,
+        "max": 1.14,
+        "average": 0.52
       },
-      "shape": "irregular",
+      "shape": "Sigma grain",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -2881,10 +2880,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion (Sigma-grain tech)",
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
       "emulsion_layers": 4,
       "iso_grain_relationship": "extremely fine grain (RMS 3)",
-      "halation": "very low (optimised for sharpness)",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "colour shifts, muted contrast",
       "age_effects": "stable thanks to Pro-film chemistry",
       "scanner_artifacts": "grain negligible in scans"
@@ -2893,11 +2892,11 @@
   "Kodak UltraMax 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.5,
-        "max": 2.5,
-        "average": 1.5
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
       },
-      "shape": "irregular",
+      "shape": "tabular",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -2970,10 +2969,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer colour emulsion",
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain visible but controlled at ISO 400",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "produces stronger colour shifts",
       "age_effects": "degrades faster than higher-end films",
       "scanner_artifacts": "grain more visible in highlights/shadows"
@@ -2982,9 +2981,9 @@
   "Agfa Vista 400": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.7,
-        "max": 2.5,
-        "average": 1.3
+        "min": 0.36,
+        "max": 1.98,
+        "average": 0.9
       },
       "shape": "irregular",
       "edge_type": "soft",
@@ -3058,10 +3057,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer color emulsion",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain moderate at ISO 400",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "strong shifts",
       "age_effects": "color fade easily",
       "scanner_artifacts": "grain visible in scans"
@@ -3070,11 +3069,11 @@
   "Fuji Natura 1600": {
     "grain_characteristics": {
       "size_um": {
-        "min": 1.0,
-        "max": 3.0,
-        "average": 1.8
+        "min": 0.53,
+        "max": 2.93,
+        "average": 1.33
       },
-      "shape": "irregular",
+      "shape": "Sigma grain",
       "edge_type": "soft",
       "aspect_ratio": 1.0
     },
@@ -3147,10 +3146,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "multi-layer color emulsion",
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
       "emulsion_layers": 3,
       "iso_grain_relationship": "grain very large at ISO 1600",
-      "halation": "moderate",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "shifts colors dramatically",
       "age_effects": "color shift to red",
       "scanner_artifacts": "grain heavy even scanned"
@@ -3159,9 +3158,9 @@
   "Ilford FP4 Plus": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.3,
-        "max": 1.0,
-        "average": 0.5
+        "min": 0.22,
+        "max": 1.21,
+        "average": 0.55
       },
       "shape": "irregular",
       "edge_type": "sharp",
@@ -3171,7 +3170,7 @@
       "grains_per_mm2": 900000,
       "pattern": "random",
       "clustering": "none",
-      "cluster_size": null
+      "cluster_size": "single_grains"
     },
     "visual_properties": {
       "opacity_range": {
@@ -3227,7 +3226,7 @@
       ],
       "processing": [
         "B&W",
-        "push 1-2 stops"
+        "EI 50-200 (push up to 0.7 stops)"
       ],
       "era": "1968 (FP4); 1990-present (FP4 Plus)",
       "price_category": "mid-range",
@@ -3237,10 +3236,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "cubic_silver_halide",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain minimal at ISO 125",
-      "halation": "low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "low aging effects",
       "scanner_artifacts": "scans fine with minimal grain"
@@ -3249,9 +3248,9 @@
   "Ilford Pan F Plus 50": {
     "grain_characteristics": {
       "size_um": {
-        "min": 0.2,
-        "max": 0.8,
-        "average": 0.4
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
       },
       "shape": "irregular",
       "edge_type": "hard",
@@ -3317,7 +3316,8 @@
         "tripod work"
       ],
       "processing": [
-        "B&W"
+        "B&W",
+        "EI 25-50"
       ],
       "era": "1959 (Pan F); 1994-present (Pan F Plus)",
       "price_category": "premium",
@@ -3327,10 +3327,10 @@
       ]
     },
     "technical_specs": {
-      "crystal_structure": "cubic_silver_halide",
+      "crystal_structure": "Cubic silver halide",
       "emulsion_layers": 1,
       "iso_grain_relationship": "grain extremely fine at ISO 50",
-      "halation": "very low",
+      "halation": "none (anti-halation layer)",
       "cross_process_effects": "N/A",
       "age_effects": "stable emulsion over decades",
       "scanner_artifacts": "grain virtually invisible"

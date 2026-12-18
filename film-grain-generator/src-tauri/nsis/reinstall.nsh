@@ -60,6 +60,14 @@ Var ExistingVersionKind
 Var UninstallCommand
 Var UninstallExitCode
 
+; Normalises a WiX/MSI ARP UninstallString (commonly "MsiExec.exe /I{GUID}")
+; into a silent uninstall command. $UninstallCommand is updated in place.
+Function NormalizeMsiUninstallCommand
+  ${StrCase} $0 $UninstallCommand "L"
+  ${StrRep} $0 $0 "/i" "/x"
+  StrCpy $UninstallCommand "$0 /qn /norestart"
+FunctionEnd
+
 ; Looks for a previous WiX installation and sets `$WixSearchResult` to its
 ; uninstall registry key, or to an empty string if there is none. Also caches
 ; its DisplayVersion and UninstallString in `$WixExistingVersion` and
@@ -89,7 +97,8 @@ Var UninstallExitCode
     ReadRegStr $WixUninstallString ${ROOT} "${WINDOWSUNINSTKEY}\$WixSearchKey" "UninstallString"
     ${StrCase} $WixUninstallString $WixUninstallString "L"
     ${StrLoc} $WixMsiexecOffset $WixUninstallString "msiexec" ">"
-    StrCmp $WixMsiexecOffset 0 wix_loop_${VIEW}_${ROOT}
+    ; StrLoc returns the 0-based offset or "" when not found; only msiexec entries are MSI installs.
+    StrCmp $WixMsiexecOffset "" wix_loop_${VIEW}_${ROOT}
     StrCpy $WixSearchResult "${WINDOWSUNINSTKEY}\$WixSearchKey"
     ReadRegStr $WixExistingVersion ${ROOT} "$WixSearchResult" "DisplayVersion"
     ReadRegStr $WixFoundUninstallCommand ${ROOT} "$WixSearchResult" "UninstallString"
@@ -267,6 +276,7 @@ Function PageLeaveReinstall
 
     ${If} $WixUninstallKey != ""
       StrCpy $UninstallCommand $WixFoundUninstallCommand
+      Call NormalizeMsiUninstallCommand
       ExecWait '$UninstallCommand' $UninstallExitCode
     ${Else}
       ReadRegStr $PreviousInstallDir SHCTX "${MANUPRODUCTKEY}" ""
@@ -287,6 +297,16 @@ Function PageLeaveReinstall
     BringToFront
 
     ${IfThen} ${Errors} ${|} StrCpy $UninstallExitCode 2 ${|} ; ExecWait failed, set fake exit code
+
+    ; MSI exit codes 1605 (already uninstalled) and 3010 (success, reboot required) are success.
+    ${If} $WixUninstallKey != ""
+    ${AndIf} $UninstallExitCode = 1605
+      StrCpy $UninstallExitCode 0
+    ${EndIf}
+    ${If} $WixUninstallKey != ""
+    ${AndIf} $UninstallExitCode = 3010
+      StrCpy $UninstallExitCode 0
+    ${EndIf}
 
     ${If} $UninstallExitCode <> 0
     ${OrIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"

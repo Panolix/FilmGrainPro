@@ -34,6 +34,13 @@ Film stock names and technical specifications remain the property of their
 respective manufacturers and are referenced for identification and
 interoperability.
 
+## Microsoft WebView2 runtime (Windows installer)
+
+The Windows installer bundles Microsoft's WebView2 Evergreen Standalone
+Installer so the app can be installed offline. The WebView2 runtime is a
+Microsoft component distributed under Microsoft's own license terms and is not
+part of FilmGrainPro's source code.
+
 ## Bundled license files
 
 The Windows installer places these documents under

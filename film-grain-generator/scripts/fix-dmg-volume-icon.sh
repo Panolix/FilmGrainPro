@@ -19,7 +19,12 @@ if [ ! -f "$VOLICON" ]; then
 fi
 
 if codesign -dv "$DMG" >/dev/null 2>&1; then
-  echo "Warning: $DMG is code-signed; replacing the volume icon will invalidate the signature."
+  if [ "${ALLOW_SIGNED_DMG:-0}" != "1" ]; then
+    echo "Refusing to modify signed DMG: $DMG" >&2
+    echo "Replacing the volume icon invalidates the signature; re-sign after patching or set ALLOW_SIGNED_DMG=1 to override." >&2
+    exit 1
+  fi
+  echo "Warning: modifying signed DMG because ALLOW_SIGNED_DMG=1; its signature will be invalidated."
 fi
 
 WORK_DIR="$(mktemp -d)"
@@ -41,6 +46,8 @@ echo "Mounting..."
 hdiutil attach "$RW_DMG" -readwrite -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" >/dev/null
 
 echo "Installing rounded volume icon..."
+# icon_volume.icns matches the rounded app artwork; copying it into .VolumeIcon.icns
+# and setting the custom-icon bit is what gives the DMG volume its Finder icon.
 cp "$VOLICON" "$MOUNT_DIR/.VolumeIcon.icns"
 SetFile -c icnC "$MOUNT_DIR/.VolumeIcon.icns"
 SetFile -a C "$MOUNT_DIR"

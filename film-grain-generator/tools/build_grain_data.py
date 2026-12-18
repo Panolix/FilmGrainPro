@@ -12,10 +12,28 @@ is not published by the manufacturer is explicitly marked as derived/estimated i
 the `confidence` field and documented in `basis`.
 """
 
-import json, os, io, datetime
+import json
+import math
+import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def write_json(path, value):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(value, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+
+
+def write_text(path, text):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 # ---------------------------------------------------------------------------
 # 1. Source catalogue
@@ -115,8 +133,59 @@ SOURCES = {
     "cinestill_400d": {
         "title": "CineStill 400Dynamic product launch (March 2022)",
         "url": "https://cinestillfilm.com/blogs/news/more-color-film-introducing-cinestill-400dynamic",
-        "provides": "ISO 400 daylight colour negative based on Vision3 250D without rem-jet, designed for C-41; "
-        "EI 200-800 (push to 3200); soft red halation",
+        "provides": "ISO 400 daylight colour negative based on Vision3 250D with the anti-halation layer removed, "
+        "designed for C-41; EI 200-800 (push to 3200); soft red halation",
+    },
+    "ilford_delta100": {
+        "title": "ILFORD DELTA 100 PROFESSIONAL Technical Information",
+        "url": "https://www.ilfordphoto.com/amfile/file/download/file/3/product/680/",
+        "provides": "Exposure index range EI 50-200 and recommended development",
+    },
+    "ilford_delta400": {
+        "title": "ILFORD DELTA 400 PROFESSIONAL Technical Information (2018)",
+        "url": "https://ilfordphoto.com/amfile/file/download/file/1915/product/684",
+        "provides": "Exposure index range EI 200-3200 with adapted development",
+    },
+    "ilford_delta3200": {
+        "title": "ILFORD DELTA 3200 PROFESSIONAL Technical Information",
+        "url": "https://www.ilfordphoto.com/amfile/file/download/file/1913/product/683",
+        "provides": "Nominal ISO 1000, metering range EI 400-6400, ratings up to EI 25000",
+    },
+    "ilford_hp5": {
+        "title": "ILFORD HP5 Plus Technical Information (2018)",
+        "url": "https://www.ilfordphoto.com/amfile/file/download/file/1903/product/686",
+        "provides": "Exposure index range EI 400-3200 with push processing",
+    },
+    "ilford_fp4": {
+        "title": "ILFORD FP4 Plus Technical Information (2018)",
+        "url": "https://www.ilfordphoto.com/amfile/file/download/file/1919/product/690/",
+        "provides": "Exposure index range EI 50-200",
+    },
+    "ilford_panf": {
+        "title": "ILFORD PAN F Plus Technical Information",
+        "url": "https://ilfordphoto.com/amfile/file/download/file/1905/product/699",
+        "provides": "Exposure index range EI 25-50",
+    },
+    "ilford_reciprocity": {
+        "title": "ILFORD Film Reciprocity Failure Compensation (v2, 2024)",
+        "url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/05/Reciprocity-Failure-Compensation-v2.pdf",
+        "provides": "Corrected long-exposure formula Ta = Tm^P with per-film factors: Pan F+ 1.33, Delta 100 1.26, "
+        "Delta 400 1.41, Delta 3200 1.33, FP4+ 1.26, HP5+ 1.31",
+    },
+    "kodak_vision3_50d_curves": {
+        "title": "Kodak Vision3 50D 5203 sensitometric curves (read visually)",
+        "url": "https://125px.com/docs/motionpicture/kodak/2018/5203_ti2657.pdf",
+        "provides": "B/G/R sensitometric curves, page 4 (manual visual read, +/-0.05 density)",
+    },
+    "kodak_vision3_500t_curves": {
+        "title": "Kodak Vision3 500T 5219 sensitometric curves (read visually)",
+        "url": "https://125px.com/docs/motionpicture/kodak/5219-Vision3-500T-tech.pdf",
+        "provides": "B/G/R sensitometric curves, page 3 (manual visual read, +/-0.05 density)",
+    },
+    "kodak_tmax100_curves": {
+        "title": "Kodak T-Max 100 F-4016 characteristic curves (read visually)",
+        "url": "https://125px.com/docs/film/kodak/f4016_tmax_100-2018.pdf",
+        "provides": "Characteristic curves for 6 / 7.5 / 10 min D-76, page 8 (manual visual read, +/-0.05 density)",
     },
     "fuji_velvia50": {
         "title": "FUJICHROME Velvia 50 Professional [RVP50] - Product Information Bulletin",
@@ -197,475 +266,468 @@ SOURCES = {
 #    grain: (metric, value, scale, source)  metric in {rms_diffuse, pgi, None}
 #    morph: tabular | core_shell | cubic | sigma
 # ---------------------------------------------------------------------------
-# type: bw_neg | color_neg | color_rev
+# Emulsion class: bw_neg | color_neg | color_rev
 FILMS = [
     # ---- Kodak B&W -------------------------------------------------------
-    dict(
-        name="Kodak Tri-X 400",
-        type="bw_neg",
-        iso=400,
-        morph="cubic",
-        grain=("rms_diffuse", 17, "kodak_bw_rms_48um", "kodak_f4017"),
-        conf="datasheet",
-        cluster="moderate",
-        contrast="high",
-        hal=False,
-        note="Classic cubic-silver emulsion; coarse grain is a defining feature.",
-    ),
-    dict(
-        name="Kodak T-Max 100",
-        type="bw_neg",
-        iso=100,
-        morph="tabular",
-        grain=("rms_diffuse", 8, "kodak_bw_rms_48um", "kodak_f4016"),
-        conf="datasheet",
-        cluster="none",
-        contrast="medium",
-        hal=False,
-        rp=(63, 200),
-        note="Kodak T-GRAIN tabular emulsion.",
-    ),
-    dict(
-        name="Kodak T-Max 400",
-        type="bw_neg",
-        iso=400,
-        morph="tabular",
-        grain=("rms_diffuse", 10, "kodak_bw_rms_48um", "kodak_f4043"),
-        conf="datasheet",
-        cluster="none",
-        contrast="medium",
-        hal=False,
-        rp=(50, 200),
-        note="Kodak T-GRAIN tabular emulsion.",
-    ),
+    {
+        "name": "Kodak Tri-X 400",
+        "type": "bw_neg",
+        "iso": 400,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 17, "kodak_bw_rms_48um", "kodak_f4017"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "high",
+        "hal": False,
+        "note": "Classic cubic-silver emulsion; coarse grain is a defining feature.",
+    },
+    {
+        "name": "Kodak T-Max 100",
+        "type": "bw_neg",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 8, "kodak_bw_rms_48um", "kodak_f4016"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Kodak T-GRAIN tabular emulsion.",
+    },
+    {
+        "name": "Kodak T-Max 400",
+        "type": "bw_neg",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 10, "kodak_bw_rms_48um", "kodak_f4043"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Kodak T-GRAIN tabular emulsion.",
+    },
     # ---- Kodak colour negative ------------------------------------------
-    dict(
-        name="Kodak Ektar 100",
-        type="color_neg",
-        iso=100,
-        morph="tabular",
-        grain=("pgi", 24, "kodak_pgi_35mm_4x6", "kodak_e4046"),
-        conf="datasheet",
-        cluster="none",
-        contrast="high",
-        hal=False,
-        note="Datasheet states PGI is 'less than 25' (at/below the visual grain threshold).",
-    ),
-    dict(
-        name="Kodak Gold 200",
-        type="color_neg",
-        iso=200,
-        morph="tabular",
-        grain=("pgi", 44, "kodak_pgi_35mm_4x6", "kodak_e7022"),
-        conf="datasheet",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="",
-    ),
-    dict(
-        name="Kodak UltraMax 400",
-        type="color_neg",
-        iso=400,
-        morph="tabular",
-        grain=("pgi", 46, "kodak_pgi_35mm_4x6", "kodak_e7019"),
-        conf="datasheet",
-        cluster="moderate",
-        contrast="medium-high",
-        hal=False,
-        note="",
-    ),
-    dict(
-        name="Kodak Portra 160",
-        type="color_neg",
-        iso=160,
-        morph="tabular",
-        grain=("pgi", 28, "kodak_pgi_35mm_4x6", "kodak_e4051"),
-        conf="datasheet",
-        cluster="light",
-        contrast="low",
-        hal=False,
-        note="",
-    ),
-    dict(
-        name="Kodak Portra 400",
-        type="color_neg",
-        iso=400,
-        morph="tabular",
-        grain=("pgi", 37, "kodak_pgi_35mm_4x6", "kodak_e4050"),
-        conf="datasheet",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="",
-    ),
-    dict(
-        name="Kodak Portra 800",
-        type="color_neg",
-        iso=800,
-        morph="tabular",
-        grain=("pgi", 48, "kodak_pgi_35mm_4x6", "kodak_e4040"),
-        conf="datasheet",
-        cluster="moderate",
-        contrast="medium",
-        hal=False,
-        note="",
-    ),
+    {
+        "name": "Kodak Ektar 100",
+        "type": "color_neg",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("pgi", 24, "kodak_pgi_35mm_4x6", "kodak_e4046"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "high",
+        "hal": False,
+        "note": "Datasheet states PGI is 'less than 25' (at/below the visual grain threshold).",
+    },
+    {
+        "name": "Kodak Gold 200",
+        "type": "color_neg",
+        "iso": 200,
+        "morph": "tabular",
+        "grain": ("pgi", 44, "kodak_pgi_35mm_4x6", "kodak_e7022"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Kodak UltraMax 400",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("pgi", 46, "kodak_pgi_35mm_4x6", "kodak_e7019"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Kodak Portra 160",
+        "type": "color_neg",
+        "iso": 160,
+        "morph": "tabular",
+        "grain": ("pgi", 28, "kodak_pgi_35mm_4x6", "kodak_e4051"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "low",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Kodak Portra 400",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("pgi", 37, "kodak_pgi_35mm_4x6", "kodak_e4050"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Kodak Portra 800",
+        "type": "color_neg",
+        "iso": 800,
+        "morph": "tabular",
+        "grain": ("pgi", 48, "kodak_pgi_35mm_4x6", "kodak_e4040"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "",
+    },
     # ---- Kodak colour reversal ------------------------------------------
-    dict(
-        name="Kodak Ektachrome E100",
-        type="color_rev",
-        iso=100,
-        morph="tabular",
-        grain=("rms_diffuse", 8, "reverse_rms_48um", "kodak_e4000"),
-        conf="datasheet",
-        cluster="none",
-        contrast="high",
-        hal=False,
-        note="Diffuse RMS granularity 8 from the Kodak Ektachrome E100 Technical Data E-4000 (48 um aperture, gross diffuse density 1.0).",
-    ),
+    {
+        "name": "Kodak Ektachrome E100",
+        "type": "color_rev",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 8, "reverse_rms_48um", "kodak_e4000"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "high",
+        "hal": False,
+        "note": "Diffuse RMS granularity 8 from the Kodak Ektachrome E100 Technical Data E-4000 (48 um aperture, gross diffuse density 1.0).",
+    },
     # ---- Kodak cinema ----------------------------------------------------
-    dict(
-        name="Kodak Vision3 500T",
-        type="color_neg",
-        iso=500,
-        morph="tabular",
-        grain=("rms_diffuse", 7, "reverse_rms_48um", "kodak_vision3_500t"),
-        conf="estimated_from_curve",
-        cluster="moderate",
-        contrast="medium-high",
-        hal=False,
-        note="Datasheet gives R/G/B granularity curves only; ~7 sigma*1000 at D=1.0 read from curve.",
-    ),
-    dict(
-        name="Kodak Vision3 50D",
-        type="color_neg",
-        iso=50,
-        morph="tabular",
-        grain=("rms_diffuse", 6, "reverse_rms_48um", "kodak_vision3_50d"),
-        conf="estimated_from_curve",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="Datasheet gives R/G/B granularity curves only; ~6 sigma*1000 at D=1.0 read from curve.",
-    ),
-    dict(
-        name="Kodak Vision3 250D",
-        type="color_neg",
-        iso=250,
-        morph="tabular",
-        grain=("rms_diffuse", 6.5, "reverse_rms_48um", "kodak_vision3_250d"),
-        conf="estimated_from_curve",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="Datasheet gives R/G/B granularity curves only (H-1-5207, March 2026 AHU revision); ~6.5 "
+    {
+        "name": "Kodak Vision3 500T",
+        "type": "color_neg",
+        "iso": 500,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 7, "kodak_mp_neg_rms_48um", "kodak_vision3_500t"),
+        "conf": "estimated_from_curve",
+        "cluster": "moderate",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "Datasheet gives R/G/B granularity curves only; ~7 sigma*1000 at D=1.0 read from curve.",
+    },
+    {
+        "name": "Kodak Vision3 50D",
+        "type": "color_neg",
+        "iso": 50,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 6, "kodak_mp_neg_rms_48um", "kodak_vision3_50d"),
+        "conf": "estimated_from_curve",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Datasheet gives R/G/B granularity curves only; ~6 sigma*1000 at D=1.0 read from curve.",
+    },
+    {
+        "name": "Kodak Vision3 250D",
+        "type": "color_neg",
+        "iso": 250,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 6.5, "kodak_mp_neg_rms_48um", "kodak_vision3_250d"),
+        "conf": "estimated_from_curve",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Datasheet gives R/G/B granularity curves only (H-1-5207, March 2026 AHU revision); ~6.5 "
         "sigma*1000 at D=1.0 read from the curve, between the app's Vision3 50D (6) and 500T (7) "
         "reads. AHU undercoat replaces remjet; no halation.",
-    ),
-    dict(
-        name="CineStill 400D",
-        type="color_neg",
-        iso=400,
-        morph="tabular",
-        grain=("rms_diffuse", 6.5, "reverse_rms_48um", "kodak_vision3_250d"),
-        conf="derived",
-        cluster="moderate",
-        contrast="medium",
-        hal=True,
-        note="Based on Kodak Vision3 250D with rem-jet removed and designed for C-41; granularity derived "
+    },
+    {
+        "name": "CineStill 400D",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 6.5, "kodak_mp_neg_rms_48um", "kodak_vision3_250d"),
+        "conf": "derived",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": True,
+        "hal_intensity": "soft",
+        "note": "Based on Kodak Vision3 250D with rem-jet removed and designed for C-41; granularity derived "
         "from Vision3 250D. Rated ISO 400 (EI 200-800, push to 3200); soft red halation.",
-    ),
+    },
     # ---- Fujifilm B&W ----------------------------------------------------
-    dict(
-        name="Fuji Acros 100",
-        type="bw_neg",
-        iso=100,
-        morph="sigma",
-        grain=("rms_diffuse", 7, "fuji_bw_rms_48um", "fuji_acros"),
-        conf="datasheet",
-        cluster="none",
-        contrast="medium",
-        hal=False,
-        rp=(60, 200),
-        note="Neopan 100 Acros; Super Fine Sigma grain.",
-    ),
-    dict(
-        name="Fuji Neopan 400",
-        type="bw_neg",
-        iso=400,
-        morph="cubic",
-        grain=("rms_diffuse", 12, "fuji_bw_rms_48um", None),
-        conf="estimated",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="No numeric granularity in available AF datasheet; estimated from class (cubic ISO 400).",
-    ),
-    dict(
-        name="Fuji Neopan 1600",
-        type="bw_neg",
-        iso=1600,
-        morph="cubic",
-        grain=("rms_diffuse", 18, "fuji_bw_rms_48um", None),
-        conf="estimated",
-        cluster="moderate",
-        contrast="medium-high",
-        hal=False,
-        note="No numeric granularity in available AF datasheet; estimated from class (fast cubic B&W).",
-    ),
+    {
+        "name": "Fuji Acros 100",
+        "type": "bw_neg",
+        "iso": 100,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 7, "fuji_bw_rms_48um", "fuji_acros"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Neopan 100 Acros; Super Fine Sigma grain.",
+    },
+    {
+        "name": "Fuji Neopan 400",
+        "type": "bw_neg",
+        "iso": 400,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 12, "fuji_bw_rms_48um", None),
+        "conf": "estimated",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "No numeric granularity in available AF datasheet; estimated from class (cubic ISO 400).",
+    },
+    {
+        "name": "Fuji Neopan 1600",
+        "type": "bw_neg",
+        "iso": 1600,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 18, "fuji_bw_rms_48um", None),
+        "conf": "estimated",
+        "cluster": "moderate",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "No numeric granularity in available AF datasheet; estimated from class (fast cubic B&W).",
+    },
     # ---- Fujifilm colour negative ---------------------------------------
-    dict(
-        name="Fuji Pro 160S",
-        type="color_neg",
-        iso=160,
-        morph="sigma",
-        grain=("rms_diffuse", 3, "fuji_colneg_rms_48um", "fuji_pro160s"),
-        conf="datasheet",
-        cluster="light",
-        contrast="low",
-        hal=False,
-        rp=(63, 125),
-        note="",
-    ),
-    dict(
-        name="Fuji Pro 400H",
-        type="color_neg",
-        iso=400,
-        morph="sigma",
-        grain=("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_pro400h"),
-        conf="datasheet",
-        cluster="light",
-        contrast="low-medium",
-        hal=False,
-        rp=(50, 125),
-        note="Known for a pastel/green-cyan palette, not neutral colour.",
-    ),
-    dict(
-        name="Fuji Superia 400",
-        type="color_neg",
-        iso=400,
-        morph="sigma",
-        grain=("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_superia400"),
-        conf="datasheet",
-        cluster="moderate",
-        contrast="medium",
-        hal=False,
-        rp=(50, 125),
-        note="Superia X-TRA 400; 4th cyan-sensitive layer.",
-    ),
-    dict(
-        name="Fuji C200",
-        type="color_neg",
-        iso=200,
-        morph="sigma",
-        grain=("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_af3_0249e"),
-        conf="datasheet",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="Consumer C-41 film; diffuse RMS granularity 4 from Fujicolor C200 Product Information Bulletin AF3-0249E (48 um aperture, density 1.0 above minimum density).",
-    ),
-    dict(
-        name="Fuji Natura 1600",
-        type="color_neg",
-        iso=1600,
-        morph="sigma",
-        grain=("rms_diffuse", 6, "fuji_colneg_rms_48um", None),
-        conf="estimated",
-        cluster="heavy",
-        contrast="medium-high",
-        hal=False,
-        note="Japan-market high-speed film; no PIB in archive. Estimated on the Fujifilm colour-negative scale for ISO 1600.",
-    ),
+    {
+        "name": "Fuji Pro 160S",
+        "type": "color_neg",
+        "iso": 160,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 3, "fuji_colneg_rms_48um", "fuji_pro160s"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "low",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Fuji Pro 400H",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_pro400h"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "low-medium",
+        "hal": False,
+        "note": "Known for a pastel/green-cyan palette, not neutral colour.",
+    },
+    {
+        "name": "Fuji Superia 400",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_superia400"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Superia X-TRA 400; 4th cyan-sensitive layer.",
+    },
+    {
+        "name": "Fuji C200",
+        "type": "color_neg",
+        "iso": 200,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_af3_0249e"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Consumer C-41 film; diffuse RMS granularity 4 from Fujicolor C200 Product Information Bulletin AF3-0249E (48 um aperture, density 1.0 above minimum density).",
+    },
+    {
+        "name": "Fuji Natura 1600",
+        "type": "color_neg",
+        "iso": 1600,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 6, "fuji_colneg_rms_48um", None),
+        "conf": "estimated",
+        "cluster": "heavy",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "Japan-market high-speed film; no PIB in archive. Estimated on the Fujifilm colour-negative scale for ISO 1600.",
+    },
     # ---- Fujifilm colour reversal ---------------------------------------
-    dict(
-        name="Fuji Velvia 50",
-        type="color_rev",
-        iso=50,
-        morph="tabular",
-        grain=("rms_diffuse", 9, "reverse_rms_48um", "fuji_velvia50"),
-        conf="datasheet",
-        cluster="none",
-        contrast="very high",
-        hal=False,
-        rp=(80, 160),
-        note="",
-    ),
-    dict(
-        name="Fuji Velvia 100",
-        type="color_rev",
-        iso=100,
-        morph="tabular",
-        grain=("rms_diffuse", 8, "reverse_rms_48um", "fuji_velvia100"),
-        conf="datasheet",
-        cluster="none",
-        contrast="very high",
-        hal=False,
-        rp=(80, 160),
-        note="",
-    ),
-    dict(
-        name="Fuji Provia 100F",
-        type="color_rev",
-        iso=100,
-        morph="tabular",
-        grain=("rms_diffuse", 8, "reverse_rms_48um", "fuji_provia100f"),
-        conf="datasheet",
-        cluster="none",
-        contrast="medium",
-        hal=False,
-        rp=(60, 140),
-        note="",
-    ),
-    dict(
-        name="Fuji Provia 400X",
-        type="color_rev",
-        iso=400,
-        morph="tabular",
-        grain=("rms_diffuse", 11, "reverse_rms_48um", "fuji_provia400x"),
-        conf="datasheet",
-        cluster="none",
-        contrast="medium",
-        hal=False,
-        rp=(55, 135),
-        note="",
-    ),
+    {
+        "name": "Fuji Velvia 50",
+        "type": "color_rev",
+        "iso": 50,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 9, "reverse_rms_48um", "fuji_velvia50"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "very high",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Fuji Velvia 100",
+        "type": "color_rev",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 8, "reverse_rms_48um", "fuji_velvia100"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "very high",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Fuji Provia 100F",
+        "type": "color_rev",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 8, "reverse_rms_48um", "fuji_provia100f"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "",
+    },
+    {
+        "name": "Fuji Provia 400X",
+        "type": "color_rev",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 11, "reverse_rms_48um", "fuji_provia400x"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "",
+    },
     # ---- Ilford (Delta/Pan F estimates; HP5/FP4 from motion-picture fact sheets) ----
-    dict(
-        name="Ilford Delta 100",
-        type="bw_neg",
-        iso=100,
-        morph="core_shell",
-        grain=("rms_diffuse", 7, "third_party_estimate", None),
-        conf="estimated",
-        cluster="none",
-        contrast="medium-high",
-        hal=False,
-        note="Ilford does not publish numeric RMS; estimated from class (core-shell tabular ISO 100).",
-    ),
-    dict(
-        name="Ilford Delta 400",
-        type="bw_neg",
-        iso=400,
-        morph="core_shell",
-        grain=("rms_diffuse", 11, "third_party_estimate", None),
-        conf="estimated",
-        cluster="light",
-        contrast="low-medium",
-        hal=False,
-        note="Ilford does not publish numeric RMS; estimated from class.",
-    ),
-    dict(
-        name="Ilford Delta 3200",
-        type="bw_neg",
-        iso=3200,
-        morph="core_shell",
-        grain=("rms_diffuse", 22, "third_party_estimate", None),
-        conf="estimated",
-        cluster="moderate",
-        contrast="medium-high",
-        hal=False,
-        note="Ilford does not publish numeric RMS; estimated from class (nominal ISO 1000, EI 3200).",
-    ),
-    dict(
-        name="Ilford HP5 Plus",
-        type="bw_neg",
-        iso=400,
-        morph="cubic",
-        grain=("rms_diffuse", 16, "ilford_bw_rms_48um", "ilford_hp5_mp"),
-        conf="datasheet",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="Diffuse RMS granularity 16 from the ILFORD HP5 Plus negative motion picture film Fact Sheet (Kodak D-96, 6 min at 75F).",
-    ),
-    dict(
-        name="Ilford FP4 Plus",
-        type="bw_neg",
-        iso=125,
-        morph="cubic",
-        grain=("rms_diffuse", 10, "ilford_bw_rms_48um", "ilford_fp4_mp"),
-        conf="datasheet",
-        cluster="none",
-        contrast="medium",
-        hal=False,
-        note="Diffuse RMS granularity 10 from the ILFORD FP4 Plus negative motion picture film Fact Sheet (Kodak D-96, 5.5 min at 75F).",
-    ),
-    dict(
-        name="Ilford Pan F Plus 50",
-        type="bw_neg",
-        iso=50,
-        morph="cubic",
-        grain=("rms_diffuse", 7, "third_party_estimate", None),
-        conf="estimated",
-        cluster="light",
-        contrast="high",
-        hal=False,
-        note="Ilford does not publish numeric RMS; estimated from class (slow cubic).",
-    ),
+    {
+        "name": "Ilford Delta 100",
+        "type": "bw_neg",
+        "iso": 100,
+        "morph": "core_shell",
+        "grain": ("rms_diffuse", 7, "third_party_estimate", None),
+        "conf": "estimated",
+        "cluster": "none",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "Ilford does not publish numeric RMS; estimated from class (core-shell tabular ISO 100).",
+    },
+    {
+        "name": "Ilford Delta 400",
+        "type": "bw_neg",
+        "iso": 400,
+        "morph": "core_shell",
+        "grain": ("rms_diffuse", 11, "third_party_estimate", None),
+        "conf": "estimated",
+        "cluster": "light",
+        "contrast": "low-medium",
+        "hal": False,
+        "note": "Ilford does not publish numeric RMS; estimated from class.",
+    },
+    {
+        "name": "Ilford Delta 3200",
+        "type": "bw_neg",
+        "iso": 3200,
+        "morph": "core_shell",
+        "grain": ("rms_diffuse", 22, "third_party_estimate", None),
+        "conf": "estimated",
+        "cluster": "moderate",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "Ilford does not publish numeric RMS; estimated from class (nominal ISO 1000, EI 3200).",
+    },
+    {
+        "name": "Ilford HP5 Plus",
+        "type": "bw_neg",
+        "iso": 400,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 16, "ilford_bw_rms_48um", "ilford_hp5_mp"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Diffuse RMS granularity 16 from the ILFORD HP5 Plus negative motion picture film Fact Sheet (Kodak D-96, 6 min at 75F).",
+    },
+    {
+        "name": "Ilford FP4 Plus",
+        "type": "bw_neg",
+        "iso": 125,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 10, "ilford_bw_rms_48um", "ilford_fp4_mp"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Diffuse RMS granularity 10 from the ILFORD FP4 Plus negative motion picture film Fact Sheet (Kodak D-96, 5.5 min at 75F).",
+    },
+    {
+        "name": "Ilford Pan F Plus 50",
+        "type": "bw_neg",
+        "iso": 50,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 7, "third_party_estimate", None),
+        "conf": "estimated",
+        "cluster": "light",
+        "contrast": "high",
+        "hal": False,
+        "note": "Ilford does not publish numeric RMS; estimated from class (slow cubic).",
+    },
     # ---- Agfa (rebadged / no datasheet) ---------------------------------
-    dict(
-        name="Agfa CT Precisa 100",
-        type="color_rev",
-        iso=100,
-        morph="tabular",
-        grain=("rms_diffuse", 10, "reverse_rms_48um", "agfa_films"),
-        conf="derived",
-        cluster="none",
-        contrast="very high",
-        hal=False,
-        note="AgfaPhoto-era reversal film. Value taken from Agfa's own RSX II 100 reversal class (RMS 10).",
-    ),
-    dict(
-        name="Agfa Vista 200",
-        type="color_neg",
-        iso=200,
-        morph="cubic",
-        grain=("rms_diffuse", 4.5, "fuji_colneg_rms_48um", "agfa_films"),
-        conf="derived",
-        cluster="light",
-        contrast="medium",
-        hal=False,
-        note="AgfaPhoto-branded consumer film. Value from Agfa's Optima II 200 colour-negative class (RMS 4.5).",
-    ),
-    dict(
-        name="Agfa Vista 400",
-        type="color_neg",
-        iso=400,
-        morph="cubic",
-        grain=("rms_diffuse", 4.5, "fuji_colneg_rms_48um", "agfa_films"),
-        conf="derived",
-        cluster="moderate",
-        contrast="medium",
-        hal=False,
-        note="AgfaPhoto-branded consumer film. Value from Agfa's Optima II 400 colour-negative class (RMS 4.5).",
-    ),
+    {
+        "name": "Agfa CT Precisa 100",
+        "type": "color_rev",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 10, "reverse_rms_48um", "agfa_films"),
+        "conf": "derived",
+        "cluster": "none",
+        "contrast": "very high",
+        "hal": False,
+        "note": "AgfaPhoto-era reversal film. Value taken from Agfa's own RSX II 100 reversal class (RMS 10).",
+    },
+    {
+        "name": "Agfa Vista 200",
+        "type": "color_neg",
+        "iso": 200,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 4.5, "fuji_colneg_rms_48um", "agfa_films"),
+        "conf": "derived",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "AgfaPhoto-branded consumer film. Value from Agfa's Optima II 200 colour-negative class (RMS 4.5).",
+    },
+    {
+        "name": "Agfa Vista 400",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 4.5, "fuji_colneg_rms_48um", "agfa_films"),
+        "conf": "derived",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "AgfaPhoto-branded consumer film. Value from Agfa's Optima II 400 colour-negative class (RMS 4.5).",
+    },
     # ---- CineStill (derived from Kodak Vision3) -------------------------
-    dict(
-        name="CineStill 50D",
-        type="color_neg",
-        iso=50,
-        morph="tabular",
-        grain=("rms_diffuse", 6, "reverse_rms_48um", "kodak_vision3_50d"),
-        conf="derived",
-        cluster="light",
-        contrast="medium",
-        hal=True,
-        note="Rebadged Kodak Vision3 50D (ECN-2) with rem-jet removed; granularity derived from Vision3 50D.",
-    ),
-    dict(
-        name="CineStill 800T",
-        type="color_neg",
-        iso=800,
-        morph="tabular",
-        grain=("rms_diffuse", 7, "reverse_rms_48um", "kodak_vision3_500t"),
-        conf="derived",
-        cluster="heavy",
-        contrast="medium-high",
-        hal=True,
-        note="Rebadged Kodak Vision3 500T (ECN-2), rated ISO 800, rem-jet removed -> strong halation.",
-    ),
+    {
+        "name": "CineStill 50D",
+        "type": "color_neg",
+        "iso": 50,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 6, "kodak_mp_neg_rms_48um", "kodak_vision3_50d"),
+        "conf": "derived",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": True,
+        "hal_intensity": "soft",
+        "note": "Rebadged Kodak Vision3 50D (ECN-2) with rem-jet removed; granularity derived from Vision3 50D.",
+    },
+    {
+        "name": "CineStill 800T",
+        "type": "color_neg",
+        "iso": 800,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 7, "kodak_mp_neg_rms_48um", "kodak_vision3_500t"),
+        "conf": "derived",
+        "cluster": "heavy",
+        "contrast": "medium-high",
+        "hal": True,
+        "hal_intensity": "strong",
+        "note": "Rebadged Kodak Vision3 500T (ECN-2), rated ISO 800, rem-jet removed -> strong halation.",
+    },
 ]
 
 # ---------------------------------------------------------------------------
@@ -675,44 +737,51 @@ FILMS = [
 #     anti_halation: only where the datasheet states it
 # ---------------------------------------------------------------------------
 PUSH = {
-    "Kodak Tri-X 400": dict(
-        rated=400, ei=[400, 800, 1600, 3200], stops=3, src="kodak_f4017"
-    ),
-    "Kodak T-Max 100": dict(
-        rated=100, ei=[100, 200, 400, 800], stops=3, src="kodak_f4016"
-    ),
-    "Kodak T-Max 400": dict(
-        rated=400, ei=[400, 800, 1600, 3200], stops=3, src="kodak_f4043"
-    ),
-    "Kodak Portra 800": dict(
-        rated=800, ei=[800, 1600, 3200], stops=2, src="kodak_e4040"
-    ),
-    "Kodak Ektachrome E100": dict(rated=100, ei=[100, 200], stops=1, src="kodak_e4024"),
-    "Fuji Provia 400X": dict(rated=400, ei=[280, 1600], stops=2, src="fuji_provia400x"),
-    "Fuji Provia 100F": dict(rated=100, ei=[100, 400], stops=2, src="fuji_provia100f"),
-    "Fuji Velvia 50": dict(rated=50, ei=[50, 100], stops=1, src="fuji_velvia50"),
-    "Fuji Velvia 100": dict(rated=100, ei=[100, 200], stops=1, src="fuji_velvia100"),
+    "Kodak Tri-X 400": {
+        "rated": 400, "ei": [400, 800, 1600, 3200], "stops": 3, "src": "kodak_f4017"
+    },
+    "Kodak T-Max 100": {
+        "rated": 100, "ei": [100, 200, 400, 800], "stops": 3, "src": "kodak_f4016"
+    },
+    "Kodak T-Max 400": {
+        "rated": 400, "ei": [400, 800, 1600, 3200], "stops": 3, "src": "kodak_f4043"
+    },
+    "Kodak Portra 800": {
+        "rated": 800, "ei": [800, 1600, 3200], "stops": 2, "src": "kodak_e4040"
+    },
+    "Kodak Ektachrome E100": {"rated": 100, "ei": [100, 200], "stops": 1, "src": "kodak_e4000"},
+    "Fuji Provia 400X": {"rated": 400, "ei": [280, 1600], "stops": 2, "src": "fuji_provia400x"},
+    "Fuji Provia 100F": {"rated": 100, "ei": [100, 400], "stops": 2, "src": "fuji_provia100f"},
+    "Fuji Velvia 50": {"rated": 50, "ei": [50, 100], "stops": 1, "src": "fuji_velvia50"},
+    "Fuji Velvia 100": {"rated": 100, "ei": [100, 200], "stops": 1, "src": "fuji_velvia100"},
+    "CineStill 400D": {
+        "rated": 400,
+        "ei": [400, 800, 1600, 3200],
+        "stops": 3,
+        "src": "cinestill_400d",
+    },
 }
 EI_RANGE = {
-    "Ilford Delta 100": [50, 200],
-    "Ilford Delta 400": [200, 3200],
-    "Ilford Delta 3200": [1000, 6400],
-    "Ilford HP5 Plus": [400, 3200],
-    "Ilford FP4 Plus": [50, 200],
-    "Ilford Pan F Plus 50": [25, 50],
-    "Kodak Tri-X 400": [400, 3200],
-    "Kodak T-Max 100": [100, 800],
-    "Kodak T-Max 400": [400, 3200],
-    "Kodak Portra 800": [800, 3200],
-    "Kodak Ektachrome E100": [100, 200],
-    "Fuji Provia 400X": [280, 1600],
+    "Ilford Delta 100": {"min": 50, "max": 200, "source": "ilford_delta100"},
+    "Ilford Delta 400": {"min": 200, "max": 3200, "source": "ilford_delta400"},
+    "Ilford Delta 3200": {"min": 1000, "max": 6400, "source": "ilford_delta3200"},
+    "Ilford HP5 Plus": {"min": 400, "max": 3200, "source": "ilford_hp5"},
+    "Ilford FP4 Plus": {"min": 50, "max": 200, "source": "ilford_fp4"},
+    "Ilford Pan F Plus 50": {"min": 25, "max": 50, "source": "ilford_panf"},
+    "Kodak Tri-X 400": {"min": 400, "max": 3200, "source": "kodak_f4017"},
+    "Kodak T-Max 100": {"min": 100, "max": 800, "source": "kodak_f4016"},
+    "Kodak T-Max 400": {"min": 400, "max": 3200, "source": "kodak_f4043"},
+    "Kodak Portra 800": {"min": 800, "max": 3200, "source": "kodak_e4040"},
+    "Kodak Ektachrome E100": {"min": 100, "max": 200, "source": "kodak_e4000"},
+    "Fuji Provia 400X": {"min": 280, "max": 1600, "source": "fuji_provia400x"},
+    "CineStill 400D": {"min": 200, "max": 800, "source": "cinestill_400d"},
 }
 ANTI_HALATION = {
     "Ilford HP5 Plus": "Anti-halation backing that clears during development (sheet film).",
     "Ilford FP4 Plus": "Anti-halation backing that clears during development (sheet film).",
-    "CineStill 50D": "Rem-jet anti-halation layer removed, producing halation.",
-    "CineStill 800T": "Rem-jet anti-halation layer removed, producing strong halation.",
-    "CineStill 400D": "Rem-jet anti-halation layer removed, producing halation.",
+    "CineStill 50D": "Anti-halation layer removed, producing soft halation.",
+    "CineStill 800T": "Anti-halation layer removed, producing strong halation.",
+    "CineStill 400D": "Anti-halation layer removed, producing soft halation.",
 }
 RESOLVING = {
     "Kodak T-Max 100": (63, 200),
@@ -737,30 +806,12 @@ RECIPROCITY = {
         "source": "fuji_superia400",
     },
     "Fuji Pro 160S": {"4s": "+1/2 stop", "16s": "+1 stop", "source": "fuji_pro160s"},
-    "Ilford Delta 100": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_delta100",
-    },
-    "Ilford Delta 400": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_delta400",
-    },
-    "Ilford Delta 3200": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_delta3200",
-    },
-    "Ilford HP5 Plus": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_hp5",
-    },
-    "Ilford FP4 Plus": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_fp4",
-    },
-    "Ilford Pan F Plus 50": {
-        "formula": "Ta = Tm^1.26 (no adjustment 1/10000-1s)",
-        "source": "ilford_panf",
-    },
+    "Ilford Delta 100": {"formula": "Ta = Tm^1.26", "source": "ilford_reciprocity"},
+    "Ilford Delta 400": {"formula": "Ta = Tm^1.41", "source": "ilford_reciprocity"},
+    "Ilford Delta 3200": {"formula": "Ta = Tm^1.33", "source": "ilford_reciprocity"},
+    "Ilford HP5 Plus": {"formula": "Ta = Tm^1.31", "source": "ilford_reciprocity"},
+    "Ilford FP4 Plus": {"formula": "Ta = Tm^1.26", "source": "ilford_reciprocity"},
+    "Ilford Pan F Plus 50": {"formula": "Ta = Tm^1.33", "source": "ilford_reciprocity"},
     "Kodak T-Max 100": {
         "1/10000s": "+1/3 stop",
         "10s": "+1/3 stop",
@@ -836,53 +887,75 @@ def grain_size(iso, morph):
 # ---------------------------------------------------------------------------
 # 4. Assemble
 # ---------------------------------------------------------------------------
-cur = json.load(open(os.path.join(ROOT, "fixed.json"), encoding="utf-8"))
-col = json.load(open(os.path.join(ROOT, "color.json"), encoding="utf-8"))
-var = json.load(open(os.path.join(ROOT, "variation.json"), encoding="utf-8"))
-more = json.load(open(os.path.join(ROOT, "more.json"), encoding="utf-8"))
-img = json.load(open(os.path.join(ROOT, "imagecolors.json"), encoding="utf-8"))
+cur = read_json(os.path.join(ROOT, "fixed.json"))
+col = read_json(os.path.join(ROOT, "color.json"))
+var = read_json(os.path.join(ROOT, "variation.json"))
+more = read_json(os.path.join(ROOT, "more.json"))
+img = read_json(os.path.join(ROOT, "imagecolors.json"))
+
+MORPHOLOGY_KEYS = {
+    "tabular": "tabular",
+    "core_shell": "tabular",
+    "sigma": "Sigma grain",
+    "cubic": "irregular",
+}
+MORPHOLOGY_CRYSTAL = {
+    "tabular": "Tabular silver halide (T-grain platelet)",
+    "core_shell": "Core-shell tabular silver halide",
+    "sigma": "Sigma grain (super-fine silver halide)",
+    "cubic": "Cubic silver halide",
+}
+PROCESS_BASE = {"bw_neg": "B&W", "color_neg": "C-41", "color_rev": "E-6"}
 
 films = {}
 for f in FILMS:
+    name = f["name"]
     metric, value, scale, src = f["grain"]
-    c = col.get(f["name"], {}).get("base_grain_color", {})
-    _fx = cur.get(f["name"], {})
-    _gc = _fx.get("grain_characteristics", {})
-    _dd = _fx.get("density_distribution", {})
-    _ts = _fx.get("technical_specs", {})
-    _fi = _fx.get("film_info", {})
-    _mo = more.get(f["name"], {}).get("clustering_data", {})
-    _va = var.get(f["name"], {})
-    _img = img.get(f["name"], {})
+    c = col.get(name, {}).get("base_grain_color", {})
+    fx = cur.get(name, {})
+    gc = fx.get("grain_characteristics", {})
+    dd = fx.get("density_distribution", {})
+    ts = fx.get("technical_specs", {})
+    fi = fx.get("film_info", {})
+    mo = more.get(name, {}).get("clustering_data", {})
+    va = var.get(name, {})
+    image_color = img.get(name, {})
 
-    # What the app already stores for the five hard-to-source fields. These
-    # values ship in the repo today but have no cited origin - treat as a
-    # baseline to be measured/validated, never as a source of truth.
+    # What the app stored for the five hard-to-source fields. These values
+    # ship in the repo as a baseline to be measured/validated, never as truth.
     app_baseline = {
-        "grain_size_um": _gc.get("size_um"),
+        "grain_size_um": gc.get("size_um"),
         "clustering": {
-            "level": _dd.get("clustering"),
-            "cluster_size": _dd.get("cluster_size"),
-            "fractal_dimension": _mo.get("fractal_dimension"),
-            "spatial_correlation": _mo.get("spatial_correlation"),
-            "cluster_probability": _mo.get("cluster_probability"),
+            "level": dd.get("clustering"),
+            "cluster_size": dd.get("cluster_size"),
+            "fractal_dimension": mo.get("fractal_dimension"),
+            "spatial_correlation": mo.get("spatial_correlation"),
+            "cluster_probability": mo.get("cluster_probability"),
         },
         "grain_color": {
             "base_rgb": [c.get("r"), c.get("g"), c.get("b")] if c else None,
-            "variation_rgb": col.get(f["name"], {}).get("color_variation"),
-            "size_variation_coeff": _va.get("size_variation_coeff"),
-            "opacity_variation": _va.get("opacity_variation"),
+            "variation_rgb": col.get(name, {}).get("color_variation"),
+            "size_variation_coeff": va.get("size_variation_coeff"),
+            "opacity_variation": va.get("opacity_variation"),
         },
-        "halation_text": _ts.get("halation"),
+        "halation_text": ts.get("halation"),
         "push": {
-            "processing": _fi.get("processing"),
-            "iso_grain_relationship": _ts.get("iso_grain_relationship"),
-            "exposure_response": _img.get("exposure_response"),
+            "processing": fi.get("processing"),
+            "iso_grain_relationship": ts.get("iso_grain_relationship"),
+            "exposure_response": image_color.get("exposure_response"),
         },
         "source": "app repo baseline (fixed.json/color.json/variation.json/more.json/imagecolors.json)",
         "confidence": "unverified",
     }
-    films[f["name"]] = {
+
+    rp = RESOLVING.get(name)
+    hal_enabled = bool(f["hal"])
+    hal_intensity = f.get("hal_intensity", "strong") if hal_enabled else None
+    ei = EI_RANGE.get(name)
+    push = PUSH.get(name)
+    derived = f["conf"] in ("derived", "estimated", "estimated_from_curve")
+
+    films[name] = {
         "type": f["type"],
         "iso": f["iso"],
         "graininess": {
@@ -898,9 +971,9 @@ for f in FILMS:
             {
                 "toc_1_6_to_1": rp[0],
                 "toc_1000_to_1": rp[1],
-                "source": "manufacturer datasheet",
+                "source": src,
             }
-            if (rp := (RESOLVING.get(f["name"]) or f.get("rp")))
+            if rp
             else None
         ),
         "morphology": {
@@ -912,54 +985,60 @@ for f in FILMS:
                 "cubic": "cubic_silver_halide",
             }[f["morph"]],
             "source": "wikipedia_tabular",
-            "confidence": "datasheet"
-            if f["conf"] == "datasheet"
-            else "documented_general",
+            "confidence": "documented_general",
         },
         "grain_size_um": grain_size(f["iso"], f["morph"]),
         "clustering": {
             "level": f["cluster"],
-            "source": "app_baseline (unverified)",
-            "confidence": "estimated",
+            "source": "app_baseline",
+            "confidence": "unverified",
         },
         "contrast_level": f["contrast"],
-        "color_cast": cur.get(f["name"], {}).get("film_info")
-        and cur[f["name"]]["visual_properties"].get("color_cast"),
+        "color_cast": cur.get(name, {}).get("visual_properties", {}).get("color_cast"),
         "color_rgb": [c.get("r"), c.get("g"), c.get("b")] if c else None,
         "halation": {
-            "enabled": f["hal"],
-            "color": "#ff3b1f" if f["hal"] else None,
-            "radius_um": (120 if f["hal"] else 0),
-            "source": "wikipedia_halation",
-            "confidence": "derived" if f["hal"] else "datasheet",
+            "enabled": hal_enabled,
+            "intensity": hal_intensity,
+            "color": "#ff3b1f" if hal_enabled else None,
+            "radius_um": 120 if hal_enabled else 0,
+            "source": "wikipedia_halation" if hal_enabled else None,
+            "confidence": "derived" if hal_enabled else "assumed",
         },
         "push": (
-            {**PUSH[f["name"]], "confidence": "datasheet"}
-            if f["name"] in PUSH
+            {**push, "confidence": "derived" if derived else "datasheet"}
+            if push
             else None
         ),
-        "push_stops": PUSH[f["name"]]["stops"] if f["name"] in PUSH else None,
+        "push_stops": push["stops"] if push else None,
         "ei_range": (
             {
-                "min": EI_RANGE[f["name"]][0],
-                "max": EI_RANGE[f["name"]][1],
-                "source": "manufacturer datasheet",
+                "min": ei["min"],
+                "max": ei["max"],
+                "source": ei["source"],
+                "confidence": "derived" if derived else "datasheet",
             }
-            if f["name"] in EI_RANGE
+            if ei
             else None
         ),
-        "anti_halation": ANTI_HALATION.get(f["name"]),
-        "reciprocity": RECIPROCITY.get(f["name"]),
+        "anti_halation": ANTI_HALATION.get(name),
+        "reciprocity": RECIPROCITY.get(name),
         "notes": f.get("note", ""),
         "app_baseline": app_baseline,
     }
 
 out = {
     "schema_version": 1,
-    "generated": datetime.date.today().isoformat(),
     "description": "Sourced grain characterisation for the app's 37 film stocks. "
     "'datasheet' = manufacturer-published value; 'derived' = computed from a "
     "published parent film; 'estimated' = not published, literature/class based.",
+    "methodology_sources": [
+        "iso10505",
+        "kodak_e58",
+        "wikipedia_filmgrain",
+        "wikipedia_tabular",
+        "wikipedia_halation",
+        "kodak_tgrain_paper",
+    ],
     "sources": SOURCES,
     "films": films,
 }
@@ -968,17 +1047,13 @@ out = {
 # These are visual readings, flagged accordingly, not machine-traced.
 _manual_path = os.path.join(HERE, "extracted", "manual_curves.json")
 if os.path.exists(_manual_path):
-    with open(_manual_path, encoding="utf-8") as _fh:
-        _manual = json.load(_fh)
+    _manual = read_json(_manual_path)
     for _name, _sets in _manual.items():
         if _name.startswith("_") or _name not in out["films"]:
             continue
         out["films"][_name]["curves"] = _sets
 
-
-with io.open(os.path.join(HERE, "grain_data.json"), "w", encoding="utf-8") as fh:
-    json.dump(out, fh, indent=2, ensure_ascii=False)
-    fh.write("\n")
+write_json(os.path.join(HERE, "grain_data.json"), out)
 
 # Slim, app-facing copy consumed by the Rust backend (src-tauri/src/main.rs).
 slim = {"schema_version": 1, "films": {}}
@@ -995,9 +1070,81 @@ for name, f in films.items():
         "anti_halation": f["anti_halation"],
         "halation": f["halation"],
     }
-with io.open(os.path.join(ROOT, "grain_model.json"), "w", encoding="utf-8") as fh:
-    json.dump(slim, fh, indent=2, ensure_ascii=False)
-    fh.write("\n")
+write_json(os.path.join(ROOT, "grain_model.json"), slim)
+
+# Keep the legacy app data in sync with the sourced model so fixed.json no
+# longer contradicts grain_model.json (shape, ISO-independent metadata,
+# push text, halation description, cluster sizes, grain size).
+def sync_fixed_metadata(fixed, model_films):
+    for name, f in model_films.items():
+        fx = fixed.get(name)
+        if fx is None:
+            continue
+        gc = fx.setdefault("grain_characteristics", {})
+        sz = f["grain_size_um"]
+        gc["size_um"] = {"min": sz["min"], "max": sz["max"], "average": sz["mean"]}
+        gc["shape"] = MORPHOLOGY_KEYS[f["morphology"]["family"]]
+        dd = fx.setdefault("density_distribution", {})
+        if dd.get("clustering") == "none" or not dd.get("cluster_size"):
+            dd["cluster_size"] = "single_grains" if dd.get("clustering") == "none" else "2-4_grains"
+        fi = fx.setdefault("film_info", {})
+        processing = [PROCESS_BASE[f["type"]]]
+        if f["push"]:
+            ei = f["push"]["ei"]
+            processing.append(f"push up to {f['push']['stops']} stops (EI {ei[0]}-{ei[-1]})")
+        elif f["ei_range"]:
+            ei = f["ei_range"]
+            if ei["max"] > f["iso"]:
+                stops = math.log2(ei["max"] / f["iso"])
+                processing.append(f"EI {ei['min']}-{ei['max']} (push up to {stops:.1f} stops)")
+            else:
+                processing.append(f"EI {ei['min']}-{ei['max']}")
+        fi["processing"] = processing
+        ts = fx.setdefault("technical_specs", {})
+        ts["crystal_structure"] = MORPHOLOGY_CRYSTAL[f["morphology"]["family"]]
+        hal = f["halation"]
+        if hal["enabled"]:
+            ts["halation"] = f"{hal['intensity']} red/orange halation around highlights"
+        else:
+            ts["halation"] = "none (anti-halation layer)"
+
+
+sync_fixed_metadata(cur, films)
+write_json(os.path.join(ROOT, "fixed.json"), cur)
+
+# Validate source references so provenance cannot silently dangle.
+PSEUDO_SOURCES = {"app_baseline", "app_baseline (unverified)"}
+allowed = set(SOURCES) | PSEUDO_SOURCES | set(out["methodology_sources"])
+missing = []
+
+
+def check_source(ref, path):
+    if isinstance(ref, str) and ref not in allowed:
+        missing.append(f"{path}: {ref}")
+
+
+for name, f in out["films"].items():
+    check_source(f["graininess"]["source"], f"{name}.graininess.source")
+    if f["resolving_power_lines_mm"]:
+        check_source(f["resolving_power_lines_mm"]["source"], f"{name}.resolving_power.source")
+    check_source(f["morphology"]["source"], f"{name}.morphology.source")
+    check_source(f["grain_size_um"]["source"], f"{name}.grain_size_um.source")
+    check_source(f["clustering"]["source"], f"{name}.clustering.source")
+    if f["halation"]["source"] is not None:
+        check_source(f["halation"]["source"], f"{name}.halation.source")
+    if f["push"]:
+        check_source(f["push"]["src"], f"{name}.push.src")
+    if f["ei_range"]:
+        check_source(f["ei_range"]["source"], f"{name}.ei_range.source")
+    for key in ("base_rgb", "variation_rgb"):
+        _ = f["app_baseline"]["grain_color"].get(key)
+    rec = f["reciprocity"]
+    if rec and "source" in rec:
+        check_source(rec["source"], f"{name}.reciprocity.source")
+    for _chart_name, _chart in f.get("curves", {}).items():
+        check_source(_chart.get("source"), f"{name}.curves.{_chart_name}.source")
+if missing:
+    raise SystemExit("Dangling source references:\n" + "\n".join(missing))
 
 # ---------------------------------------------------------------------------
 # 5. SOURCES.md
@@ -1005,8 +1152,8 @@ with io.open(os.path.join(ROOT, "grain_model.json"), "w", encoding="utf-8") as f
 lines = [
     "# Grain data sources",
     "",
-    "Collected to characterise the 37 film stocks. Primary sources are manufacturer "
-    "data sheets; anything not published by the manufacturer is marked `estimated`/`derived`.",
+    ("Collected to characterise the 37 film stocks. Primary sources are manufacturer "
+    "data sheets; anything not published by the manufacturer is marked `estimated`/`derived`."),
     "",
 ]
 for sid, s in SOURCES.items():
@@ -1017,12 +1164,10 @@ for sid, s in SOURCES.items():
         f"- Provides: {s['provides']}",
         "",
     ]
-open(os.path.join(HERE, "SOURCES.md"), "w", encoding="utf-8").write(
-    "\n".join(lines) + "\n"
-)
+write_text(os.path.join(HERE, "SOURCES.md"), "\n".join(lines) + "\n")
 
 print(
-    f"Wrote tools/grain_data.json ({len(films)} films), tools/SOURCES.md, grain_model.json"
+    f"Wrote tools/grain_data.json ({len(films)} films), tools/SOURCES.md, grain_model.json, fixed.json"
 )
 published = sum(1 for f in FILMS if f["conf"] == "datasheet")
 print(f"  datasheet-backed graininess: {published}/{len(FILMS)}")

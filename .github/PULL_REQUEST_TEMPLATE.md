@@ -14,7 +14,9 @@
 - [ ] This is my own work, and I have permission from my employer if it owns my
       work output.
 - [ ] I have not added code under a license that conflicts with CC BY-NC-SA 4.0.
-- [ ] `cd film-grain-generator && npm run build` passes.
+- [ ] `cd film-grain-generator && npm ci && npm run lint && npm test && npm run build` passes.
+- [ ] `cd film-grain-generator/src-tauri && cargo test --locked && cargo clippy --all-targets --workspace --locked -- -D warnings` passes.
+- [ ] `python3 film-grain-generator/tools/validate_data.py` passes when data or tooling changes.
 
 ## Notes for the reviewer
 

@@ -16,8 +16,9 @@ grain_model.json  ──►  GrainModel (cached with OnceLock)
 ## Amplitude
 
 - `grain_index()` normalises the published graininess to 0–1 **within its measurement
-  family** (Kodak PGI 25–48, Fuji colour-negative RMS 3–5, reversal RMS 6–12,
-  B&W RMS 6–22). Films with no published value fall back to an ISO-based expectation.
+  family** (Kodak PGI 24–48, Fuji colour-negative RMS 3–5, Kodak motion-picture
+  negative curve reads 5.5–7.5, reversal RMS 6–12, B&W RMS 6–22). Films with no
+  published value fall back to an ISO-based expectation.
 - A per-class weight is then applied — B&W `1.0`, colour negative `0.8`, slide `0.65` —
   so silver grain reads strongest and reversal slides the finest.
 - Base grain opacity = `(0.15 + 0.40 · grain_index) · class_weight` (× small random
@@ -53,9 +54,13 @@ choices, not measurements.
 
 ## Colour / halation
 
-- Colour films get independent per-channel per-grain variation.
-- Halation (CineStill) adds larger, dim grains flagged `halation: true` around bright
-  grains; the renderer tints them red-orange to approximate the real red-layer scatter.
+- Every film has a deterministic base tint (`color.json` RGB + `more.json` crossover +
+  `primary_cast` multiplier); per-grain colour variation is sampled from `color.json`
+  ranges (plus per-channel ±8% emulsion-layer jitter for colour films) inside each
+  render, never cached per worker thread.
+- Halation is driven by `grain_model.json` (`enabled`, `intensity` soft/strong,
+  `radius_um`). CineStill 50D/400D use soft halation and 800T uses strong halation;
+  flagged `halation: true` grains are tinted red-orange to approximate red-layer scatter.
 
 ## Exposure slider (datasheet push/pull)
 
@@ -63,11 +68,13 @@ The Exposure Compensation slider now uses each film's **published push data**
 (`grain_model.json` → `push` / `ei_range`) instead of fixed factors:
 
 - `push_latitude_stops()` reads the film's push table (`push.stops`) or EI range
-  (max ÷ rated ISO), falling back to a class default (B&W 3, colour neg 2, slide 1).
+  (max ÷ rated ISO). An explicit EI range that does not extend above the rated ISO
+  (e.g. Pan F Plus 50: EI 25–50) means zero push latitude, not a class default;
+  class defaults apply only when no push/EI data exists.
 - `push_response()` returns (size, opacity) multipliers: pushing within the film's
   latitude raises grain strongly, flattens beyond it, and pulling lowers grain.
 - So +3 stops makes Tri-X (latitude 3) much grainier than Velvia (latitude 1) at the
-  same setting, rather than the old one-size-fits-all curve.
+  same setting, and Pan F receives only the flattened beyond-latitude response.
 
 ## Still modelled / to measure
 
@@ -75,9 +82,16 @@ The Exposure Compensation slider now uses each film's **published push data**
 |---|---|
 | Grain count constant (70000, 0.9 um reference) | calibration, not measured |
 | Grain size µm | literature/ISO-class estimate (no datasheet value) |
-| Per-film grain colour weights | `color.json` baseline (unverified) |
-| Halation radius/intensity | derived from film class, not measured |
+| Per-film grain colour weights | `color.json` baseline (unverified), applied deterministically per film + jittered per grain |
+| Halation radius/intensity | derived from film class (soft/strong, 120 µm), not measured |
 | Clustering probability | `fixed.json` baseline (unverified) |
+
+Legacy baseline data that does not drive the renderer is kept only for provenance:
+`imagecolors.json`, `more.json` `aging_effects` / `clustering_data`, and unused
+fields in `fixed.json` (density/mm², prominence, digital-simulation hints). The active
+inputs are `grain_model.json`, `color.json`, `variation.json`, and `more.json`
+`color_crossover`; `tools/validate_data.py` enforces their invariants in CI and `fixed.json`
+metadata is synchronised from `grain_model.json` by `build_grain_data.py`.
 
 See `MEASUREMENT.md` for how to replace the modelled fields with measured values
 and `DATA_REQUIREMENTS.md` for current data coverage.
@@ -98,7 +112,8 @@ python3 digitize_curve.py overlay page.png --box ... --xdata ... --ydata ... --o
 ```
 
 `--box` is the plot rectangle in pixels; `--xdata`/`--ydata` are the axis value ranges
-(printed on the chart). Use `--invert-y` when the data axis increases upward (the
-default), and `--channel r|g|b` to separate overlaid coloured curves. Verified against a
+(printed on the chart). The data y-axis is assumed to increase upward by default
+(top of box = YMAX); pass `--no-invert-y` if the chart's y values increase downward.
+Use `--channel r|g|b` to separate overlaid coloured curves. Verified against a
 synthetic chart of a known function (max error < 0.01). Charts that overlay two scales
 (e.g. Kodak granularity-over-characteristic) need the box restricted to one curve set.

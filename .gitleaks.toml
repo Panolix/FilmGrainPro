@@ -1,0 +1,13 @@
+title = "FilmGrainPro gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignored build and dependency output"
+paths = [
+  '''film-grain-generator/src-tauri/target/.*''',
+  '''film-grain-generator/node_modules/.*''',
+  '''film-grain-generator/dist/.*''',
+  '''film-grain-generator/release-assets/.*''',
+]

@@ -289,6 +289,7 @@
         #previewViewport.native.dragging { cursor: grabbing; }
 
         .grain-canvas {
+            box-sizing: content-box;
             max-width: none;
             max-height: none;
             border: 1px solid rgba(255, 255, 255, 0.2);
@@ -430,7 +431,7 @@
                         <option value="Kodak Portra 400">Kodak Portra 400</option>
                         <option value="Kodak Portra 800">Kodak Portra 800</option>
                         <option value="Kodak Ektar 100">Kodak Ektar 100</option>
-                        <option value="Fujifilm Pro 400H">Fujifilm Pro 400H</option>
+                        <option value="Fuji Pro 400H">Fuji Pro 400H</option>
                         <option value="CineStill 800T">CineStill 800T</option>
                     </select>
                 </div>
@@ -478,7 +479,7 @@
                         <option value="flat" selected>Off — Ignores Background</option>
                         <option value="luminance">On — Responds To Brightness</option>
                     </select>
-                    <p style="font-size:12px;color:#aaa;line-height:1.5">Preview compositing only. When on, grain is weakest in deep shadow and pure white and strongest in the midtones. The exported PNG stays neutral.</p>
+                    <p style="font-size:12px;color:#aaa;line-height:1.5">When on, grain is weakest in deep shadow and pure white and strongest in the midtones. Composite export applies the same response; the transparent grain-only PNG stays neutral.</p>
                 </div>
                 <div class="control-group">
                     <label for="previewZoom">Preview View</label>
@@ -514,20 +515,20 @@
 
                 <div class="control-group">
                     <label for="canvasWidth">Canvas Width</label>
-                    <input type="range" id="canvasWidth" min="512" max="2048" step="64" value="1024">
+                    <input type="range" id="canvasWidth" min="16" max="2048" step="1" value="1024">
                     <div class="value-display" id="canvasWidthValue">1024</div>
                 </div>
 
                 <div class="control-group">
                     <label for="canvasHeight">Canvas Height</label>
-                    <input type="range" id="canvasHeight" min="512" max="2048" step="64" value="1024">
+                    <input type="range" id="canvasHeight" min="16" max="2048" step="1" value="1024">
                     <div class="value-display" id="canvasHeightValue">1024</div>
                 </div>
             </div>
 
             <!-- Output Tab -->
             <div class="tab-panel" id="output-tab">
-                <input type="file" id="imageUpload" accept="image/*" style="display: none;">
+                <input type="file" id="imageUpload" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" style="display: none;">
                 <button class="regenerate-btn" id="uploadBtn">📁 Upload Image</button>
                 <button class="save-btn" id="saveBtn">💾 Save Grain Only</button>
                 <button class="save-btn" id="saveCompositeBtn" style="display: none;">💾 Save Image + Grain</button>

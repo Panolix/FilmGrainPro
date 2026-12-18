@@ -55,9 +55,16 @@ Function FilmGrainProRemoveLegacyNsis
 
   ClearErrors
   StrCpy $FilmGrainProLegacyUninstallExitCode 0
-  ; Run the legacy NSIS uninstaller silently. The ARP UninstallString is
+  ; Run the legacy NSIS uninstaller silently and in place so ExecWait does not
+  ; return before the uninstaller copy finishes. The ARP UninstallString is
   ; quoted, so appending /S preserves paths containing spaces.
-  ExecWait '$FilmGrainProLegacyUninstallString /S' $FilmGrainProLegacyUninstallExitCode
+  ExecWait '$FilmGrainProLegacyUninstallString /S _?=$FilmGrainProLegacyDir' $FilmGrainProLegacyUninstallExitCode
+  ${IfThen} ${Errors} ${|} StrCpy $FilmGrainProLegacyUninstallExitCode 2 ${|}
+  ${If} $FilmGrainProLegacyUninstallExitCode <> 0
+    MessageBox MB_ICONSTOP "Could not uninstall the legacy Film Grain Generator installation (exit code $FilmGrainProLegacyUninstallExitCode). Remove it from Apps & Features and run this installer again." /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
 
   ; Clean up whatever the legacy uninstaller could not remove.
   Delete "$FilmGrainProLegacyDir\uninstall.exe"
@@ -91,9 +98,12 @@ FunctionEnd
   Call FindWixInstall
   ${If} $WixSearchResult != ""
     StrCpy $UninstallCommand $WixFoundUninstallCommand
+    Call NormalizeMsiUninstallCommand
     ExecWait '$UninstallCommand' $UninstallExitCode
     ${IfThen} ${Errors} ${|} StrCpy $UninstallExitCode 2 ${|}
     ${If} $UninstallExitCode <> 0
+    ${AndIf} $UninstallExitCode <> 1605
+    ${AndIf} $UninstallExitCode <> 3010
       MessageBox MB_ICONSTOP "Could not uninstall the previous MSI installation (exit code $UninstallExitCode). Remove FilmGrainPro from Apps & Features and run this installer again."
       SetErrorLevel 2
       Quit
@@ -104,11 +114,22 @@ FunctionEnd
 !macro NSIS_HOOK_POSTINSTALL
   ; Standard Start Menu layout: Programs\FilmGrainPro\FilmGrainPro.lnk and
   ; Programs\FilmGrainPro\Uninstall FilmGrainPro.lnk.
-  ${If} $AppStartMenuFolder != ""
-    StrCpy $0 $AppStartMenuFolder 1
-    ${If} $0 != ">"
-      CreateDirectory "$SMPROGRAMS\$AppStartMenuFolder"
-      CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\Uninstall ${PRODUCTNAME}.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
+  ; Respect /NS and /UPDATE the same way Tauri's shortcut helper does.
+  ${If} $NoShortcutMode <> 1
+  ${AndIf} $UpdateMode <> 1
+    ${If} $AppStartMenuFolder != ""
+      StrCpy $0 $AppStartMenuFolder 1
+      ${If} $0 != ">"
+        CreateDirectory "$SMPROGRAMS\$AppStartMenuFolder"
+        ; Upgrades from releases that used a root Start Menu shortcut migrate
+        ; that shortcut first and remove it below, so make sure the folder
+        ; shortcut exists too.
+        ${IfNot} ${FileExists} "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+          CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+          !insertmacro SetLnkAppUserModelId "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+        ${EndIf}
+        CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\Uninstall ${PRODUCTNAME}.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
+      ${EndIf}
     ${EndIf}
   ${EndIf}
 

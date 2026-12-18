@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 echo FilmGrainPro - Building Windows NSIS Installer
 echo ===================================================
 echo.
@@ -10,7 +11,14 @@ if exist "release-assets" rmdir /s /q "release-assets"
 
 echo Installing dependencies...
 call npm ci
-if errorlevel 1 call npm install
+if errorlevel 1 (
+    call npm install
+    if errorlevel 1 (
+        echo Failed to install dependencies.
+        pause
+        exit /b 1
+    )
+)
 
 echo Building per-user NSIS installer and packaging release assets...
 call npm run release:windows

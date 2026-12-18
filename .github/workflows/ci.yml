@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: film-grain-generator
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '20.19.2'
+          cache: npm
+          cache-dependency-path: film-grain-generator/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build frontend
+        run: npm run build
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: film-grain-generator/src-tauri
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev libssl-dev librsvg2-dev patchelf
+      - name: Rust setup
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: film-grain-generator/src-tauri -> target
+      - name: Unit tests
+        run: cargo test --locked
+      - name: Clippy
+        run: cargo clippy --all-targets --workspace --locked -- -D warnings
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+      - name: Audit Rust dependencies
+        run: cargo audit
+
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install Python linters
+        run: python -m pip install ruff bandit vulture pyright
+      - name: Ruff
+        run: ruff check film-grain-generator/tools
+      - name: Bandit
+        run: bandit -r -q film-grain-generator/tools
+      - name: Vulture
+        run: vulture --exclude tests,test --min-confidence 60 film-grain-generator/tools
+      - name: Pyright
+        run: pyright film-grain-generator/tools
+      - name: Validate and regenerate data/docs reproducibly
+        run: |
+          python film-grain-generator/tools/build_grain_data.py
+          python film-grain-generator/tools/data_requirements.py
+          python film-grain-generator/tools/estimation_audit.py
+          python film-grain-generator/tools/validate_data.py
+          git diff --exit-code

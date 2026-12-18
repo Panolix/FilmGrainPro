@@ -1,8 +1,14 @@
 #!/bin/bash
-set -u
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR" || exit 1
+
+if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" != "arm64" ] && [ "${ALLOW_INTEL_MAC_BUILD:-0}" != "1" ]; then
+    echo "Intel Mac builds are no longer supported. Only Apple Silicon (arm64) macOS builds are produced." >&2
+    echo "Set ALLOW_INTEL_MAC_BUILD=1 only if you understand this is unsupported." >&2
+    exit 1
+fi
 
 echo "FilmGrainPro - Building Installers"
 echo "=================================="
@@ -15,7 +21,9 @@ npm run clean 2>/dev/null || true
 
 # Install dependencies
 echo "Installing dependencies..."
-npm ci || npm install
+if ! npm ci; then
+    npm install
+fi
 
 # Build for current platform (Windows uses per-user NSIS only)
 echo "Building installer for current platform..."
@@ -28,9 +36,11 @@ if [ "$(uname -s)" = "Darwin" ]; then
     shopt -s nullglob
     DMGS=(src-tauri/target/release/bundle/dmg/*.dmg src-tauri/target/*/release/bundle/dmg/*.dmg)
     shopt -u nullglob
-    for dmg in "${DMGS[@]}"; do
-        bash "$SCRIPT_DIR/scripts/fix-dmg-volume-icon.sh" "$dmg"
-    done
+    if [ ${#DMGS[@]} -gt 0 ]; then
+        for dmg in "${DMGS[@]}"; do
+            bash "$SCRIPT_DIR/scripts/fix-dmg-volume-icon.sh" "$dmg"
+        done
+    fi
 fi
 
 echo ""

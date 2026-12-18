@@ -1,5 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -47,11 +50,11 @@ if (!VERSION_PATTERN.test(version)) {
   fail(`Invalid version "${version}". Expected SemVer like 1.2.3 or 1.2.3-beta.1`);
 }
 
-const packageJsonPath = resolve('package.json');
-const packageLockPath = resolve('package-lock.json');
-const tauriConfigPath = resolve('src-tauri', 'tauri.conf.json');
-const cargoTomlPath = resolve('src-tauri', 'Cargo.toml');
-const cargoLockPath = resolve('src-tauri', 'Cargo.lock');
+const packageJsonPath = resolve(PROJECT_ROOT, 'package.json');
+const packageLockPath = resolve(PROJECT_ROOT, 'package-lock.json');
+const tauriConfigPath = resolve(PROJECT_ROOT, 'src-tauri', 'tauri.conf.json');
+const cargoTomlPath = resolve(PROJECT_ROOT, 'src-tauri', 'Cargo.toml');
+const cargoLockPath = resolve(PROJECT_ROOT, 'src-tauri', 'Cargo.lock');
 const changedFiles = [];
 
 const packageJson = readJson(packageJsonPath);
