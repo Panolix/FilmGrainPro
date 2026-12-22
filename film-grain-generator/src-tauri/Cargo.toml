@@ -1,6 +1,6 @@
 [package]
 name = "filmgrainpro"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local-first, privacy-focused desktop film grain overlay generator with 37 real film stocks, sourced granularity provenance, preview backgrounds, and transparent PNG or composite export"
 authors = ["Panagiotis Smponias <info@cityframe-photography.com>"]
 license = "CC-BY-NC-SA-4.0"

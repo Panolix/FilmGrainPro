@@ -1,20 +1,16 @@
-# FilmGrainPro v1.0.0
+# FilmGrainPro v1.0.1
 
-FilmGrainPro generates realistic film grain overlays for photos and video, modelled from 37 real film stocks with live preview and transparent PNG or composited export.
+Maintenance and code-organization release.
 
-## Highlights
-
-- Grain model covering black-and-white, colour negative and slide stocks, with granularity marked as measured, derived or modelled.
-- Controls for exposure compensation, grain size, opacity, density, film age, storage temperature and canvas size.
-- Live preview over black, grey, luminance, skin-tone ramps, alpha matte or an uploaded image, with Fit/100% views and drag-to-pan.
-- Native multi-threaded Rust rendering that discards stale renders when settings change.
-- Export a transparent PNG or composite grain over an uploaded image at its native resolution.
-- Runs locally with no account, connection or external runtime.
+## Changed
+- Split `film-grain-generator/src-tauri/src/main.rs` into focused `data.rs`, `export.rs`, and `main_tests.rs` modules with no behavior or output changes.
+- Added `rustfmt` / `cargo fmt --check` to CI, formatted the Rust backend, added a CI badge and Contributing section to `README.md`, and removed unreferenced `icon.iconset/` PNGs.
+- Restored auto-generated Tauri schema files to match `v1.0.0`.
+- No grain model, rendering, UI, or export changes from `v1.0.0`.
 
 ## Installers
-
-- Windows x64: `FilmGrainPro-1.0.0-windows-x64-setup.exe`
-- macOS (Apple Silicon): `FilmGrainPro_1.0.0_aarch64.dmg`
-- Linux x64 (Debian/Ubuntu): `FilmGrainPro_1.0.0_amd64.deb`
+- Windows x64: `FilmGrainPro-1.0.1-windows-x64-setup.exe`
+- macOS (Apple Silicon): `FilmGrainPro_1.0.1_aarch64.dmg`
+- Linux x64 (Debian/Ubuntu): `FilmGrainPro_1.0.1_amd64.deb`
 
 Builds are unsigned or ad-hoc signed, so Windows SmartScreen and macOS Gatekeeper may ask for confirmation on first launch. See the README for platform notes.
