@@ -1,7 +1,7 @@
 {
   "name": "filmgrainpro",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Local-first, privacy-focused desktop film grain overlay generator with 37 real film stocks, sourced granularity provenance, preview backgrounds, and transparent PNG or composite export",
   "author": "Panagiotis Smponias <info@cityframe-photography.com>",
   "license": "CC-BY-NC-SA-4.0",
@@ -23,8 +23,7 @@
     "build-installer": "npm run tauri build",
     "dev-installer": "npm run tauri dev",
     "sync:version": "node scripts/sync-version.mjs",
-    "release:assets": "node scripts/release-assets.mjs",
-    "release:windows": "tauri build --bundles nsis && node scripts/release-assets.mjs",
+    "release:windows": "powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1",
     "lint": "eslint .",
     "test": "vitest run"
   },

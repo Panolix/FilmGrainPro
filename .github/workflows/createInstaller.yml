@@ -20,24 +20,44 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.resolve_tag.outputs.tag }}
+      version: ${{ steps.resolve_tag.outputs.version }}
     steps:
+      - name: Resolve tag
+        id: resolve_tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          RAW="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          VERSION="${RAW#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout release notes
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          ref: ${{ steps.resolve_tag.outputs.tag }}
 
       - name: Ensure a single release exists for the tag
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
+          VERSION: ${{ steps.resolve_tag.outputs.version }}
         run: |
           set -euo pipefail
+          if [ -f "docs/releases/v${VERSION}.md" ]; then
+            NOTES="docs/releases/v${VERSION}.md"
+          else
+            NOTES="RELEASE_NOTES.md"
+          fi
           existing=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
             --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
           if [ -z "$existing" ]; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
-              --title "FilmGrainPro ${TAG}" --notes-file RELEASE_NOTES.md
+              --title "FilmGrainPro ${TAG}" --notes-file "$NOTES"
             echo "Created draft release $TAG"
           else
             echo "Using existing release $TAG (id $existing)"
@@ -56,7 +76,7 @@ jobs:
           - platform: 'ubuntu-24.04'
             args: '--bundles deb'
           - platform: 'windows-latest'
-            args: '--bundles nsis'
+            args: '--no-bundle'
 
     runs-on: ${{ matrix.platform }}
 
@@ -64,7 +84,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-24.04'
@@ -98,59 +118,94 @@ jobs:
           npm run build
           node -e "if (!require('fs').existsSync('dist/fonts/InterVariable.woff2')) { console.error('Inter font missing from build'); process.exit(1); } console.log('Inter font bundled');"
 
+      - name: Resolve tag
+        id: resolve_tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          RAW="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          VERSION="${RAW#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Read release notes
         id: notes
         shell: bash
+        env:
+          VERSION: ${{ steps.resolve_tag.outputs.version }}
         run: |
+          if [ -f "docs/releases/v${VERSION}.md" ]; then
+            NOTES="docs/releases/v${VERSION}.md"
+          else
+            NOTES="RELEASE_NOTES.md"
+          fi
           {
             echo 'body<<RELEASE_NOTES_EOF'
-            cat RELEASE_NOTES.md
+            cat "$NOTES"
             echo 'RELEASE_NOTES_EOF'
           } >> "$GITHUB_OUTPUT"
 
       - name: Build the app
+        if: matrix.platform != 'windows-latest'
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: './film-grain-generator'
-          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          tagName: ${{ steps.resolve_tag.outputs.tag }}
           releaseName: 'FilmGrainPro v__VERSION__'
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
-          prerelease: ${{ contains(github.event.inputs.tag || github.ref_name, '-') }}
+          prerelease: ${{ contains(steps.resolve_tag.outputs.tag, '-') }}
           args: ${{ matrix.args }}
           uploadUpdaterJson: false
 
-      - name: Prepare standardized Windows release assets
+      - name: Build Windows binary
         if: matrix.platform == 'windows-latest'
-        shell: bash
         working-directory: film-grain-generator
-        run: node scripts/release-assets.mjs
+        run: npx tauri build --no-bundle
+
+      - name: Install Inno Setup 6.7.3
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "innosetup-6.7.3.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
+          $expected = "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732"
+          $actual = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) {
+            throw "Inno Setup installer checksum mismatch: $actual"
+          }
+          Start-Process -FilePath $installer -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-" -Wait
+
+      - name: Build unified Windows Inno Setup installer
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        working-directory: film-grain-generator
+        env:
+          VERSION: ${{ steps.resolve_tag.outputs.version }}
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1 -Version $env:VERSION -SkipBuild
 
       - name: Publish standardized Windows installer
         if: matrix.platform == 'windows-latest'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while IFS= read -r name; do
-            case "$name" in
-              FilmGrainPro_*_x64-setup.exe|FilmGrainPro_*_x64_en-US.msi|Film._Grain._Generator_*_x64-setup.exe|Film._Grain._Generator_*_x64_en-US.msi)
-                gh release delete-asset "$TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes || true
-                ;;
-            esac
-          done
           gh release upload "$TAG" film-grain-generator/release-assets/FilmGrainPro-*-windows-x64-setup.exe --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Fix DMG volume icon and re-upload
+      - name: Fix DMG volume icon and upload standardized DMG
         if: matrix.platform == 'macos-latest'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
+          VERSION: ${{ steps.resolve_tag.outputs.version }}
         run: |
           set -euo pipefail
           cd film-grain-generator
@@ -160,10 +215,31 @@ jobs:
             echo "No DMG found"
             exit 1
           fi
-          for dmg in "${dmgs[@]}"; do
-            bash scripts/fix-dmg-volume-icon.sh "$dmg"
-            gh release upload "$TAG" "$dmg" --repo "$GITHUB_REPOSITORY" --clobber
-          done
+          dmg="${dmgs[0]}"
+          bash scripts/fix-dmg-volume-icon.sh "$dmg"
+          out="FilmGrainPro-${VERSION}-macos-arm64.dmg"
+          cp "$dmg" "$out"
+          gh release upload "$TAG" "$out" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload standardized Linux package
+        if: matrix.platform == 'ubuntu-24.04'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve_tag.outputs.tag }}
+          VERSION: ${{ steps.resolve_tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd film-grain-generator
+          shopt -s nullglob
+          debs=(src-tauri/target/release/bundle/deb/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "No DEB found"
+            exit 1
+          fi
+          out="FilmGrainPro-${VERSION}-linux-amd64.deb"
+          cp "${debs[0]}" "$out"
+          gh release upload "$TAG" "$out" --repo "$GITHUB_REPOSITORY" --clobber
 
   publish:
     needs: build
@@ -178,11 +254,13 @@ jobs:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          VERSION="${TAG#v}"
+          RAW="${TAG}"
+          VERSION="${RAW#v}"
+          TAG="v${VERSION}"
           expected=(
             "FilmGrainPro-${VERSION}-windows-x64-setup.exe"
-            "FilmGrainPro_${VERSION}_aarch64.dmg"
-            "FilmGrainPro_${VERSION}_amd64.deb"
+            "FilmGrainPro-${VERSION}-macos-arm64.dmg"
+            "FilmGrainPro-${VERSION}-linux-amd64.deb"
           )
           while IFS= read -r name; do
             [ -n "$name" ] || continue

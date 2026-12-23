@@ -1,7 +1,7 @@
 {
   "productName": "FilmGrainPro",
   "mainBinaryName": "FilmGrainPro",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "identifier": "com.filmgrain.generator",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -26,7 +26,6 @@
   "bundle": {
     "active": true,
     "targets": [
-      "nsis",
       "app",
       "dmg",
       "deb",
@@ -53,14 +52,6 @@
       "webviewInstallMode": {
         "type": "offlineInstaller",
         "silent": true
-      },
-      "nsis": {
-        "template": "nsis/installer.nsi",
-        "installerHooks": "nsis/hooks.nsh",
-        "installMode": "currentUser",
-        "startMenuFolder": "FilmGrainPro",
-        "installerIcon": "icons/icon.ico",
-        "uninstallerIcon": "icons/icon.ico"
       }
     },
     "icon": [

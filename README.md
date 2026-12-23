@@ -58,14 +58,14 @@ Installers are available on the [Releases](https://github.com/Panolix/FilmGrainP
 
 | Platform | Installer |
 | --- | --- |
-| Windows x64 | `FilmGrainPro-<version>-windows-x64-setup.exe` — per-user NSIS installer; includes the WebView2 offline runtime |
-| macOS (Apple Silicon) | `FilmGrainPro_<version>_aarch64.dmg` |
-| Linux x64 (Debian/Ubuntu) | `FilmGrainPro_<version>_amd64.deb` |
+| Windows x64 | `FilmGrainPro-<version>-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
+| macOS (Apple Silicon) | `FilmGrainPro-<version>-macos-arm64.dmg` |
+| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-<version>-linux-amd64.deb` |
 
 On Linux, install the package with:
 
 ```bash
-sudo apt install ./FilmGrainPro_<version>_amd64.deb
+sudo apt install ./FilmGrainPro-<version>-linux-amd64.deb
 ```
 
 > **macOS support:** FilmGrainPro releases target **Apple Silicon (arm64) only**. Intel Macs are not supported.
