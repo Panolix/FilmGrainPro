@@ -1114,15 +1114,21 @@ fn grain_color<R: Rng + ?Sized>(stock: &FilmStock, rng: &mut R) -> Result<(u8, u
         .get(&stock.basic_info.name)
         .map(|t| t.variation)
         .unwrap_or([10, 10, 10]);
+    if stock.basic_info.film_type != "color" {
+        // Neutral monochrome: one luminance sample per grain. Toning belongs
+        // to a separate creative control, not per-channel silver jitter.
+        let base_luma = (base[0] as f32 + base[1] as f32 + base[2] as f32) / 3.0;
+        let jitter = rng.gen_range(-variation[0]..=variation[0]) as f32;
+        let level = (base_luma + jitter).clamp(0.0, 255.0).round() as u8;
+        return Ok((level, level, level));
+    }
     let mut rgb = [0f32; 3];
     for channel in 0..3 {
         let jitter = rng.gen_range(-variation[channel]..=variation[channel]) as f32;
         rgb[channel] = (base[channel] as f32 + jitter).clamp(0.0, 255.0);
     }
-    if stock.basic_info.film_type == "color" {
-        for channel in &mut rgb {
-            *channel = (*channel * rng.gen_range(0.92..1.08)).clamp(0.0, 255.0);
-        }
+    for channel in &mut rgb {
+        *channel = (*channel * rng.gen_range(0.92..1.08)).clamp(0.0, 255.0);
     }
     Ok((
         rgb[0].round() as u8,
@@ -1386,20 +1392,44 @@ fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
     let value = g.get("value")?.as_f64()?;
     let scale = g.get("scale").and_then(|v| v.as_str()).unwrap_or("");
     let conf = g.get("confidence").and_then(|v| v.as_str()).unwrap_or("");
-    let label = match metric {
-        "pgi" => format!("Print Grain Index {} (35 mm, 4x6 in print)", value),
-        _ => {
-            let origin = match scale {
-                "kodak_bw_rms_48um" => "Kodak B&W",
-                "ilford_bw_rms_48um" => "Ilford B&W",
-                "fuji_bw_rms_48um" => "Fujifilm B&W",
-                "fuji_colneg_rms_48um" => "Fujifilm colour negative",
-                "kodak_mp_neg_rms_48um" => "Kodak motion-picture colour negative",
-                "reverse_rms_48um" => "reversal film",
-                "third_party_estimate" => "class estimate",
-                _ => "diffuse",
+    let label = if metric == "pgi" {
+        let print_size = g.get("print_size_in").and_then(|v| v.as_str()).unwrap_or("4x6 in print");
+        let viewing = g.get("viewing_distance_in").and_then(|v| v.as_f64());
+        let detail = match viewing {
+            Some(inches) => format!("35 mm, {} at {:.0} in viewing distance; print metric, not RMS", print_size, inches),
+            None => format!("35 mm, {}; print metric, not RMS", print_size),
+        };
+        format!("Print Grain Index {} ({})", value, detail)
+    } else {
+        let origin = match scale {
+            "kodak_bw_rms_48um" => "Kodak B&W",
+            "ilford_bw_rms_48um" => "Ilford B&W",
+            "fuji_bw_rms_48um" => "Fujifilm B&W",
+            "fuji_colneg_rms_48um" => "Fujifilm colour negative",
+            "kodak_mp_neg_rms_48um" => "Kodak motion-picture colour negative",
+            "reverse_rms_48um" => "reversal film",
+            "third_party_estimate" => "class estimate",
+            _ => "diffuse",
+        };
+        let mut parts = Vec::new();
+        if let Some(aperture) = g.get("aperture_um").and_then(|v| v.as_f64()) {
+            parts.push(format!("{:.0} um aperture", aperture));
+        }
+        if let Some(density) = g.get("at_density").and_then(|v| v.as_f64()) {
+            let basis = match g.get("density_basis").and_then(|v| v.as_str()) {
+                Some("net") => " net",
+                Some("gross") => " gross",
+                _ => " (basis not recorded)",
             };
-            format!("RMS {} ({}, 48 um aperture, D=1.0)", value, origin)
+            parts.push(format!("D={}{} density", density, basis));
+        }
+        if let Some(conditions) = g.get("conditions").and_then(|v| v.as_str()) {
+            parts.push(conditions.to_string());
+        }
+        if parts.is_empty() {
+            format!("RMS {} ({})", value, origin)
+        } else {
+            format!("RMS {} ({}, {})", value, origin, parts.join(", "))
         }
     };
     Some(if conf == "datasheet" {
@@ -1443,9 +1473,12 @@ fn fmt_push(
                 ei.first().and_then(|v| v.as_u64()),
                 ei.last().and_then(|v| v.as_u64()),
             ) {
+                let conf = p.get("confidence").and_then(|v| v.as_str());
+                let suffix = if conf == Some("datasheet") || conf.is_none() { String::new() }
+                    else { format!(" [{}]", conf.unwrap_or("estimated").replace('_', " ")) };
                 return Some(match stops {
-                    Some(s) if s > 0 => format!("EI {} - {} (up to {} stop push)", lo, hi, s),
-                    _ => format!("EI {} - {}", lo, hi),
+                    Some(s) if s > 0 => format!("EI {} - {} (up to {} stop push){}", lo, hi, s, suffix),
+                    _ => format!("EI {} - {}{}", lo, hi, suffix),
                 });
             }
         }
@@ -1454,7 +1487,10 @@ fn fmt_push(
         let lo = r.get("min").and_then(|v| v.as_u64());
         let hi = r.get("max").and_then(|v| v.as_u64());
         if let (Some(lo), Some(hi)) = (lo, hi) {
-            return Some(format!("EI {} - {}", lo, hi));
+            let conf = r.get("confidence").and_then(|v| v.as_str());
+            let suffix = if conf == Some("datasheet") || conf.is_none() { String::new() }
+                else { format!(" [{}]", conf.unwrap_or("estimated").replace('_', " ")) };
+            return Some(format!("EI {} - {}{}", lo, hi, suffix));
         }
     }
     None
@@ -1468,18 +1504,36 @@ fn fmt_resolving(r: &serde_json::Value) -> Option<String> {
 
 // Provenance of the grain numbers, so the UI never implies measurement where
 // there is only a literature-based estimate.
+fn confidence_phrase(confidence: Option<&str>) -> &'static str {
+    match confidence.unwrap_or("unknown") {
+        "datasheet" => "manufacturer datasheet",
+        "derived" => "derived estimate",
+        "estimated_from_curve" => "curve-read estimate",
+        "estimated" => "class/literature estimate",
+        "unverified" => "unverified",
+        _ => "unknown",
+    }
+}
+
 fn fmt_quality(gm: Option<&serde_json::Value>) -> String {
-    let conf = gm
+    let grain = gm
         .and_then(|g| g.get("graininess"))
         .and_then(|g| g.get("confidence"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("estimated");
-    match conf {
-        "datasheet" => "Measured - manufacturer datasheet".to_string(),
-        "derived" => "Derived - computed from a published parent emulsion".to_string(),
-        "estimated_from_curve" => "Modelled - read from a published granularity curve".to_string(),
-        _ => "Modelled - class / literature estimate".to_string(),
-    }
+        .and_then(|v| v.as_str());
+    let size = gm
+        .and_then(|g| g.get("grain_size_um"))
+        .and_then(|g| g.get("confidence"))
+        .and_then(|v| v.as_str());
+    let clustering = gm
+        .and_then(|g| g.get("clustering"))
+        .and_then(|g| g.get("confidence"))
+        .and_then(|v| v.as_str());
+    format!(
+        "Graininess: {}; grain size: {}; clustering: {}",
+        confidence_phrase(grain),
+        confidence_phrase(size),
+        confidence_phrase(clustering)
+    )
 }
 
 // The renderer normalises published RMS and PGI values onto a 0..1 scale so

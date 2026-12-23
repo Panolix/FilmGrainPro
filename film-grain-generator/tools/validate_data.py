@@ -74,6 +74,29 @@ for name, film in grain_data["films"].items():
         if ref is not None:
             check(ref in allowed_sources, f"{name}.{field}: dangling source reference {ref!r}")
 
+    graininess = film["graininess"]
+    g_metric = graininess.get("metric")
+    g_conf = graininess.get("confidence")
+    check(g_metric in ("rms_diffuse", "pgi"), f"{name}.graininess invalid metric {g_metric!r}")
+    check(g_conf in ("datasheet", "derived", "estimated_from_curve", "estimated"), f"{name}.graininess invalid confidence {g_conf!r}")
+    check(graininess.get("density_basis") in (None, "net", "gross"), f"{name}.graininess invalid density_basis")
+    if g_metric == "pgi":
+        check(graininess.get("aperture_um") is None and graininess.get("at_density") is None,
+              f"{name}: PGI must not carry a transmission aperture/density")
+    if name in ("Ilford HP5 Plus", "Ilford FP4 Plus"):
+        check(graininess.get("aperture_um") is None and graininess.get("at_density") is None,
+              f"{name}: motion-picture fact sheet does not specify aperture/density")
+    if name == "Kodak Ektachrome E100":
+        check(graininess.get("density_basis") == "gross", f"{name}: E100 density must be labelled gross")
+    if name == "Kodak Tri-X 400":
+        check(graininess.get("density_basis") == "net", f"{name}: Tri-X density must be labelled net")
+    if name in grain_model:
+        gm_cluster = grain_model[name].get("clustering")
+        check(isinstance(gm_cluster, dict) and gm_cluster.get("confidence") == "unverified",
+              f"{name}: grain_model must retain unverified clustering provenance")
+        check(grain_model[name].get("graininess") == graininess,
+              f"{name}: grain_model graininess metadata differs from grain_data")
+
     hal = film["halation"]
     check(isinstance(hal["enabled"], bool), f"{name}.halation.enabled must be bool")
     if hal["enabled"]:

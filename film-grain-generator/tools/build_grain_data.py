@@ -954,6 +954,31 @@ for f in FILMS:
     ei = EI_RANGE.get(name)
     push = PUSH.get(name)
     derived = f["conf"] in ("derived", "estimated", "estimated_from_curve")
+    measurement = {
+        "at_density": 1.0 if metric else None,
+        "aperture_um": 48 if metric else None,
+        "density_basis": None,
+    }
+    if metric == "pgi":
+        measurement = {
+            "at_density": None,
+            "aperture_um": None,
+            "density_basis": None,
+            "print_size_in": "4x6",
+            "viewing_distance_in": 14,
+        }
+    elif name == "Kodak Ektachrome E100":
+        measurement.update(at_density=1.0, aperture_um=48, density_basis="gross")
+    elif name == "Kodak Tri-X 400":
+        measurement.update(at_density=1.0, aperture_um=48, density_basis="net")
+    elif name in ("Ilford HP5 Plus", "Ilford FP4 Plus"):
+        measurement.update(
+            at_density=None,
+            aperture_um=None,
+            conditions="Kodak D-96, 6:00 at 75°F" if name == "Ilford HP5 Plus" else "Kodak D-96, 5:30 at 75°F",
+        )
+    elif f["conf"] != "datasheet":
+        measurement.update(at_density=None, aperture_um=None)
 
     films[name] = {
         "type": f["type"],
@@ -962,8 +987,7 @@ for f in FILMS:
             "metric": metric,
             "value": value,
             "scale": scale,
-            "at_density": 1.0 if metric else None,
-            "aperture_um": 48 if metric else None,
+            **measurement,
             "source": src,
             "confidence": f["conf"],
         },
@@ -1064,6 +1088,7 @@ for name, f in films.items():
         "graininess": f["graininess"],
         "morphology": {"family": f["morphology"]["family"]},
         "grain_size_um": f["grain_size_um"],
+        "clustering": f["clustering"],
         "push": f["push"],
         "ei_range": f["ei_range"],
         "resolving_power_lines_mm": f["resolving_power_lines_mm"],

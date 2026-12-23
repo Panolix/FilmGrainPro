@@ -602,6 +602,50 @@ fn film_tint_is_deterministic_across_threads_and_varies_per_grain() {
 }
 
 #[test]
+fn neutral_bw_grain_is_monochrome_while_colour_stocks_vary() {
+    let stocks = load_film_stock_data().expect("fixed.json should parse");
+    for name in ["Kodak Tri-X 400", "Ilford HP5 Plus"] {
+        let stock = &stocks[name];
+        let mut levels = std::collections::HashSet::new();
+        for seed in 0..64u64 {
+            let mut rng = StdRng::seed_from_u64(seed);
+            let (r, g, b) = grain_color(stock, &mut rng).unwrap();
+            assert_eq!(r, g, "{} neutral R/G mismatch", name);
+            assert_eq!(g, b, "{} neutral G/B mismatch", name);
+            levels.insert(r);
+        }
+        assert!(levels.len() > 1, "{} should still vary grain density", name);
+    }
+    let color = &stocks["Kodak Portra 400"];
+    let mut non_gray = false;
+    for seed in 0..64u64 {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let (r, g, b) = grain_color(color, &mut rng).unwrap();
+        if r != g || g != b { non_gray = true; break; }
+    }
+    assert!(non_gray, "colour stock variation should remain per-channel");
+}
+
+#[test]
+fn grain_provenance_labels_respect_measurement_basis() {
+    let grain = grain_json().expect("grain_data.json should parse");
+    let films = grain["films"].as_object().expect("films");
+    let tri_x = fmt_graininess(&films["Kodak Tri-X 400"]["graininess"]).unwrap();
+    assert!(tri_x.contains("net"), "{}", tri_x);
+    let e100 = fmt_graininess(&films["Kodak Ektachrome E100"]["graininess"]).unwrap();
+    assert!(e100.contains("gross"), "{}", e100);
+    let hp5 = fmt_graininess(&films["Ilford HP5 Plus"]["graininess"]).unwrap();
+    assert!(hp5.contains("D-96"), "{}", hp5);
+    assert!(!hp5.contains("aperture") && !hp5.contains("D=1"), "{}", hp5);
+    let portra = fmt_graininess(&films["Kodak Portra 400"]["graininess"]).unwrap();
+    assert!(portra.contains("print metric"), "{}", portra);
+    assert!(!portra.contains("48 um") && !portra.contains("D=1"), "{}", portra);
+    let quality = fmt_quality(Some(&films["Ilford HP5 Plus"]));
+    assert!(quality.contains("grain size: class/literature estimate"), "{}", quality);
+    assert!(quality.contains("clustering: unverified"), "{}", quality);
+}
+
+#[test]
 fn ipc_grain_payload_roundtrip() {
     let frame = GeneratedFrame {
         data: vec![10, 20, 30, 255],

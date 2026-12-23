@@ -237,7 +237,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_f4017",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": "net"
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -369,7 +370,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_f4016",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 63,
@@ -642,7 +644,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_f4043",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
@@ -776,10 +779,13 @@
         "metric": "pgi",
         "value": 24,
         "scale": "kodak_pgi_35mm_4x6",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_e4046",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -887,10 +893,13 @@
         "metric": "pgi",
         "value": 44,
         "scale": "kodak_pgi_35mm_4x6",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_e7022",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -998,10 +1007,13 @@
         "metric": "pgi",
         "value": 46,
         "scale": "kodak_pgi_35mm_4x6",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_e7019",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -1109,10 +1121,13 @@
         "metric": "pgi",
         "value": 28,
         "scale": "kodak_pgi_35mm_4x6",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_e4051",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -1220,10 +1235,13 @@
         "metric": "pgi",
         "value": 37,
         "scale": "kodak_pgi_35mm_4x6",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_e4050",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -1331,10 +1349,13 @@
         "metric": "pgi",
         "value": 48,
         "scale": "kodak_pgi_35mm_4x6",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_e4040",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -1461,7 +1482,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "kodak_e4000",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": "gross"
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -1584,10 +1606,11 @@
         "metric": "rms_diffuse",
         "value": 7,
         "scale": "kodak_mp_neg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_vision3_500t",
-        "confidence": "estimated_from_curve"
+        "confidence": "estimated_from_curve",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -1822,10 +1845,11 @@
         "metric": "rms_diffuse",
         "value": 6,
         "scale": "kodak_mp_neg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_vision3_50d",
-        "confidence": "estimated_from_curve"
+        "confidence": "estimated_from_curve",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -2060,10 +2084,11 @@
         "metric": "rms_diffuse",
         "value": 6.5,
         "scale": "kodak_mp_neg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_vision3_250d",
-        "confidence": "estimated_from_curve"
+        "confidence": "estimated_from_curve",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -2174,10 +2199,11 @@
         "metric": "rms_diffuse",
         "value": 6.5,
         "scale": "kodak_mp_neg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_vision3_250d",
-        "confidence": "derived"
+        "confidence": "derived",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -2305,7 +2331,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_acros",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
@@ -2417,10 +2444,11 @@
         "metric": "rms_diffuse",
         "value": 12,
         "scale": "fuji_bw_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -2528,10 +2556,11 @@
         "metric": "rms_diffuse",
         "value": 18,
         "scale": "fuji_bw_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -2642,7 +2671,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_pro160s",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 63,
@@ -2761,7 +2791,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_pro400h",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
@@ -2880,7 +2911,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_superia400",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 50,
@@ -3000,7 +3032,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_af3_0249e",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -3108,10 +3141,11 @@
         "metric": "rms_diffuse",
         "value": 6,
         "scale": "fuji_colneg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -3222,7 +3256,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_velvia50",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
@@ -3347,7 +3382,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_velvia100",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
@@ -3472,7 +3508,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_provia100f",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
@@ -3597,7 +3634,8 @@
         "at_density": 1.0,
         "aperture_um": 48,
         "source": "fuji_provia400x",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null
       },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 55,
@@ -3724,10 +3762,11 @@
         "metric": "rms_diffuse",
         "value": 7,
         "scale": "third_party_estimate",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -3844,10 +3883,11 @@
         "metric": "rms_diffuse",
         "value": 11,
         "scale": "third_party_estimate",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -3964,10 +4004,11 @@
         "metric": "rms_diffuse",
         "value": 22,
         "scale": "third_party_estimate",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4084,10 +4125,12 @@
         "metric": "rms_diffuse",
         "value": 16,
         "scale": "ilford_bw_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "ilford_hp5_mp",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "conditions": "Kodak D-96, 6:00 at 75°F"
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4204,10 +4247,12 @@
         "metric": "rms_diffuse",
         "value": 10,
         "scale": "ilford_bw_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "ilford_fp4_mp",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "density_basis": null,
+        "conditions": "Kodak D-96, 5:30 at 75°F"
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4324,10 +4369,11 @@
         "metric": "rms_diffuse",
         "value": 7,
         "scale": "third_party_estimate",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": null,
-        "confidence": "estimated"
+        "confidence": "estimated",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4444,10 +4490,11 @@
         "metric": "rms_diffuse",
         "value": 10,
         "scale": "reverse_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "agfa_films",
-        "confidence": "derived"
+        "confidence": "derived",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4555,10 +4602,11 @@
         "metric": "rms_diffuse",
         "value": 4.5,
         "scale": "fuji_colneg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "agfa_films",
-        "confidence": "derived"
+        "confidence": "derived",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4666,10 +4714,11 @@
         "metric": "rms_diffuse",
         "value": 4.5,
         "scale": "fuji_colneg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "agfa_films",
-        "confidence": "derived"
+        "confidence": "derived",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4777,10 +4826,11 @@
         "metric": "rms_diffuse",
         "value": 6,
         "scale": "kodak_mp_neg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_vision3_50d",
-        "confidence": "derived"
+        "confidence": "derived",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
@@ -4888,10 +4938,11 @@
         "metric": "rms_diffuse",
         "value": 7,
         "scale": "kodak_mp_neg_rms_48um",
-        "at_density": 1.0,
-        "aperture_um": 48,
+        "at_density": null,
+        "aperture_um": null,
         "source": "kodak_vision3_500t",
-        "confidence": "derived"
+        "confidence": "derived",
+        "density_basis": null
       },
       "resolving_power_lines_mm": null,
       "morphology": {
