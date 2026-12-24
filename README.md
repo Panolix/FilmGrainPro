@@ -18,15 +18,15 @@ Everything runs locally on your machine.
 
 ![FilmGrainPro current workspace with Portra 400 on the reference photograph](Images%20Readme/overview-2026.png)
 
-**Current workspace (v1.3.2)** — live 35 mm preview with the built-in reference photograph, minimalist film-info popover, and the unified amber precision toolbox.
+**Current workspace (v1.3.2)** — live 35 mm preview at 100% with Kodak Portra 400 on the built-in reference photograph, the minimalist film-info popover, and the unified amber precision toolbox.
 
 ![FilmGrainPro stock comparison: Kodak Portra 400 vs CineStill 800T](Images%20Readme/comparison-2026.png)
 
-**Compare stocks** — Kodak Portra 400 (left) and CineStill 800T (right) on the same reference photograph. The draggable divider moves across the shared preview, while the active model panel explains both sides.
+**Compare stocks** — Kodak Portra 400 (left) and CineStill 800T (right) on the same reference photograph at 100%. Drag the divider across the shared preview; the controls on the right edit the active stock (CineStill 800T).
 
-![Film panel showing measured developer fits for Ilford Delta 400](Images%20Readme/provenance-2026.png)
+![Film information popover for Ilford Delta 400](Images%20Readme/provenance-2026.png)
 
-**Provenance in the film panel** — expandable coverage notes plus the measured developer-fits row. Here Ilford Delta 400 is shown at 18% Gray / 100% with the D-76 study baseline and XTOL/Rodinal references visible.
+**Film information popover** — click the circled `i` beside Film Stock to view the stock summary, graininess or estimated RMS, push range, era, price, characteristics, users, grain structure, grain size, resolving power and primary uses. Shown for Ilford Delta 400 at 18% Gray / 100%.
 
 ![Photographic test chart with HP5 Plus grain](Images%20Readme/hp5-test-chart.png)
 
@@ -63,16 +63,16 @@ These earlier overlay examples use 5× grain density for demonstration.
 
 ## Features
 
-- **57 film stocks.** Black-and-white, colour negative and slide films with **42/57** manufacturer-datasheet granularity values, including verified 48 µm diffuse-RMS references for Kodak T-Max P3200, Aerocolor IV 2460, Ektachrome E100VS/E200, Agfapan APX 400, original pre-2005 Agfacolor Vista 100/200/400/800, Agfachrome CTprecisa 100/200, Agfa Aviphot Color X100 PE1, and Fujicolor NPC 160, Superia 200/800/1600, Pro 800Z, Fujichrome Provia 400F, Sensia 400 and Astia 100F. Measured scan profiles apply automatically to HP5 Plus at +2 (EI 1600) and CineStill BwXX at 0 (EI 250) or +2 (EI 1000).
-- **Provenance in the app.** The film panel shows the active strength reference, texture, colour and test conditions for each side of a comparison, with expandable coverage details. It also shows measured developer fits, measured development series, scan-profile roll uncertainty for HP5 Plus/BwXX and AF3-207U corroboration of existing Fujifilm values.
+- **57 film stocks.** Black-and-white, colour negative and slide films with **42/57** manufacturer-datasheet granularity values, including verified 48 µm diffuse-RMS references for Kodak T-Max P3200, Aerocolor IV 2460, Ektachrome E100VS/E200, Agfapan APX 400, original pre-2005 Agfacolor Vista 100/200/400/800, Agfa CT Precisa 100 and Agfachrome CTprecisa 200, Agfa Aviphot Color X100 PE1, and Fujicolor NPC 160, Superia 200/800/1600, Pro 800Z, Fujichrome Provia 400F, Sensia 400 and Astia 100F. Measured scan profiles apply automatically to HP5 Plus at +2 (EI 1600) and CineStill BwXX at 0 (EI 250) or +2 (EI 1000).
+- **Provenance in the app.** The film-info popover beside **Film Stock** shows each stock's graininess (published RMS/PGI with its conditions, or a clearly labelled derived/estimated value), push range, era, price, characteristics, users, grain structure, grain size and resolving power. AF3-207U corroboration of existing Fujifilm values is appended to the grain label where it applies.
 - **Grain controls.** Separate exposure and push/pull controls, grain size, strength, density, film age and storage, scanner sampling, optical softness (0–8 µm; covers the measured 3-pass scan blur), halation on supported stocks and repeatable seeds.
 - **Live preview.** Test chart, 11-step wedge, 18% grey, gradients, a reference photograph and your own image. Compare the original or another stock with a draggable divider. Fit, 100% and 200% share pan and zoom across both sides.
 - **Export.** Simulation saves the native primary result as 8/16-bit PNG or 16-bit TIFF. Overlay mode saves a transparent 8-bit PNG or an 8-bit composite.
-- **Fast native rendering.** Multi-threaded Rust generation with stale renders discarded when settings change, exact low-rank separable convolution on CPU and optional `wgpu` GPU acceleration (Vulkan/Direct3D 12/Metal with automatic CPU fallback).
+- **Fast native rendering.** Multi-threaded Rust generation with stale renders discarded when settings change, exact low-rank separable convolution on CPU and optional `wgpu` GPU acceleration (Vulkan/Direct3D 12/Metal with automatic CPU fallback; on Apple Silicon the automatic path is CPU, with `FGP_GPU=1` to opt into Metal).
 
 ## How the grain model works
 
-The simulator estimates film density from the finished positive, generates spatially correlated grain at the 35 mm scale, and maps the fluctuations back to the positive. Three single-pass 4000 dpi scan profiles include density-dependent noise spectra and per-roll uncertainty records for HP5 Plus and BwXX; combined 1-/3-pass profiles are kept as validation only and are not used for calibration. Manufacturer RMS or Print Grain Index (PGI) values are available for 42 of the 57 stocks. Aerocolor IV additionally follows its measured C-41 extended-development RMS series when the development slider is pushed positive. The original particle renderer powers the transparent overlay workflow.
+The simulator estimates film density from the finished positive, generates spatially correlated grain at the 35 mm scale, and maps the fluctuations back to the positive. Three 4000 dpi scan profiles are fitted from published grainifier scans: single-pass HP5 Plus EI 1600 (+2) and BwXX EI 250, plus a three-pass BwXX EI 1000 (+2) reference used only at that exact setting. They include density-dependent noise spectra and per-roll uncertainty records; combined 1-/3-pass profiles are kept as validation only and are not used for calibration. Manufacturer RMS or Print Grain Index (PGI) values are available for 42 of the 57 stocks. Aerocolor IV additionally follows its measured C-41 extended-development RMS series when the development slider is pushed positive. The original particle renderer powers the transparent overlay workflow.
 
 ### Which workflow should I use?
 
@@ -85,7 +85,7 @@ To inspect grain without image detail, select **Preview Background → 18% Gray*
 
 ### Grain settings
 
-**Development** changes grain size and strength. Outside the measured scan profiles, the simulator uses each film's published push range where available and otherwise estimates it from the film class. Pulling applies the same estimated reduction to each stock's own grain. The measured Aerocolor IV push series is shown in the film panel when active.
+**Development** changes grain size and strength. Outside the measured scan profiles, the simulator uses each film's published push range where available and otherwise estimates it from the film class. Pulling applies the same estimated reduction to each stock's own grain. Aerocolor IV also follows its measured C-41 extended-development RMS series when the development slider is pushed positive.
 
 **Advanced → Grain strength reference** defaults to **48 µm RMS when available**. For the 35 stocks with a 48 µm diffuse-RMS reference, the renderer models the circular measuring aperture and sets grain strength at the published density. Scan profiles take priority. PGI stays on its own scale.
 
@@ -95,7 +95,34 @@ To inspect grain without image detail, select **Preview Background → 18% Gray*
 
 **Colour slides** use a dedicated reversal spatial trend: fine grain in highlights, coarser grain in shadows and bounded finite-dye turnover. Non-curve negatives use a labelled class-level H&D toe/shoulder fallback. Morphology family (tabular, core-shell, sigma, cubic) scales the estimated coarse/fine layer spread and mild skew damping; these are class-level estimates, not per-film size spectra. See the model notes for exact formulas and caveats.
 
-See the model documentation under [`film-grain-generator/tools/`](film-grain-generator/tools/) for details, provenance and validation.
+### Data groups and per-stock coverage
+
+Every stock shares one renderer and one catalogue schema, but the evidence behind each record varies. For each render the model uses the strongest applicable evidence for the active stock and setting:
+
+1. **Measured scan profile** — HP5 Plus +2 (EI 1600) and BwXX 0 (EI 250) / +2 (EI 1000).
+2. **VISION3 H-1 RGB curves and dye response** — VISION3 50D/250D/500T; CineStill 50D/400D/800T use the matching ECN-2 curves as proxies.
+3. **48 µm RMS aperture calibration** — published diffuse RMS at a published density (35 stocks), or **Print Grain Index** on its own scale (6 Kodak stocks).
+4. **Estimated fallback** — family-relative strength, class/ISO grain size and class-level tone response, labelled `estimated`.
+
+Additional layers refine specific stocks: the measured Aerocolor IV push series, developer-study fits, digitized C-41 curves, modelled CineStill halation and morphology-family spread. Outside the three measured settings, HP5 Plus and BwXX reuse only the profile's effective spatial-width prior; amplitude and development remain estimated.
+
+| Data group | Coverage | How it is used |
+| --- | --- | --- |
+| Graininess record | 57/57 | 42 datasheets (36 diffuse RMS, 6 PGI), 6 derived, 3 digitized from VISION3 curves, 6 estimated |
+| 48 µm RMS with published density | 35/57 | Aperture-calibrated strength (34 datasheets + BwXX from the Double-X reference) |
+| Measured scan profiles | 2 stocks, 3 settings | Spatial spectrum and amplitude; per-roll uncertainty records |
+| VISION3 H-1 curves + dye matrix | 3 stocks + 3 CineStill proxies | Per-channel grain variance and covariance in layered colour |
+| C-41 characteristic curves | 6 Kodak stocks | Toe/shoulder slope modulation of layered grain (mean density only) |
+| Developer study fits (D-76, XTOL, Rodinal) | 6 films × 3 developers | Optional development-0 anchors; D-76 is the default RMS baseline for Delta 100/400 and Pan F Plus 50 |
+| Measured development series | 1 stock (Aerocolor IV 2460) | Measured positive-push RMS response |
+| Push / EI latitude | 22 stocks | Documented push latitude or EI range; class-based response otherwise |
+| Morphology + grain size | 57/57 | Family (tabular 27, cubic 15, sigma 12, core-shell 3) and estimated ISO-scaled lognormal size; clustering is an unverified baseline |
+| Halation | 3 CineStill stocks | Modelled red scatter around highlights (estimated) |
+| Resolving power / reciprocity | 19 / 17 | Film-info context only; neither drives the grain renderer |
+
+**Grain Overlay** uses the original particle renderer. It combines the sourced graininess, size range, morphology and push response with legacy per-stock baseline fields (`fixed.json`, `more.json`, `variation.json`, `color.json`) for clustering, tint and opacity; those baseline fields are unverified.
+
+See the model documentation under [`film-grain-generator/tools/`](film-grain-generator/tools/) for the full equations, source list and validation notes.
 
 ## Installation
 
@@ -123,8 +150,8 @@ sudo apt install ./FilmGrainPro-1.3.2-linux-amd64.deb
 
 1. In **Basic**, choose **Film Stock** and set **Development · push/pull** from −2 to +2 in half stops. Start at 0 for normal development. For HP5 Plus at EI 1600, choose **Ilford HP5 Plus** and set +2. Switching stocks keeps your adjustments.
 2. Use the test chart or **Open photograph**. Select **Before / after** or **Compare stocks** and inspect at 100%. Keep the default seed lock for comparisons. **New pattern** changes the seed deliberately.
-3. Use **Advanced → Exposure (EV)** to adjust the brightness of the photograph separately. The film panel identifies the active grain reference.
-4. **Output** saves the primary result to Downloads (the right side in comparisons). Select **Grain Overlay** to save a separate transparent PNG. Black and Alpha switch to that workflow automatically.
+3. Use **Advanced → Exposure (EV)** to adjust the brightness of the photograph separately. **Advanced → Grain strength reference** shows whether the 48 µm RMS scale or the relative stock scale is selected.
+4. **Output** saves the primary result to Downloads (the right side in comparisons) as 8-bit/16-bit PNG or 16-bit TIFF. With **Workflow → Grain Overlay** (in **Basic**) you can also save a composite or use **Save transparent PNG** for the separate 8-bit grain layer. **Black** and **Alpha** preview backgrounds switch to Grain Overlay automatically.
 
 Use finished sRGB images. PNG, TIFF, JPEG, WebP, GIF (first frame) and BMP are supported, subject to decoder limits, 192 MiB per input file, 100 megapixels and 16384 pixels per edge. No RAW development, ICC conversion, or metadata round-trip is performed. B&W stocks add neutral texture and preserve the input colour. The 16–2048 px canvas controls apply to targets and transparent plates.
 
@@ -144,7 +171,7 @@ npm run tauri build   # platform bundles in src-tauri/target/release/bundle/
 
 The canonical Windows installer can be packaged locally with `npm run release:windows`.
 
-After `npm run build` and `cargo build --locked --offline --manifest-path src-tauri/Cargo.toml`, `python3 scripts/native_smoke.py` drives the debug app through a local smoke test (workflows, loading bar, chart circles, catalogue panels, zoom, saves; needs a display and port 1420 free) and writes only to a temporary HOME/Downloads folder.
+After `npm run build` and `cargo build --locked --offline --manifest-path src-tauri/Cargo.toml`, `python3 scripts/native_smoke.py` (macOS/Linux, stdlib only) drives the debug app through a local smoke test (workflows, loading bar, chart circles, film-info popover, catalogue panels, zoom, saves; needs a display and port 1420 free) and writes only to a temporary HOME/Downloads folder.
 
 ## Documentation
 
@@ -155,7 +182,7 @@ After `npm run build` and `cargo build --locked --offline --manifest-path src-ta
 
 ## Contributing
 
-Bug reports and pull requests are welcome via [GitHub Issues](https://github.com/Panolix/FilmGrainPro/issues). Run `npm run lint`, `npm test`, `cargo fmt --check`, `cargo clippy --all-targets --workspace --locked -- -D warnings`, and `cargo test --locked` before opening a PR; contributions are accepted under [CLA.md](CLA.md).
+Bug reports and pull requests are welcome via [GitHub Issues](https://github.com/Panolix/FilmGrainPro/issues). From `film-grain-generator` run `npm run lint`, `npm test`, and `npm run build`; from `film-grain-generator/src-tauri` run `cargo fmt --check`, `cargo clippy --all-targets --workspace --locked -- -D warnings`, and `cargo test --locked`. Python data checks (stdlib only) run from `film-grain-generator` with `python tools/validate_data.py`. Contributions are accepted under [CLA.md](CLA.md).
 
 ## License
 
