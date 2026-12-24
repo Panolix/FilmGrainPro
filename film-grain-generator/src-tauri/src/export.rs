@@ -1,4 +1,3 @@
-use base64::{engine::general_purpose, Engine as _};
 use image::{
     DynamicImage, ImageBuffer, ImageDecoder, ImageFormat, ImageReader, Rgba, Rgba32FImage,
     RgbaImage,
@@ -7,7 +6,7 @@ use std::fs::OpenOptions;
 use std::io::{Cursor, Write};
 use std::path::{Component, Path};
 
-use super::{AppState, GeneratedFrame, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS, MAX_UPLOAD_BASE64_BYTES};
+use super::{AppState, GeneratedFrame, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS};
 
 pub(super) fn downloads_dir() -> Result<std::path::PathBuf, String> {
     dirs::download_dir().ok_or_else(|| "Could not find Downloads directory".to_string())
@@ -79,23 +78,29 @@ pub(super) fn write_png_unique(
 }
 
 /// Decode a supported image, enforce size limits, and apply EXIF orientation.
+#[cfg(test)]
 pub(super) fn decode_oriented_image(bytes: &[u8]) -> Result<RgbaImage, String> {
+    Ok(decode_source(bytes)?.into_rgba8())
+}
+
+pub(super) fn decode_source(bytes: &[u8]) -> Result<DynamicImage, String> {
     let mut reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|e| format!("Failed to inspect base image: {}", e))?;
-    let format = reader
-        .format()
-        .ok_or_else(|| "Unsupported image format (use PNG, JPEG, WebP, GIF or BMP)".to_string())?;
+    let format = reader.format().ok_or_else(|| {
+        "Unsupported image format (use PNG, TIFF, JPEG, WebP, GIF or BMP)".to_string()
+    })?;
     if !matches!(
         format,
         ImageFormat::Png
+            | ImageFormat::Tiff
             | ImageFormat::Jpeg
             | ImageFormat::WebP
             | ImageFormat::Gif
             | ImageFormat::Bmp
     ) {
         return Err(format!(
-            "Unsupported image format {:?} (use PNG, JPEG, WebP, GIF or BMP)",
+            "Unsupported image format {:?} (use PNG, TIFF, JPEG, WebP, GIF or BMP)",
             format
         ));
     }
@@ -125,7 +130,7 @@ pub(super) fn decode_oriented_image(bytes: &[u8]) -> Result<RgbaImage, String> {
             "Base image is too large (maximum 100 megapixels / 16384 px per side)".to_string(),
         );
     }
-    Ok(image.to_rgba8())
+    Ok(image)
 }
 
 /// Resize straight-alpha RGBA correctly by premultiplying, resizing, then
@@ -231,6 +236,105 @@ pub(super) fn composite_images(
     Ok(out)
 }
 
+/// Physically motivated highlight-driven red-orange halation pass for
+/// rem-jet-removed cinema stocks (e.g. CineStill 50D / 400D / 800T).
+/// Extracts luminance above a bright highlight knee, blurs with a separable
+/// Gaussian PSF scaled by radius_um, and screen-blends into R >> G > B.
+#[cfg(test)]
+pub(super) fn apply_composite_halation(img: &mut RgbaImage, halation: &super::data::HalationModel) {
+    if !halation.enabled {
+        return;
+    }
+    let (w, h) = img.dimensions();
+    if w == 0 || h == 0 {
+        return;
+    }
+    let is_strong = halation.intensity.as_deref() != Some("soft");
+    let knee = if is_strong { 0.72f32 } else { 0.80f32 };
+    let strength = if is_strong { 0.65f32 } else { 0.38f32 };
+    let max_dim = w.max(h) as f32;
+    let radius_um = halation.radius_um.unwrap_or(120.0).clamp(40.0, 240.0);
+    // Scale PSF sigma proportionally to image size so halation reads consistently.
+    let sigma = ((max_dim / 1024.0) * (radius_um / 120.0) * 14.0).clamp(2.0, 36.0);
+
+    let mut mask = vec![0f32; (w * h) as usize];
+    let mut any_bright = false;
+    for y in 0..h {
+        for x in 0..w {
+            let p = img.get_pixel(x, y);
+            let luma = (0.2126 * p[0] as f32 + 0.7152 * p[1] as f32 + 0.0722 * p[2] as f32) / 255.0;
+            if luma > knee {
+                let excess = ((luma - knee) / (1.0 - knee)).powf(1.35);
+                mask[(y * w + x) as usize] = excess;
+                any_bright = true;
+            }
+        }
+    }
+    if !any_bright {
+        return;
+    }
+
+    // Two-scale separable Gaussian PSF: tight bright red-orange core + softer wide
+    // outer red scatter, mimicking internal reflection off the pressure plate.
+    let blur_1d = |src: &[f32], s: f32| -> Vec<f32> {
+        let r = (s * 2.5).ceil() as i32;
+        let mut kernel: Vec<f32> = (-r..=r)
+            .map(|i| (-((i * i) as f32) / (2.0 * s * s)).exp())
+            .collect();
+        let ksum: f32 = kernel.iter().sum();
+        for k in &mut kernel {
+            *k /= ksum;
+        }
+        let mut tmp = vec![0f32; (w * h) as usize];
+        for y in 0..h {
+            for x in 0..w {
+                let mut acc = 0f32;
+                for (ki, k) in kernel.iter().enumerate() {
+                    let sx = (x as i32 + ki as i32 - r).clamp(0, w as i32 - 1) as u32;
+                    acc += src[(y * w + sx) as usize] * k;
+                }
+                tmp[(y * w + x) as usize] = acc;
+            }
+        }
+        let mut out = vec![0f32; (w * h) as usize];
+        for y in 0..h {
+            for x in 0..w {
+                let mut acc = 0f32;
+                for (ki, k) in kernel.iter().enumerate() {
+                    let sy = (y as i32 + ki as i32 - r).clamp(0, h as i32 - 1) as u32;
+                    acc += tmp[(sy * w + x) as usize] * k;
+                }
+                out[(y * w + x) as usize] = acc;
+            }
+        }
+        out
+    };
+
+    let glow_inner = blur_1d(&mask, sigma);
+    let glow_outer = blur_1d(&mask, (sigma * 2.8).clamp(5.0, 48.0));
+
+    // Inner core is warm red-orange; outer scatter falls off deeper red.
+    const CORE_TINT: [f32; 3] = [1.0, 0.28, 0.08];
+    const OUTER_TINT: [f32; 3] = [1.0, 0.12, 0.02];
+    for y in 0..h {
+        for x in 0..w {
+            let idx = (y * w + x) as usize;
+            let gi = (glow_inner[idx] * strength).clamp(0.0, 1.0);
+            let go = (glow_outer[idx] * strength * 0.55).clamp(0.0, 1.0);
+            if gi <= 0.002 && go <= 0.002 {
+                continue;
+            }
+            let p = img.get_pixel_mut(x, y);
+            for ch in 0..3 {
+                let base = p[ch] as f32 / 255.0;
+                let hval = (gi * CORE_TINT[ch] + go * OUTER_TINT[ch]).clamp(0.0, 1.0);
+                let out = 1.0 - (1.0 - base) * (1.0 - hval);
+                p[ch] = (out.clamp(0.0, 1.0) * 255.0).round() as u8;
+            }
+        }
+    }
+}
+
 pub(super) fn frame_as_rgba(frame: &GeneratedFrame) -> Result<RgbaImage, String> {
     let expected = (frame.width as usize)
         .checked_mul(frame.height as usize)
@@ -253,28 +357,4 @@ pub(super) fn save_grain_blocking(
     let img = frame_as_rgba(&frame)?;
     let dir = downloads_dir()?;
     write_png_unique(&dir, &filename, &img)
-}
-
-pub(super) fn save_composite_blocking(
-    app_state: &AppState,
-    frame_id: u32,
-    base_image_data: &str,
-    background_response: bool,
-    requested_path: &str,
-) -> Result<String, String> {
-    if base_image_data.len() > MAX_UPLOAD_BASE64_BYTES {
-        return Err("Base image is too large to composite".to_string());
-    }
-    let filename = sanitize_png_filename(requested_path)?;
-    let frame = app_state.get_frame(frame_id)?;
-    let grain_img = frame_as_rgba(&frame)?;
-    let base_bytes = general_purpose::STANDARD
-        .decode(base_image_data.trim())
-        .map_err(|e| format!("Failed to decode base image: {}", e))?;
-    let base_rgba = decode_oriented_image(&base_bytes)?;
-    let grain_resized =
-        resize_rgba_premultiplied(&grain_img, base_rgba.width(), base_rgba.height());
-    let composite = composite_images(&base_rgba, &grain_resized, background_response)?;
-    let dir = downloads_dir()?;
-    write_png_unique(&dir, &filename, &composite)
 }

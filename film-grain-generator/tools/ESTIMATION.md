@@ -1,23 +1,17 @@
-# Estimating the un-lookupable grain fields
+# Assumptions behind the grain estimates
 
-Most of these stocks are discontinued and cannot be scanned, so the fields no
-manufacturer publishes - grain size, clustering, per-channel colour and
-halation - are estimated from emulsion class and ISO. Current values and their
+Published evidence varies by stock and development. Catalogue values and their
 provenance live in `grain_data.json` and the app-facing `grain_model.json`;
 current coverage is summarised in `DATA_REQUIREMENTS.md`. Historical old-value
 audits are archived in [`docs/HISTORY.md`](../../docs/HISTORY.md).
 
-## Why educated estimation is fine
+## Limits of stock comparisons
 
-- These properties are **strongly constrained by class + ISO + morphology**: a
-  tabular ISO 100 film is fine-grained and lightly clustered; a cubic/push
-  ISO 1600 film is coarse and heavily clustered. The ordering is what a viewer
-  perceives.
-- Absolute µm accuracy barely changes the look; the realistic **range** and the
-  **relative ordering** between stocks do. Class/ISO rules get both right.
-- Manufacturer datasheets already pin the dominant cue (graininess/RMS-PGI) for
-  21 of 37 stocks, which the app uses directly. Size, clustering and colour are
-  secondary modifiers.
+- ISO and morphology give starting estimates. Developer choice can change the order
+  of stocks by granularity. Optional microscope fits in `developer_rms.json` illustrate
+  this variation at a single optical density.
+- Published RMS, Print Grain Index and scan statistics have different measurement
+  conditions. See [SIMULATION_MODEL.md](SIMULATION_MODEL.md) for how each is used.
 
 ## Estimation rules (documented)
 
@@ -25,7 +19,7 @@ audits are archived in [`docs/HISTORY.md`](../../docs/HISTORY.md).
 sigma ×0.95, cubic ×1.0); tabular class data comes from Kodak's T-Grain paper
 (~2.3 µm diameter × 0.12 µm thickness; product aspect 3:1-5:1), cubic reference
 grains ~1-1.4 µm. Values are sampled log-normally (σ = 0.35) and span roughly
-0.16-3.56 µm across the 37 stocks. All per-film grain-size values are marked
+0.16-3.56 µm across the 50 stocks. All per-film grain-size values are marked
 `estimated`.
 
 **Clustering** - retained from the unverified `fixed.json`/`more.json` baseline
@@ -35,11 +29,9 @@ UltraMax 400, Vision3 500T, CineStill 800T/400D and Delta 3200) are moderate to
 heavy; cluster sizes range from 2-4 to 3-6 grains. All clustering entries are
 marked `unverified` (`app_baseline`) until measured from scans.
 
-**Per-channel grain colour** - B&W developed silver is neutral grey (~175-185,
-near-equal channels, slight warm/cool tone only). Colour negative and slide
-grain renders near-neutral with the stock's documented cast (e.g. Fuji green
-bias, Kodak Gold warm, CineStill 800T tungsten). Per-grain per-channel jitter
-from `color.json` is applied at render time on top of a deterministic film tint.
+**Per-channel grain colour** - Overlay particles use `color.json` for tint and
+variation. The 35 mm simulation uses a neutral B&W residual, calculated dye
+overlap on supported ECN-2 curves and proxies, or fixed RGB correlation.
 
 **Halation** - only the three CineStill stocks (anti-halation layer removed) get
 a red-orange glow: soft for 50D/400D and strong for 800T, radius derived from
@@ -47,13 +39,11 @@ film class; all other stocks have halation disabled (`assumed`).
 
 ## Recommendation
 
-- Keep class/ISO-based estimates for the non-measurable fields; they are within
-  realistic ranges and correctly ordered. Keep them marked `estimated` /
-  `unverified` with provenance (done for the grain-data fields).
-- Graininess uses manufacturer-published values for 21/37 stocks; the remaining
-  16 are `derived`, curve-estimated or `estimated` (see `DATA_REQUIREMENTS.md`).
-- Push / EI data is available for 16/37 stocks; the rest use documented
+- Keep model assumptions marked `estimated` or `unverified` until supported
+  by measurements under documented conditions.
+- Graininess uses manufacturer-published values for 35/50 stocks; the remaining
+  15 are `derived`, curve-estimated or `estimated` (see `DATA_REQUIREMENTS.md`).
+- Push / EI data is available for 20/50 stocks; the rest use documented
   class fallbacks and are marked as such in `grain_model.json`.
-- If you later shoot/scan any of these stocks, replace only that film's
-  size/clustering/colour with measured values (`MEASUREMENT.md`); the rest stay
-  estimated.
+- Treat published scan statistics as specific to the stock, exposure, processing
+  and scan setup. The bundled data require no user calibration.

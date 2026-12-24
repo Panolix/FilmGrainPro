@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build a sourced grain-characterisation dataset for the 37 film stocks in the app.
+Build a sourced grain-characterisation dataset for the 50 film stocks in the app.
 
 Outputs:
   - tools/grain_data.json : per-film grain model data with a source reference per field
@@ -59,6 +59,21 @@ SOURCES = {
         "url": "https://asset.fujifilm.com/www/us/files/2019-09/cce1e1943550fc3e76c22411066f0100/films_c200_datasheet_01.pdf",
         "provides": "Diffuse RMS granularity 4 (48 um aperture, density 1.0 above minimum density); resolving power 50/125",
     },
+    "fuji_natura1600": {
+        "title": "FUJICOLOR NATURA 1600, Product Information Bulletin 013AR313B (Japan, April 2006)",
+        "url": "https://asset.fujifilm.com/www/jp/files/2024-04/96b634a89ec6a5abda6b70437f4d75a4/datasheet_natura1600_01.pdf",
+        "provides": "p. 1: Nano-structured Sigma grain; p. 3, §§9–11: anti-halation layer, diffuse RMS 7 (48 µm diameter, D-min + 1.0), resolving power 50/125 lines/mm",
+    },
+    "fuji_neopan_guide": {
+        "title": "Fujifilm Professional Data Guide AF3-207U (2005)",
+        "url": "https://asset.fujifilm.com/www/us/files/2020-03/85d928f44b0df3b2a95913e46608881d/ProfessionalFilmDataGuide.pdf",
+        "provides": "pp. 72–73: Neopan 400 Professional EI 200–3200 and Neopan 1600 Professional EI 400–3200; pp. 76–78: processing tables. Grain response remains estimated.",
+    },
+    "schmidt_granularity": {
+        "title": "Bernhard W. Schmidt, Method grain, §3 results table",
+        "url": "https://www.bernhard-w-schmidt.de/en/methodgrain",
+        "provides": "Optional B&W developer references in developer_rms.json: fitted 48 µm equivalent RMS at optical D=1. Study conditions vary; base subtraction unspecified.",
+    },
     "kodak_f4017": {
         "title": "KODAK PROFESSIONAL TRI-X 400 Film - Technical Data F-4017 (2007)",
         "url": "https://125px.com/docs/film/kodak/f4017-400TX-2007.pdf",
@@ -82,7 +97,7 @@ SOURCES = {
     "kodak_e4046": {
         "title": "KODAK PROFESSIONAL EKTAR 100 Film - E-4046 (2016)",
         "url": "https://125px.com/docs/film/kodak/e4046_ektar_100-2016.pdf",
-        "provides": "Print Grain Index table (35 mm, 4x6 in / 4.4x)",
+        "provides": "35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: <25, 38, 66. The renderer retains 24 as its relative index input only.",
     },
     "kodak_e7022": {
         "title": "KODAK GOLD 200 Film - E-7022 (2016)",
@@ -97,22 +112,22 @@ SOURCES = {
     "kodak_e4051": {
         "title": "KODAK PROFESSIONAL PORTRA 160 Film - E-4051 (2016)",
         "url": "https://125px.com/docs/film/kodak/e4051_Portra_160-2016.pdf",
-        "provides": "Print Grain Index table (35 mm, 4x6 in / 4.4x)",
+        "provides": "35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: 28, 50, 79",
     },
     "kodak_e4050": {
         "title": "KODAK PROFESSIONAL PORTRA 400 Film - E-4050 (2016)",
         "url": "https://125px.com/docs/film/kodak/e4050_portra_400-2016.pdf",
-        "provides": "Print Grain Index table (35 mm, 4x6 in / 4.4x)",
+        "provides": "35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: 37, 59, 89",
     },
     "kodak_e4040": {
         "title": "KODAK PROFESSIONAL PORTRA 800 Film - E-4040 (2016)",
         "url": "https://125px.com/docs/film/kodak/e4040_portra_800-2016.pdf",
-        "provides": "Print Grain Index table (35 mm, 4x6 in / 4.4x)",
+        "provides": "35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: 48, 70, 99",
     },
     "kodak_e58": {
         "title": "KODAK Publication E-58 - Print Grain Index (2000)",
         "url": "https://125px.com/docs/techpubs/kodak/e58-2000_07.pdf",
-        "provides": "PGI method/scale: 2 units = 1 jnd, PGI 25 = visual graininess threshold",
+        "provides": "PGI 25 is the approximate visual threshold; 2 units for a 50% just-noticeable difference (product sheets quote 4 units for 90% of observers)",
     },
     "kodak_vision3_500t": {
         "title": "KODAK VISION3 500T 5219 - Technical Information TI2647",
@@ -267,6 +282,61 @@ SOURCES = {
 #    morph: tabular | core_shell | cubic | sigma
 # ---------------------------------------------------------------------------
 # Emulsion class: bw_neg | color_neg | color_rev
+SOURCES.update({
+    'kodak_5222': {
+        'title': 'EASTMAN DOUBLE-X Negative Film 5222 / 7222 Technical Data (H-1-5222)',
+        'publisher': 'Eastman Kodak Company',
+        'url': 'https://www.kodak.com/content/products-brochures/motion-picture/EASTMAN-DOUBLE-X-technical-information.pdf',
+        'provides': 'H-1-5222, March 2026, p. 2: RMS 14 at net visual D=1.0, 48 µm aperture, tungsten, D-96 at 21 °C. Resolving power 32/100 lines/mm. Parent reference for BwXX.',
+    },
+    'cinestill_bwxx': {
+        'title': 'New Black and White Film from CineStill! Limited Release of Double-X',
+        'url': 'https://cinestillfilm.com/blogs/news/new-black-and-white-film-from-cinestill-limited-release-of-double-x',
+        'provides': 'BwXX and Eastman Double-X 5222; EI 250 daylight / 200 tungsten, push up to EI 1600 with some developers.',
+    },
+    'grainifier_bwxx': {
+        'title': 'grainifier v0.1.0 measured Double-X 5222 profile (bwxx-1pass.json, CC BY 4.0)',
+        'publisher': 'Pontus Fyhr (Zenodo DOI 10.5281/zenodo.22170495)',
+        'url': 'https://doi.org/10.5281/zenodo.22170495',
+        'provides': '124 single-pass 4000 dpi Nikon Coolscan V ED frames of Double-X 5222 EI 250: density-binned sigma_D, scanner noise estimate, autocorrelation, 2-D NPS.',
+    },
+    'kodak_f4001': {
+        'title': 'KODAK PROFESSIONAL T-MAX P3200 Film - Technical Data F-4001 (Rev. 3-18)',
+        'url': 'https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf',
+        'provides': 'Image Structure: diffuse RMS granularity 18 (48 um aperture, net diffuse D=1.0, D-76 at 20 C, EI 800).',
+    },
+    'kodak_aerocolor': {
+        'title': 'KODAK AEROCOLOR IV Negative Film 2460 - Data Sheet AS-2652 (New 10-09)',
+        'url': 'https://www.kodak.com/content/pdfs/amc/KODAK-AEROCOLOR-IV-Negative-Film-2460-datasheet-en.pdf',
+        'provides': 'Image Structure & Processing: net green diffuse RMS 8.5 at ISO A 80 (C-41 3:15), 13.0 at ISO A 100 (+60 s), 15.5 at ISO A 125 (+120 s); 48 um aperture, D=1.0.',
+    },
+    'agfa_films_2002': {
+        'title': 'AGFA consumer film range, F-AF-E5 (10/2002, 5th edition, Leverkusen)',
+        'url': 'https://pixls-discuss.s3.dualstack.us-east-1.amazonaws.com/original/3X/d/7/d7e48196d8cbed1b113474864c6db16606702a46.pdf',
+        'provides': '48 um diffuse RMS at visual diffuse D=1.0: Agfacolor Vista 100 4.0, Vista 200 4.3, Vista 400 4.5, Vista 800 5.0; Agfachrome CTprecisa 100 10.0, 200 12.0. Pre-2005 Leverkusen only.',
+    },
+    'agfa_films_2003': {
+        'title': 'AGFA Professional film range, F-PF-E3 (2003, Leverkusen)',
+        'url': 'https://www.tate.org.uk/documents/598/page_6_7_agfa_stocks_0.pdf',
+        'provides': '48 um diffuse RMS at visual diffuse D=1.0: Agfapan APX 400 14.0. Original Leverkusen APX; distinct from later AgfaPhoto APX New.',
+    },
+    'fuji_af3_141e': {
+        'title': 'Fujifilm Professional Data Guide AF3-141E (2002-10-07)',
+        'url': 'https://files.fotopolis.pl/download/FUJIFILM_PROFESSIONAL_DATA_GUIDE_2002.pdf',
+        'provides': 'Diffuse RMS granularity at D-min + 1.0 (48 um aperture): Fujicolor NPC 160 Professional 4.0; Fujicolor Superia X-TRA 800 / Press 800 5.0.',
+    },
+    'agfa_aviphot_x100': {
+        'title': 'Agfa Aviphot Color X100 PE1 - Technical Data (2004-06-15)',
+        'url': 'http://www.agfa.com/docs/sp/aerial/aviphot_x100_2004-06-15_en.pdf',
+        'provides': 'Granularity section: 48 um diffuse RMS 6.0 at visual diffuse D=1.0, 5500 K daylight, AP 70 / C-41 3:17, unmasked polyester base (0.10 mm base, 0.127 mm total).',
+    },
+    'fuji_af3_207u': {
+        'title': 'Fujifilm Professional Film Data Guide AF3-207U',
+        'url': 'https://asset.fujifilm.com/www/us/files/2020-03/3ab271f46f8d71c7e4c91bcedb7de050/ProfessionalFilmDataGuide.pdf',
+        'provides': 'Diffuse RMS granularity at D-min + 1.0 (48 um aperture, 12x): Fujichrome Provia 400F 13 (same value reported for Sensia 400).',
+    },
+})
+
 FILMS = [
     # ---- Kodak B&W -------------------------------------------------------
     {
@@ -397,7 +467,7 @@ FILMS = [
         "type": "color_neg",
         "iso": 500,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 7, "kodak_mp_neg_rms_48um", "kodak_vision3_500t"),
+        "grain": ("rms_diffuse", 7.03, "kodak_mp_neg_rms_48um", "kodak_vision3_500t"),
         "conf": "estimated_from_curve",
         "cluster": "moderate",
         "contrast": "medium-high",
@@ -409,33 +479,31 @@ FILMS = [
         "type": "color_neg",
         "iso": 50,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 6, "kodak_mp_neg_rms_48um", "kodak_vision3_50d"),
+        "grain": ("rms_diffuse", 4.36, "kodak_mp_neg_rms_48um", "kodak_vision3_50d"),
         "conf": "estimated_from_curve",
         "cluster": "light",
         "contrast": "medium",
         "hal": False,
-        "note": "Datasheet gives R/G/B granularity curves only; ~6 sigma*1000 at D=1.0 read from curve.",
+        "note": "Green-channel RMS 4.36 at D-min + 1.0, digitized from H-1-5203t.",
     },
     {
         "name": "Kodak Vision3 250D",
         "type": "color_neg",
         "iso": 250,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 6.5, "kodak_mp_neg_rms_48um", "kodak_vision3_250d"),
+        "grain": ("rms_diffuse", 5.97, "kodak_mp_neg_rms_48um", "kodak_vision3_250d"),
         "conf": "estimated_from_curve",
         "cluster": "light",
         "contrast": "medium",
         "hal": False,
-        "note": "Datasheet gives R/G/B granularity curves only (H-1-5207, March 2026 AHU revision); ~6.5 "
-        "sigma*1000 at D=1.0 read from the curve, between the app's Vision3 50D (6) and 500T (7) "
-        "reads. AHU undercoat replaces remjet; no halation.",
+        "note": "Green-channel RMS 5.97 at D-min + 1.0, digitized from H-1-5207, March 2026 AHU revision.",
     },
     {
         "name": "CineStill 400D",
         "type": "color_neg",
         "iso": 400,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 6.5, "kodak_mp_neg_rms_48um", "kodak_vision3_250d"),
+        "grain": ("rms_diffuse", 5.97, "kodak_mp_neg_rms_48um", "kodak_vision3_250d"),
         "conf": "derived",
         "cluster": "moderate",
         "contrast": "medium",
@@ -535,12 +603,12 @@ FILMS = [
         "type": "color_neg",
         "iso": 1600,
         "morph": "sigma",
-        "grain": ("rms_diffuse", 6, "fuji_colneg_rms_48um", None),
-        "conf": "estimated",
+        "grain": ("rms_diffuse", 7, "fuji_colneg_rms_48um", "fuji_natura1600"),
+        "conf": "datasheet",
         "cluster": "heavy",
         "contrast": "medium-high",
         "hal": False,
-        "note": "Japan-market high-speed film; no PIB in archive. Estimated on the Fujifilm colour-negative scale for ISO 1600.",
+        "note": "Japan-market NATURA 1600, nano-structured Sigma grain and a fourth cyan-sensitive layer. Bulletin 013AR313B, pp. 1, 3.",
     },
     # ---- Fujifilm colour reversal ---------------------------------------
     {
@@ -670,12 +738,12 @@ FILMS = [
         "type": "color_rev",
         "iso": 100,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 10, "reverse_rms_48um", "agfa_films"),
-        "conf": "derived",
+        "grain": ("rms_diffuse", 10, "agfa_reverse_rms_48um", "agfa_films_2002"),
+        "conf": "datasheet",
         "cluster": "none",
         "contrast": "very high",
         "hal": False,
-        "note": "AgfaPhoto-era reversal film. Value taken from Agfa's own RSX II 100 reversal class (RMS 10).",
+        "note": "Original Agfa-Gevaert Leverkusen CTprecisa 100 (F-AF-E5, 10/2002): 48 µm diffuse RMS 10 at visual diffuse D=1.0. Later AgfaPhoto-era rolls came from other manufacturers; density basis assumed net.",
     },
     {
         "name": "Agfa Vista 200",
@@ -707,7 +775,7 @@ FILMS = [
         "type": "color_neg",
         "iso": 50,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 6, "kodak_mp_neg_rms_48um", "kodak_vision3_50d"),
+        "grain": ("rms_diffuse", 4.36, "kodak_mp_neg_rms_48um", "kodak_vision3_50d"),
         "conf": "derived",
         "cluster": "light",
         "contrast": "medium",
@@ -720,13 +788,164 @@ FILMS = [
         "type": "color_neg",
         "iso": 800,
         "morph": "tabular",
-        "grain": ("rms_diffuse", 7, "kodak_mp_neg_rms_48um", "kodak_vision3_500t"),
+        "grain": ("rms_diffuse", 7.03, "kodak_mp_neg_rms_48um", "kodak_vision3_500t"),
         "conf": "derived",
         "cluster": "heavy",
         "contrast": "medium-high",
         "hal": True,
         "hal_intensity": "strong",
         "note": "Rebadged Kodak Vision3 500T (ECN-2), rated ISO 800, rem-jet removed -> strong halation.",
+    },
+    {
+        'name': 'CineStill BwXX', 'type': 'bw_neg', 'iso': 250, 'morph': 'cubic',
+        'grain': ('rms_diffuse', 14, 'kodak_bw_rms_48um', 'kodak_5222'),
+        'conf': 'derived', 'cluster': 'moderate', 'contrast': 'medium', 'hal': False,
+    },
+    # ---- Verified 48 um references added from the 2026-12 datasheet review ----
+    {
+        "name": "Kodak T-Max P3200",
+        "type": "bw_neg",
+        "iso": 800,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 18, "kodak_bw_rms_48um", "kodak_f4001"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Kodak F-4001 Rev. 3-18: diffuse RMS 18 at EI 800 (nominal multi-speed rating), 48 um aperture, net diffuse D=1.0, D-76 at 20 C. Push values are qualitative only.",
+    },
+    {
+        "name": "Kodak Aerocolor IV 2460",
+        "type": "color_neg",
+        "iso": 80,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 8.5, "kodak_mp_neg_rms_48um", "kodak_aerocolor"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Kodak AS-2652 (10-09): aerial colour negative on clear Estar base; net green diffuse RMS 8.5 at ISO A 80 (C-41 3:15, D=1.0, 48 um). Measured series: 13.0 at +60 s (ISO A 100) and 15.5 at +120 s (ISO A 125); positive development scales amplitude from that series; spatial change with push is unmeasured.",
+    },
+    {
+        "name": "Agfacolor Vista 100",
+        "type": "color_neg",
+        "iso": 100,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 4.0, "agfa_colneg_rms_48um", "agfa_films_2002"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Original pre-2005 Agfa-Gevaert (Leverkusen) Agfacolor Vista 100; F-AF-E5 (10/2002): 48 um diffuse RMS 4.0 at visual diffuse D=1.0. Density basis assumed net.",
+    },
+    {
+        "name": "Agfacolor Vista 800",
+        "type": "color_neg",
+        "iso": 800,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 5.0, "agfa_colneg_rms_48um", "agfa_films_2002"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Original pre-2005 Agfa-Gevaert (Leverkusen) Agfacolor Vista 800; F-AF-E5 (10/2002): 48 um diffuse RMS 5.0 at visual diffuse D=1.0. Density basis assumed net.",
+    },
+    {
+        "name": "Agfachrome CTprecisa 200",
+        "type": "color_rev",
+        "iso": 200,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 12, "agfa_reverse_rms_48um", "agfa_films_2002"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "high",
+        "hal": False,
+        "note": "Original pre-2005 Agfa-Gevaert (Leverkusen) Agfachrome CTprecisa 200; F-AF-E5 (10/2002): 48 um diffuse RMS 12.0 at visual diffuse D=1.0. Density basis assumed net.",
+    },
+    {
+        "name": "Agfapan APX 400",
+        "type": "bw_neg",
+        "iso": 400,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 14, "agfa_bw_rms_48um", "agfa_films_2003"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Original Leverkusen Agfapan APX 400; F-PF-E3 (2003): 48 um diffuse RMS 14.0 at visual diffuse D=1.0, daylight, V(lambda). Distinct from later AgfaPhoto APX 400 New; density basis assumed net.",
+    },
+    {
+        "name": "Fujicolor NPC 160 Professional",
+        "type": "color_neg",
+        "iso": 160,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_af3_141e"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "low-medium",
+        "hal": False,
+        "note": "Fujifilm AF3-141E (Oct 2002), NPC 160: 48 um diffuse RMS 4 at D-min + 1.0, Daylight type, CN-16 / C-41.",
+    },
+    {
+        "name": "Fujicolor Superia X-TRA 800",
+        "type": "color_neg",
+        "iso": 800,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 5, "fuji_colneg_rms_48um", "fuji_af3_141e"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Fujifilm AF3-141E (Oct 2002), Superia X-TRA 800 / Press 800: 48 um diffuse RMS 5 at D-min + 1.0, Daylight type, CN-16 / C-41.",
+    },
+    {
+        "name": "Fujichrome Provia 400F",
+        "type": "color_rev",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 13, "reverse_rms_48um", "fuji_af3_207u"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Fujifilm AF3-207U, Provia 400F (RHP III): 48 um diffuse RMS 13 at +1.0 above D-min, 12x, E-6 / CR-56. Same value reported for Sensia 400.",
+    },
+    # ---- Original Agfa 2002 colour-negative editions + Aviphot aerial ----
+    {
+        "name": "Agfacolor Vista 200",
+        "type": "color_neg",
+        "iso": 200,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 4.3, "agfa_colneg_rms_48um", "agfa_films_2002"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Original pre-2005 Agfa-Gevaert (Leverkusen) Agfacolor Vista 200; F-AF-E5 (10/2002): 48 um diffuse RMS 4.3 at visual diffuse D=1.0. Distinct from the later AgfaPhoto-era Agfa Vista 200 proxy; density basis assumed net.",
+    },
+    {
+        "name": "Agfacolor Vista 400",
+        "type": "color_neg",
+        "iso": 400,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 4.5, "agfa_colneg_rms_48um", "agfa_films_2002"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Original pre-2005 Agfa-Gevaert (Leverkusen) Agfacolor Vista 400; F-AF-E5 (10/2002): 48 um diffuse RMS 4.5 at visual diffuse D=1.0. Distinct from the later AgfaPhoto-era Agfa Vista 400 proxy; density basis assumed net.",
+    },
+    {
+        "name": "Agfa Aviphot Color X100 PE1",
+        "type": "color_neg",
+        "iso": 100,
+        "morph": "cubic",
+        "grain": ("rms_diffuse", 6.0, "agfa_colneg_rms_48um", "agfa_aviphot_x100"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "Agfa Aviphot Color X100 PE1 technical data (2004-06-15): 48 um diffuse RMS 6.0 at visual diffuse D=1.0, 5500 K daylight, AP 70 / C-41 3:17. Unmasked aerial film on a 0.10 mm polyester base; density basis assumed net.",
     },
 ]
 
@@ -762,6 +981,8 @@ PUSH = {
     },
 }
 EI_RANGE = {
+    "Fuji Neopan 400": {"min": 200, "max": 3200, "source": "fuji_neopan_guide", "confidence": "datasheet"},
+    "Fuji Neopan 1600": {"min": 400, "max": 3200, "source": "fuji_neopan_guide", "confidence": "datasheet"},
     "Ilford Delta 100": {"min": 50, "max": 200, "source": "ilford_delta100"},
     "Ilford Delta 400": {"min": 200, "max": 3200, "source": "ilford_delta400"},
     "Ilford Delta 3200": {"min": 1000, "max": 6400, "source": "ilford_delta3200"},
@@ -775,8 +996,24 @@ EI_RANGE = {
     "Kodak Ektachrome E100": {"min": 100, "max": 200, "source": "kodak_e4000"},
     "Fuji Provia 400X": {"min": 280, "max": 1600, "source": "fuji_provia400x"},
     "CineStill 400D": {"min": 200, "max": 800, "source": "cinestill_400d"},
+    "Kodak T-Max P3200": {"min": 800, "max": 6400, "source": "kodak_f4001", "confidence": "datasheet"},
 }
+# Measured extended-development series on one stock/process/aperture/density.
+# Values are absolute 48 um RMS in the same units as graininess.rms_diffuse.
+DEVELOPMENT_SERIES = {
+    "Kodak Aerocolor IV 2460": {
+        "points": [
+            {"stops": 0.0, "rms": 8.5, "label": "Push 0, 3:15 (195 s), ISO A 80"},
+            {"stops": 0.322, "rms": 13.0, "label": "Push 2, +60 s (4:15), ISO A 100"},
+            {"stops": 0.644, "rms": 15.5, "label": "Push 4, +120 s (5:15), ISO A 125"},
+        ],
+        "source": "kodak_aerocolor",
+        "conditions": "C-41 at 38 C; net green diffuse D=1.0; 48 um aperture. Stops are log2(EI/80) shifts realized by the datasheet development times.",
+    },
+}
+
 ANTI_HALATION = {
+    "Fuji Natura 1600": "Anti-halation layer above film base (013AR313B, §9).",
     "Ilford HP5 Plus": "Anti-halation backing that clears during development (sheet film).",
     "Ilford FP4 Plus": "Anti-halation backing that clears during development (sheet film).",
     "CineStill 50D": "Anti-halation layer removed, producing soft halation.",
@@ -784,6 +1021,7 @@ ANTI_HALATION = {
     "CineStill 400D": "Anti-halation layer removed, producing soft halation.",
 }
 RESOLVING = {
+    'CineStill BwXX': (32, 100),
     "Kodak T-Max 100": (63, 200),
     "Kodak T-Max 400": (50, 200),
     "Fuji Acros 100": (60, 200),
@@ -794,6 +1032,9 @@ RESOLVING = {
     "Fuji Pro 160S": (63, 125),
     "Fuji Pro 400H": (50, 125),
     "Fuji Superia 400": (50, 125),
+    "Fuji C200": (50, 125),
+    "Fuji Natura 1600": (50, 125),
+    "Kodak T-Max P3200": (40, 125),
 }
 
 # Long/short-exposure (reciprocity) compensation, where the datasheet is explicit.
@@ -845,6 +1086,7 @@ RECIPROCITY = {
 # ---------------------------------------------------------------------------
 ISO_SIZE = {
     50: 0.45,
+    80: 0.48,
     100: 0.50,
     125: 0.55,
     160: 0.55,
@@ -907,6 +1149,42 @@ MORPHOLOGY_CRYSTAL = {
 }
 PROCESS_BASE = {"bw_neg": "B&W", "color_neg": "C-41", "color_rev": "E-6"}
 
+# Kodak 135-format tables only. Keep print perception separate from density RMS.
+LARGER_PRINT_PGI = {
+    'Kodak Ektar 100': (38, 66),
+    'Kodak Portra 160': (50, 79),
+    'Kodak Portra 400': (59, 89),
+    'Kodak Portra 800': (70, 99),
+}
+
+conditions = {
+    'Kodak Vision3 500T': 'Green-channel RMS at D-min+1.0 vector-digitized from H-1-5219t p.4 chart TI2647C; modified measuring techniques.',
+    'Kodak Vision3 50D': 'Green-channel RMS at D-min+1.0 vector-digitized from H-1-5203t p.4; modified measuring techniques.',
+    'Kodak Vision3 250D': 'Green-channel RMS at D-min+1.0 raster-digitized from H-1-5207 March 2026 AHU revision p.3; modified measuring techniques.',
+    'Fuji Natura 1600': 'Fujicolor NATURA 1600, 013AR313B, p. 3, §10',
+    'CineStill 400D': 'Derived from Kodak Vision3 250D H-1-5207 green-channel curve (5.97 at D-min+1.0); CineStill states modified C-41 formulation.',
+    'CineStill 50D': 'Derived from Kodak Vision3 50D H-1-5203t green-channel curve (4.36 at D-min+1.0); rem-jet removed, C-41 cross-process.',
+    'CineStill 800T': 'Derived from Kodak Vision3 500T H-1-5219t green-channel curve (7.03 at D-min+1.0); rem-jet removed, rated EI 800 in C-41.',
+    'CineStill BwXX': 'Eastman Double-X 5222 reference, tungsten, D-96 at 21 °C (Kodak H-1-5222, March 2026, p. 2). Scan profiles take priority at EI 250 and EI 1000.',
+    'Kodak Tri-X 400': 'HC-110 dilution B at 20 °C, 12× magnification',
+    'Kodak T-Max 100': 'D-76 at 20 °C, 12× magnification',
+    'Kodak T-Max 400': 'D-76 at 20 °C, 12× magnification',
+    'Fuji Acros 100': 'Microfine, 12× magnification',
+    'Fuji Provia 400X': 'Fujifilm reports +1.0; interpreted as density above minimum',
+    'Kodak T-Max P3200': 'EI 800 nominal; D-76 at 20 °C, 12× magnification',
+    'Kodak Aerocolor IV 2460': 'Aerial negative on clear Estar base; net green diffuse D=1.0, C-41 3:15 at 38 °C; 48 µm',
+    'Agfacolor Vista 100': 'Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen',
+    'Agfacolor Vista 800': 'Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen',
+    'Agfachrome CTprecisa 200': 'Diffuse visual D=1.0, daylight reversal; base subtraction not stated, assumed net; pre-2005 Leverkusen',
+    'Agfa CT Precisa 100': 'Diffuse visual D=1.0, daylight reversal; base subtraction not stated, assumed net; pre-2005 Leverkusen',
+    'Agfapan APX 400': 'Diffuse visual D=1.0, daylight, V(λ); base subtraction not stated, assumed net; original Leverkusen',
+    'Fujicolor NPC 160 Professional': 'AF3-141E (Oct 2002): D-min + 1.0, 48 µm, Daylight, CN-16 / C-41',
+    'Fujicolor Superia X-TRA 800': 'AF3-141E (Oct 2002): D-min + 1.0, 48 µm, Daylight, CN-16 / C-41',
+    'Fujichrome Provia 400F': 'AF3-207U: +1.0 above D-min, 48 µm, 12×; same value reported for Sensia 400',
+    'Agfacolor Vista 200': 'Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen',
+    'Agfacolor Vista 400': 'Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen',
+    'Agfa Aviphot Color X100 PE1': '5500 K daylight; diffuse visual D=1.0; base subtraction not stated, assumed net; unmasked polyester base, 3:17 AP 70 / C-41',
+}
 films = {}
 for f in FILMS:
     name = f["name"]
@@ -953,7 +1231,6 @@ for f in FILMS:
     hal_intensity = f.get("hal_intensity", "strong") if hal_enabled else None
     ei = EI_RANGE.get(name)
     push = PUSH.get(name)
-    derived = f["conf"] in ("derived", "estimated", "estimated_from_curve")
     measurement = {
         "at_density": 1.0 if metric else None,
         "aperture_um": 48 if metric else None,
@@ -967,9 +1244,19 @@ for f in FILMS:
             "print_size_in": "4x6",
             "viewing_distance_in": 14,
         }
-    elif name == "Kodak Ektachrome E100":
+        if name == 'Kodak Ektar 100':
+            measurement['upper_bound_exclusive'] = 25
+        if name in LARGER_PRINT_PGI:
+            measurement['pgi_8x10'], measurement['pgi_16x20'] = LARGER_PRINT_PGI[name]
+    elif name in ('Kodak Ektachrome E100', 'Fuji Velvia 100'):
         measurement.update(at_density=1.0, aperture_um=48, density_basis="gross")
-    elif name == "Kodak Tri-X 400":
+    elif name in (
+        'Kodak Tri-X 400', 'Kodak T-Max 100', 'Kodak T-Max 400', 'Kodak T-Max P3200',
+        'Kodak Aerocolor IV 2460', 'CineStill BwXX',
+        'Agfacolor Vista 100', 'Agfacolor Vista 200', 'Agfacolor Vista 400', 'Agfacolor Vista 800',
+        'Agfachrome CTprecisa 200', 'Agfa CT Precisa 100', 'Agfapan APX 400',
+        'Agfa Aviphot Color X100 PE1',
+    ) or (name.startswith(('Fuji ', 'Fujicolor ', 'Fujichrome ')) and f['conf'] == 'datasheet'):
         measurement.update(at_density=1.0, aperture_um=48, density_basis="net")
     elif name in ("Ilford HP5 Plus", "Ilford FP4 Plus"):
         measurement.update(
@@ -979,6 +1266,8 @@ for f in FILMS:
         )
     elif f["conf"] != "datasheet":
         measurement.update(at_density=None, aperture_um=None)
+    if name in conditions:
+        measurement['conditions'] = conditions[name]
 
     films[name] = {
         "type": f["type"],
@@ -1008,7 +1297,7 @@ for f in FILMS:
                 "sigma": "sigma/super-fine",
                 "cubic": "cubic_silver_halide",
             }[f["morph"]],
-            "source": "wikipedia_tabular",
+            "source": "fuji_natura1600" if name == "Fuji Natura 1600" else "wikipedia_tabular",
             "confidence": "documented_general",
         },
         "grain_size_um": grain_size(f["iso"], f["morph"]),
@@ -1029,7 +1318,7 @@ for f in FILMS:
             "confidence": "derived" if hal_enabled else "assumed",
         },
         "push": (
-            {**push, "confidence": "derived" if derived else "datasheet"}
+            {**push, "confidence": "datasheet" if f["conf"] == "datasheet" else "derived"}
             if push
             else None
         ),
@@ -1039,20 +1328,33 @@ for f in FILMS:
                 "min": ei["min"],
                 "max": ei["max"],
                 "source": ei["source"],
-                "confidence": "derived" if derived else "datasheet",
+                "confidence": ei.get("confidence", "datasheet" if f["conf"] == "datasheet" else "derived"),
             }
             if ei
             else None
         ),
         "anti_halation": ANTI_HALATION.get(name),
+        "development_series": DEVELOPMENT_SERIES.get(name),
         "reciprocity": RECIPROCITY.get(name),
         "notes": f.get("note", ""),
         "app_baseline": app_baseline,
     }
 
+bwxx = films['CineStill BwXX']
+bwxx['morphology']['source'] = 'kodak_5222'
+bwxx['grain_size_um'].pop('source')
+bwxx['grain_size_um'].update(min=0.3, mean=0.72, max=1.6, sigma=0.32,
+    basis='Classic cubic motion-picture B&W emulsion range scaled to ISO 250; crystal size not directly published on H-1-5222.')
+bwxx['clustering'] = {'source':'grainifier_bwxx', 'confidence':'unverified'}
+bwxx['push'] = {'rated': 250, 'ei': [250, 500, 1000], 'stops': 2, 'src': 'cinestill_bwxx', 'confidence': 'derived'}
+bwxx['push_stops'] = 2
+bwxx['ei_range'] = {'min': 200, 'max': 1600, 'source': 'cinestill_bwxx', 'confidence': 'derived'}
+if films.keys() != cur.keys():
+    raise SystemExit('Film catalogue mismatch; refusing to drop a stock on rebuild')
+
 out = {
     "schema_version": 1,
-    "description": "Sourced grain characterisation for the app's 37 film stocks. "
+    "description": f"Sourced grain characterisation for the app's {len(films)} film stocks. "
     "'datasheet' = manufacturer-published value; 'derived' = computed from a "
     "published parent film; 'estimated' = not published, literature/class based.",
     "methodology_sources": [
@@ -1094,7 +1396,15 @@ for name, f in films.items():
         "resolving_power_lines_mm": f["resolving_power_lines_mm"],
         "anti_halation": f["anti_halation"],
         "halation": f["halation"],
+        "development_series": f["development_series"],
     }
+    if name == 'CineStill BwXX':
+        # The scan measures texture, not a cluster count or a developer table.
+        item = slim['films'][name]
+        item.pop('anti_halation')
+        item['clustering'] = {'confidence': 'unverified'}
+        item['push'] = {k: v for k, v in f['push'].items() if k != 'src'}
+        item['ei_range'] = {k: v for k, v in f['ei_range'].items() if k != 'source'}
 write_json(os.path.join(ROOT, "grain_model.json"), slim)
 
 # Keep the legacy app data in sync with the sourced model so fixed.json no
@@ -1124,11 +1434,13 @@ def sync_fixed_metadata(fixed, model_films):
                 processing.append(f"EI {ei['min']}-{ei['max']} (push up to {stops:.1f} stops)")
             else:
                 processing.append(f"EI {ei['min']}-{ei['max']}")
-        fi["processing"] = processing
+        fi["processing"] = ['B&W', 'D-96', 'D-76', 'HC-110'] if name == 'CineStill BwXX' else processing
         ts = fx.setdefault("technical_specs", {})
         ts["crystal_structure"] = MORPHOLOGY_CRYSTAL[f["morphology"]["family"]]
         hal = f["halation"]
-        if hal["enabled"]:
+        if name == 'CineStill BwXX':
+            ts['halation'] = 'none (grey acetate base with anti-halation dye)'
+        elif hal["enabled"]:
             ts["halation"] = f"{hal['intensity']} red/orange halation around highlights"
         else:
             ts["halation"] = "none (anti-halation layer)"
@@ -1153,7 +1465,8 @@ for name, f in out["films"].items():
     if f["resolving_power_lines_mm"]:
         check_source(f["resolving_power_lines_mm"]["source"], f"{name}.resolving_power.source")
     check_source(f["morphology"]["source"], f"{name}.morphology.source")
-    check_source(f["grain_size_um"]["source"], f"{name}.grain_size_um.source")
+    if f['grain_size_um'].get('source') or f['grain_size_um']['confidence'] != 'estimated':
+        check_source(f["grain_size_um"]["source"], f"{name}.grain_size_um.source")
     check_source(f["clustering"]["source"], f"{name}.clustering.source")
     if f["halation"]["source"] is not None:
         check_source(f["halation"]["source"], f"{name}.halation.source")
@@ -1161,6 +1474,8 @@ for name, f in out["films"].items():
         check_source(f["push"]["src"], f"{name}.push.src")
     if f["ei_range"]:
         check_source(f["ei_range"]["source"], f"{name}.ei_range.source")
+    if f["development_series"]:
+        check_source(f["development_series"]["source"], f"{name}.development_series.source")
     for key in ("base_rgb", "variation_rgb"):
         _ = f["app_baseline"]["grain_color"].get(key)
     rec = f["reciprocity"]
@@ -1177,8 +1492,8 @@ if missing:
 lines = [
     "# Grain data sources",
     "",
-    ("Collected to characterise the 37 film stocks. Primary sources are manufacturer "
-    "data sheets; anything not published by the manufacturer is marked `estimated`/`derived`."),
+    (f"Sources for {len(films)} stocks. See `DATA_REQUIREMENTS.md` for catalogue confidence "
+    "and `SIMULATION_MODEL.md` for scan profiles, optional developer fits and colour models."),
     "",
 ]
 for sid, s in SOURCES.items():

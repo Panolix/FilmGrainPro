@@ -5,8 +5,12 @@ Exits non-zero with a list of problems if the film data files drift apart,
 carry dangling source references, or use values the renderer cannot handle.
 """
 import json
+import math
 import os
 import sys
+from itertools import pairwise
+
+from build_dye_response import build, interpolate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -45,11 +49,20 @@ sets = {
     "imagecolors.json": set(imagecolors),
 }
 base = sets["fixed.json"]
-check(len(base) == 37, f"expected 37 films, found {len(base)} in fixed.json")
+check(len(base) == 50, f"expected 50 films, found {len(base)} in fixed.json")
 for label, names in sets.items():
     check(names == base, f"{label} film keys differ: missing={sorted(base - names)} extra={sorted(names - base)}")
 
 sources = grain_data["sources"]
+study = read_json(os.path.join(ROOT, 'developer_rms.json'))
+check(study['source'] in sources and study['aperture_um'] == 48
+      and study['optical_density'] == 1.0 and study['density_basis'] == 'unspecified',
+      'Check developer study source and density assumptions')
+check(len(study['films']) == 6, 'Developer study coverage')
+for name, choices in study['films'].items():
+    check(grain_model.get(name, {}).get('type') == 'bw_neg', f'{name}: expected B&W stock')
+    check(set(choices) == {'D-76', 'XTOL', 'Rodinal'} and all(0 < v < 50 for v in choices.values()),
+          f'{name}: invalid developer RMS references')
 allowed_sources = set(sources) | {"app_baseline", "app_baseline (unverified)"} | set(
     grain_data.get("methodology_sources", [])
 )
@@ -66,6 +79,8 @@ for name, film in grain_data["films"].items():
         refs.append(("push", film["push"].get("src")))
     if film.get("ei_range"):
         refs.append(("ei_range", film["ei_range"].get("source")))
+    if film.get("development_series"):
+        refs.append(("development_series", film["development_series"].get("source")))
     if film.get("reciprocity"):
         refs.append(("reciprocity", film["reciprocity"].get("source")))
     for chart_name, chart in film.get("curves", {}).items():
@@ -81,15 +96,46 @@ for name, film in grain_data["films"].items():
     check(g_conf in ("datasheet", "derived", "estimated_from_curve", "estimated"), f"{name}.graininess invalid confidence {g_conf!r}")
     check(graininess.get("density_basis") in (None, "net", "gross"), f"{name}.graininess invalid density_basis")
     if g_metric == "pgi":
+        if name == 'Kodak Ektar 100':
+            check(graininess.get('upper_bound_exclusive') == 25 and graininess['value'] < 25,
+                  'Ektar 100: Kodak reports a bound for 4×6, not a point measurement')
+        if name.startswith(('Kodak Portra', 'Kodak Ektar')):
+            check(graininess['value'] < graininess.get('pgi_8x10', 0) < graininess.get('pgi_16x20', 0),
+                  f'{name}: check the 135-format PGI enlargement table')
         check(graininess.get("aperture_um") is None and graininess.get("at_density") is None,
               f"{name}: PGI must not carry a transmission aperture/density")
     if name in ("Ilford HP5 Plus", "Ilford FP4 Plus"):
         check(graininess.get("aperture_um") is None and graininess.get("at_density") is None,
               f"{name}: motion-picture fact sheet does not specify aperture/density")
-    if name == "Kodak Ektachrome E100":
-        check(graininess.get("density_basis") == "gross", f"{name}: E100 density must be labelled gross")
-    if name == "Kodak Tri-X 400":
-        check(graininess.get("density_basis") == "net", f"{name}: Tri-X density must be labelled net")
+    if graininess.get('aperture_um') is not None:
+        basis = 'gross' if name in ('Kodak Ektachrome E100', 'Fuji Velvia 100') else 'net'
+        check(graininess.get('density_basis') == basis and graininess.get('at_density') == 1.0,
+              f'{name}: check 48 µm reference density and basis')
+    if name == 'CineStill BwXX':
+        check(graininess.get('value') == 14 and g_conf == 'derived' and graininess.get('source') == 'kodak_5222',
+              'BwXX must identify its Kodak H-1-5222 parent measurement')
+    if name == 'Fuji Natura 1600':
+        check(graininess.get('source') == 'fuji_natura1600' and g_conf == 'datasheet'
+              and graininess.get('value') == 7 and graininess.get('aperture_um') == 48,
+              'NATURA 1600: verify against Fujifilm 013AR313B §10')
+    if name in ('Fuji Neopan 400', 'Fuji Neopan 1600'):
+        ei = film['ei_range']
+        check(ei['source'] == 'fuji_neopan_guide' and ei['min'] == (200 if name.endswith(' 400') else 400)
+              and ei['max'] == 3200 and ei['confidence'] == 'datasheet' and g_conf == 'estimated',
+              f'{name}: EI range and grain strength have different sources')
+    series = film.get("development_series")
+    if series:
+        pts = series.get("points", [])
+        check(len(pts) >= 2 and pts[0]["stops"] == 0 and pts[0]["rms"] == film["graininess"]["value"],
+              f"{name}: development series must start at normal development and match graininess value")
+        check(all(a["stops"] < b["stops"] and a["rms"] < b["rms"] for a, b in pairwise(pts)),
+              f"{name}: development series must rise monotonically")
+        check(series.get("source") in sources, f"{name}: development series source missing")
+        check(grain_model[name].get("development_series") == series,
+              f"{name}: grain_model development_series differs from grain_data")
+    else:
+        check(grain_model[name].get("development_series") is None,
+              f"{name}: unexpected development_series in grain_model")
     if name in grain_model:
         gm_cluster = grain_model[name].get("clustering")
         check(isinstance(gm_cluster, dict) and gm_cluster.get("confidence") == "unverified",
@@ -123,7 +169,8 @@ for name, model in grain_model.items():
     gi = model["graininess"] or {}
     check(gi.get("scale") in ("kodak_pgi_35mm_4x6", "fuji_colneg_rms_48um", "kodak_mp_neg_rms_48um",
                               "reverse_rms_48um", "kodak_bw_rms_48um", "ilford_bw_rms_48um",
-                              "fuji_bw_rms_48um", "third_party_estimate"), f"{name}: unknown scale")
+                              "fuji_bw_rms_48um", "agfa_colneg_rms_48um", "agfa_reverse_rms_48um",
+                              "agfa_bw_rms_48um", "third_party_estimate"), f"{name}: unknown scale")
     check(model["halation"]["enabled"] in (True, False), f"{name}: halation enabled not bool")
     if model["type"] == "color_neg" and model["graininess"]["scale"] == "reverse_rms_48um":
         errors.append(f"{name}: colour negative must not use reverse_rms_48um")
@@ -164,6 +211,55 @@ for name, m in more.items():
         check(all(abs(val - 1.0) < 1e-9 for val in co.values()), f"{name}: B&W crossover must be 1.0 sentinel")
     else:
         check(all(0.0 <= val < 1.0 for val in co.values()), f"{name}: colour crossover out of range")
+
+c41 = read_json(os.path.join(ROOT, 'c41_response.json'))
+check(set(c41) == {k for k, v in grain_model.items() if v['graininess']['metric'] == 'pgi'},
+      'C-41 characteristic curves must cover the six Kodak print films')
+for name, chart in c41.items():
+    samples = chart['rgb']
+    check(chart['source'] == grain_model[name]['graininess']['source'], f'{name}: mismatched C-41 edition')
+    check(len(samples) >= 35 and -2 <= chart['first_log_h'] <= -1.5, f'{name}: incomplete exposure span')
+    check(all(len(row) == 3 and 0 < row[0] < row[1] < row[2] < 4 for row in samples),
+          f'{name}: invalid Status M densities')
+    # The printed Gold blue curve has a small dip near the toe.
+    check(all(-0.025 <= b-a < 0.15 for col in zip(*samples, strict=True) for a,b in pairwise(col)),
+          f'{name}: irregular curve step')
+    anchor = round(-10 * chart['first_log_h'])
+    check(abs(samples[anchor][0] - sum(chart['red_gray_range']) / 2) < 0.001,
+          f'{name}: invalid gray-card reference')
+
+profiles = read_json(os.path.join(ROOT, 'measured_profiles.json'))
+kernels = read_json(os.path.join(ROOT, 'scan_kernels.json'))
+check(set(kernels) == {'hp5-plus-ei1600-1pass', 'bwxx-1pass', 'bwxx-push2'}, 'scan kernel coverage')
+for profile in [*profiles['scan_profiles'].values(), *profiles['reference_scan_profiles'].values()]:
+    name = profile['id']
+    check(profile['dpi'] == 4000 and profile['pixel_pitch_um'] == 6.35, f'{name}: unexpected scan scale')
+    bins = {b['d_mid']: b for b in profile['density_bins']}
+    last = -1
+    for b in kernels[name]:
+        check(b['d'] > last and b['count'] >= 20, f'{name}: invalid density bin')
+        check(len(b['taps']) == 49 and abs(sum(v*v for v in b['taps'])-1) < 1e-5, f'{name}: invalid spatial kernel')
+        check(abs(b['sigma']-bins[b['d']]['sigma_grain_common']) < 1e-5, f'{name}: amplitude mismatch')
+        last = b['d']
+    check(len(kernels[name]) >= 20, f'{name}: incomplete density profile')
+dyes = read_json(os.path.join(ROOT, 'dye_response.json'))
+check(dyes == build(), 'Dye coefficients have changed: run python3 tools/build_dye_response.py')
+check(dyes.keys() == profiles['datasheet_granularity_curves'].keys(), 'Missing VISION3 dye response')
+for name, curve in profiles['datasheet_granularity_curves'].items():
+    check(name in grain_model, f'{name}: missing film model')
+    for channel in ('red', 'green', 'blue'):
+        points = curve['channels'][channel]['points']
+        ds = [pt['d_above_dmin'] for pt in points]
+        check(ds == sorted(set(ds)) and len(ds)>1 and all(pt['rms']>0 for pt in points), f'{name}: unusable {channel} curve')
+        es = [pt['log_e'] for pt in points]
+        check(es == sorted(set(es)), f'{name}: expected increasing {channel} log exposure')
+    previous = -1
+    for record in dyes[name]:
+        check(record['d'] > previous, f'{name}: invalid order in dye response')
+        previous = record['d']
+        for ch, row in zip(('red', 'green', 'blue'), record['mix'], strict=True):
+            expected = interpolate(curve['channels'][ch]['points'], record['log_e'], 'rms')
+            check(len(row) == 3 and abs(math.hypot(*row)-expected) < 2e-6, f'{name}: {ch} RMS mismatch')
 
 if errors:
     print(f"Data validation failed with {len(errors)} problem(s):", file=sys.stderr)

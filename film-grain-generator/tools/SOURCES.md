@@ -1,6 +1,6 @@
 # Grain data sources
 
-Collected to characterise the 37 film stocks. Primary sources are manufacturer data sheets; anything not published by the manufacturer is marked `estimated`/`derived`.
+Sources for 50 stocks. See `DATA_REQUIREMENTS.md` for catalogue confidence and `SIMULATION_MODEL.md` for scan profiles, optional developer fits and colour models.
 
 ## kodak_e4000
 - **KODAK PROFESSIONAL EKTACHROME Film E100 - Technical Data E-4000 (rev. 8-18)**
@@ -21,6 +21,21 @@ Collected to characterise the 37 film stocks. Primary sources are manufacturer d
 - **FUJICOLOR C200 - Product Information Bulletin AF3-0249E**
 - https://asset.fujifilm.com/www/us/files/2019-09/cce1e1943550fc3e76c22411066f0100/films_c200_datasheet_01.pdf
 - Provides: Diffuse RMS granularity 4 (48 um aperture, density 1.0 above minimum density); resolving power 50/125
+
+## fuji_natura1600
+- **FUJICOLOR NATURA 1600, Product Information Bulletin 013AR313B (Japan, April 2006)**
+- https://asset.fujifilm.com/www/jp/files/2024-04/96b634a89ec6a5abda6b70437f4d75a4/datasheet_natura1600_01.pdf
+- Provides: p. 1: Nano-structured Sigma grain; p. 3, §§9–11: anti-halation layer, diffuse RMS 7 (48 µm diameter, D-min + 1.0), resolving power 50/125 lines/mm
+
+## fuji_neopan_guide
+- **Fujifilm Professional Data Guide AF3-207U (2005)**
+- https://asset.fujifilm.com/www/us/files/2020-03/85d928f44b0df3b2a95913e46608881d/ProfessionalFilmDataGuide.pdf
+- Provides: pp. 72–73: Neopan 400 Professional EI 200–3200 and Neopan 1600 Professional EI 400–3200; pp. 76–78: processing tables. Grain response remains estimated.
+
+## schmidt_granularity
+- **Bernhard W. Schmidt, Method grain, §3 results table**
+- https://www.bernhard-w-schmidt.de/en/methodgrain
+- Provides: Optional B&W developer references in developer_rms.json: fitted 48 µm equivalent RMS at optical D=1. Study conditions vary; base subtraction unspecified.
 
 ## kodak_f4017
 - **KODAK PROFESSIONAL TRI-X 400 Film - Technical Data F-4017 (2007)**
@@ -45,7 +60,7 @@ Collected to characterise the 37 film stocks. Primary sources are manufacturer d
 ## kodak_e4046
 - **KODAK PROFESSIONAL EKTAR 100 Film - E-4046 (2016)**
 - https://125px.com/docs/film/kodak/e4046_ektar_100-2016.pdf
-- Provides: Print Grain Index table (35 mm, 4x6 in / 4.4x)
+- Provides: 35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: <25, 38, 66. The renderer retains 24 as its relative index input only.
 
 ## kodak_e7022
 - **KODAK GOLD 200 Film - E-7022 (2016)**
@@ -60,22 +75,22 @@ Collected to characterise the 37 film stocks. Primary sources are manufacturer d
 ## kodak_e4051
 - **KODAK PROFESSIONAL PORTRA 160 Film - E-4051 (2016)**
 - https://125px.com/docs/film/kodak/e4051_Portra_160-2016.pdf
-- Provides: Print Grain Index table (35 mm, 4x6 in / 4.4x)
+- Provides: 35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: 28, 50, 79
 
 ## kodak_e4050
 - **KODAK PROFESSIONAL PORTRA 400 Film - E-4050 (2016)**
 - https://125px.com/docs/film/kodak/e4050_portra_400-2016.pdf
-- Provides: Print Grain Index table (35 mm, 4x6 in / 4.4x)
+- Provides: 35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: 37, 59, 89
 
 ## kodak_e4040
 - **KODAK PROFESSIONAL PORTRA 800 Film - E-4040 (2016)**
 - https://125px.com/docs/film/kodak/e4040_portra_800-2016.pdf
-- Provides: Print Grain Index table (35 mm, 4x6 in / 4.4x)
+- Provides: 35 mm Print Grain Index at 4.4×, 8.8× and 17.8×: 48, 70, 99
 
 ## kodak_e58
 - **KODAK Publication E-58 - Print Grain Index (2000)**
 - https://125px.com/docs/techpubs/kodak/e58-2000_07.pdf
-- Provides: PGI method/scale: 2 units = 1 jnd, PGI 25 = visual graininess threshold
+- Provides: PGI 25 is the approximate visual threshold; 2 units for a 50% just-noticeable difference (product sheets quote 4 units for 90% of observers)
 
 ## kodak_vision3_500t
 - **KODAK VISION3 500T 5219 - Technical Information TI2647**
@@ -216,4 +231,54 @@ Collected to characterise the 37 film stocks. Primary sources are manufacturer d
 - **Kofron & Booms, 'KODAK T-Grain Emulsions in Color Films', J. Soc. Photogr. Sci. Tech. Japan 49(6), 1986**
 - https://www.jstage.jst.go.jp/article/photogrst1964/49/6/49_6_499/_pdf
 - Provides: Tabular grain dimensions: equivalent circular diameter 2.33 um, thickness 0.12 um (aspect 22.6:1) for an experimental emulsion; 3:1-5:1 aspect for production tabular colour emulsions; cubic reference emulsions ~1-1.4 um. Class-level size ranges only.
+
+## kodak_5222
+- **EASTMAN DOUBLE-X Negative Film 5222 / 7222 Technical Data (H-1-5222)**
+- https://www.kodak.com/content/products-brochures/motion-picture/EASTMAN-DOUBLE-X-technical-information.pdf
+- Provides: H-1-5222, March 2026, p. 2: RMS 14 at net visual D=1.0, 48 µm aperture, tungsten, D-96 at 21 °C. Resolving power 32/100 lines/mm. Parent reference for BwXX.
+
+## cinestill_bwxx
+- **New Black and White Film from CineStill! Limited Release of Double-X**
+- https://cinestillfilm.com/blogs/news/new-black-and-white-film-from-cinestill-limited-release-of-double-x
+- Provides: BwXX and Eastman Double-X 5222; EI 250 daylight / 200 tungsten, push up to EI 1600 with some developers.
+
+## grainifier_bwxx
+- **grainifier v0.1.0 measured Double-X 5222 profile (bwxx-1pass.json, CC BY 4.0)**
+- https://doi.org/10.5281/zenodo.22170495
+- Provides: 124 single-pass 4000 dpi Nikon Coolscan V ED frames of Double-X 5222 EI 250: density-binned sigma_D, scanner noise estimate, autocorrelation, 2-D NPS.
+
+## kodak_f4001
+- **KODAK PROFESSIONAL T-MAX P3200 Film - Technical Data F-4001 (Rev. 3-18)**
+- https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf
+- Provides: Image Structure: diffuse RMS granularity 18 (48 um aperture, net diffuse D=1.0, D-76 at 20 C, EI 800).
+
+## kodak_aerocolor
+- **KODAK AEROCOLOR IV Negative Film 2460 - Data Sheet AS-2652 (New 10-09)**
+- https://www.kodak.com/content/pdfs/amc/KODAK-AEROCOLOR-IV-Negative-Film-2460-datasheet-en.pdf
+- Provides: Image Structure & Processing: net green diffuse RMS 8.5 at ISO A 80 (C-41 3:15), 13.0 at ISO A 100 (+60 s), 15.5 at ISO A 125 (+120 s); 48 um aperture, D=1.0.
+
+## agfa_films_2002
+- **AGFA consumer film range, F-AF-E5 (10/2002, 5th edition, Leverkusen)**
+- https://pixls-discuss.s3.dualstack.us-east-1.amazonaws.com/original/3X/d/7/d7e48196d8cbed1b113474864c6db16606702a46.pdf
+- Provides: 48 um diffuse RMS at visual diffuse D=1.0: Agfacolor Vista 100 4.0, Vista 200 4.3, Vista 400 4.5, Vista 800 5.0; Agfachrome CTprecisa 100 10.0, 200 12.0. Pre-2005 Leverkusen only.
+
+## agfa_films_2003
+- **AGFA Professional film range, F-PF-E3 (2003, Leverkusen)**
+- https://www.tate.org.uk/documents/598/page_6_7_agfa_stocks_0.pdf
+- Provides: 48 um diffuse RMS at visual diffuse D=1.0: Agfapan APX 400 14.0. Original Leverkusen APX; distinct from later AgfaPhoto APX New.
+
+## fuji_af3_141e
+- **Fujifilm Professional Data Guide AF3-141E (2002-10-07)**
+- https://files.fotopolis.pl/download/FUJIFILM_PROFESSIONAL_DATA_GUIDE_2002.pdf
+- Provides: Diffuse RMS granularity at D-min + 1.0 (48 um aperture): Fujicolor NPC 160 Professional 4.0; Fujicolor Superia X-TRA 800 / Press 800 5.0.
+
+## agfa_aviphot_x100
+- **Agfa Aviphot Color X100 PE1 - Technical Data (2004-06-15)**
+- http://www.agfa.com/docs/sp/aerial/aviphot_x100_2004-06-15_en.pdf
+- Provides: Granularity section: 48 um diffuse RMS 6.0 at visual diffuse D=1.0, 5500 K daylight, AP 70 / C-41 3:17, unmasked polyester base (0.10 mm base, 0.127 mm total).
+
+## fuji_af3_207u
+- **Fujifilm Professional Film Data Guide AF3-207U**
+- https://asset.fujifilm.com/www/us/files/2020-03/3ab271f46f8d71c7e4c91bcedb7de050/ProfessionalFilmDataGuide.pdf
+- Provides: Diffuse RMS granularity at D-min + 1.0 (48 um aperture, 12x): Fujichrome Provia 400F 13 (same value reported for Sensia 400).
 

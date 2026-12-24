@@ -27,6 +27,8 @@ not bundle or spawn an external inference engine or sidecar binary.
 
 ## Film data sources
 
+See [data and photograph attribution](film-grain-generator/THIRD_PARTY_ATTRIBUTION.md) for the CC BY 4.0 grainifier profiles by Pontus Fyhr, derived scan kernels, Bernhard W. Schmidt's developer measurements, Kodak dye curves, python-colormath Status M weights (BSD-3-Clause), and the public domain SpaceX photograph. The app packages `THIRD_PARTY_ATTRIBUTION.md` and `SOURCES.md` together under `resources/licenses/`.
+
 The sourced film granularity and datasheet references used by the grain model
 are catalogued in
 [`film-grain-generator/tools/SOURCES.md`](film-grain-generator/tools/SOURCES.md).

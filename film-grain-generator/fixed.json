@@ -69,7 +69,8 @@
         "mixed light"
       ],
       "processing": [
-        "B&W"
+        "B&W",
+        "EI 200-3200 (push up to 3.0 stops)"
       ],
       "era": "1990s-2018 (discontinued)",
       "price_category": "mid-range",
@@ -1874,7 +1875,8 @@
         "indoor ambient"
       ],
       "processing": [
-        "B&W"
+        "B&W",
+        "EI 400-3200 (push up to 1.0 stops)"
       ],
       "era": "1990s-2013 (discontinued)",
       "price_category": "mid-range",
@@ -3334,6 +3336,1167 @@
       "cross_process_effects": "N/A",
       "age_effects": "stable emulsion over decades",
       "scanner_artifacts": "grain virtually invisible"
+    }
+  },
+  "CineStill BwXX": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.3,
+        "max": 1.6,
+        "average": 0.72
+      },
+      "shape": "irregular",
+      "edge_type": "sharp",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 800000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "2-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.6
+      },
+      "contrast": "high",
+      "color_cast": "neutral_gray",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "high",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 600,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.15,
+        "max": 0.5
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Iconic classic grain structure",
+      "Coarse grain under modern standards",
+      "High shadow contrast, wide exposure latitude"
+    ],
+    "film_info": {
+      "description": "CineStill BwXX is Eastman Double-X 5222 motion-picture black-and-white negative film factory-spooled for still photography (ISO 250 daylight / ISO 200 tungsten).",
+      "primary_uses": [
+        "Street",
+        "Documentary",
+        "Cinema stills",
+        "Available light"
+      ],
+      "characteristics": [
+        "Rich blacks",
+        "Classic cinematic contrast",
+        "Fine cubic silver grain",
+        "Broad tonal range"
+      ],
+      "famous_users": [
+        "Raging Bull",
+        "Schindler's List",
+        "Casino Royale",
+        "The Lighthouse"
+      ],
+      "ideal_conditions": [
+        "mixed light",
+        "low light",
+        "indoor ambient",
+        "flash photography"
+      ],
+      "processing": [
+        "B&W",
+        "D-96",
+        "D-76",
+        "HC-110"
+      ],
+      "era": "1959-present (Double-X 5222)",
+      "price_category": "mid-range",
+      "alternatives": [
+        "Ilford HP5 Plus",
+        "Kodak T-Max 400"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 1,
+      "iso_grain_relationship": "grain increases with higher ISO and push processing",
+      "halation": "none (grey acetate base with anti-halation dye)",
+      "cross_process_effects": "N/A (B&W film)",
+      "age_effects": "aging can increase base fog and alter grain appearance",
+      "scanner_artifacts": "minimal with modern scanners; fine grain reproduction",
+      "iso": 250
+    }
+  },
+  "Kodak T-Max P3200": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.4,
+        "max": 2.18,
+        "average": 0.99
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 2.5
+    },
+    "density_distribution": {
+      "grains_per_mm2": 900000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "3-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.15,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "neutral_gray",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 400,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 4
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Nominal EI 800 multi-speed film",
+      "Designed for push processing",
+      "Tabular T-grain emulsion"
+    ],
+    "film_info": {
+      "description": "Kodak T-Max P3200 is a high-speed tabular-grain black-and-white film nominally rated EI 800 and intended for push processing to EI 3200 and beyond.",
+      "primary_uses": [
+        "low light",
+        "concert",
+        "documentary",
+        "sports"
+      ],
+      "characteristics": [
+        "high speed",
+        "pushable",
+        "T-grain sharpness",
+        "visible grain"
+      ],
+      "famous_users": [
+        "Photojournalists",
+        "Low-light photographers"
+      ],
+      "ideal_conditions": [
+        "low light",
+        "indoors",
+        "night"
+      ],
+      "processing": [
+        "B&W",
+        "EI 800-6400 (push up to 3.0 stops)"
+      ],
+      "era": "1988-2012; reintroduced 2018",
+      "price_category": "premium",
+      "alternatives": [
+        "Ilford Delta 3200",
+        "Kodak T-Max 400"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 1,
+      "iso_grain_relationship": "coarser at EI 800 than T-Max 400 and visibly stronger with push development",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "N/A",
+      "age_effects": "good retention over time",
+      "scanner_artifacts": "grain visible in midtones and shadows, especially pushed"
+    }
+  },
+  "Kodak Aerocolor IV 2460": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.18,
+        "max": 1.01,
+        "average": 0.46
+      },
+      "shape": "Sigma grain",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 850000,
+      "pattern": "random",
+      "clustering": "light",
+      "cluster_size": "2-3_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.15,
+        "max": 0.5
+      },
+      "contrast": "medium",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "medium",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 400,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 4
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Aerial colour negative film",
+      "C-41 process",
+      "Fine grain at normal development"
+    ],
+    "film_info": {
+      "description": "Kodak Aerocolor IV 2460 is a colour negative aerial survey film on a clear polyester base, rated ISO A 80 and processed in C-41. It is also respooled for 35 mm cameras.",
+      "primary_uses": [
+        "aerial photography",
+        "daylight",
+        "fine detail"
+      ],
+      "characteristics": [
+        "very fine grain",
+        "high resolution",
+        "C-41 process",
+        "clear base"
+      ],
+      "famous_users": [
+        "Aerial survey photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "bright outdoor light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "2009-present",
+      "price_category": "specialty",
+      "alternatives": [
+        "Kodak Ektar 100",
+        "Kodak Portra 160"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "fine at normal C-41; RMS rises steeply with extended development",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour balance shifts with age",
+      "scanner_artifacts": "clear base needs black backing when scanned"
+    }
+  },
+  "Agfacolor Vista 100": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.2,
+        "max": 1.1,
+        "average": 0.5
+      },
+      "shape": "irregular",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 700000,
+      "pattern": "random",
+      "clustering": "light",
+      "cluster_size": "2-3_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "slight cyan bias",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 500,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.1,
+      "blend_mode": "multiply",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Pre-2005 Leverkusen Agfa emulsion",
+      "Fine grain colour negative",
+      "Natural colour"
+    ],
+    "film_info": {
+      "description": "Agfacolor Vista 100 is a pre-2005 Agfa-Gevaert (Leverkusen) consumer ISO 100 colour negative film. The 2002 F-AF-E5 sheet gives 48 µm diffuse RMS 4.0 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "everyday photography",
+        "travel",
+        "snapshots"
+      ],
+      "characteristics": [
+        "fine grain",
+        "natural colour",
+        "wide exposure latitude"
+      ],
+      "famous_users": [
+        "Amateur photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "mixed light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2005 (Agfa-Gevaert, Leverkusen)",
+      "price_category": "budget",
+      "alternatives": [
+        "Kodak Gold 200",
+        "Fujifilm C200"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "fine grain at ISO 100",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour fade over time",
+      "scanner_artifacts": "grain soft in shadows"
+    }
+  },
+  "Agfacolor Vista 800": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.44,
+        "max": 2.42,
+        "average": 1.1
+      },
+      "shape": "irregular",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 850000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "3-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.3,
+        "max": 0.7
+      },
+      "contrast": "medium",
+      "color_cast": "slight cyan bias",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 600,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 6
+      },
+      "overlay_opacity": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "color_variation": 0.1,
+      "blend_mode": "multiply",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Pre-2005 Leverkusen Agfa emulsion",
+      "High-speed colour negative",
+      "Visible grain"
+    ],
+    "film_info": {
+      "description": "Agfacolor Vista 800 is a pre-2005 Agfa-Gevaert (Leverkusen) consumer ISO 800 colour negative film. The 2002 F-AF-E5 sheet gives 48 µm diffuse RMS 5.0 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "low light",
+        "everyday photography",
+        "events"
+      ],
+      "characteristics": [
+        "visible grain",
+        "vivid colour",
+        "good exposure latitude"
+      ],
+      "famous_users": [
+        "Amateur photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "low light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2005 (Agfa-Gevaert, Leverkusen)",
+      "price_category": "budget",
+      "alternatives": [
+        "Kodak Portra 800",
+        "Fuji Superia X-TRA 800"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "coarser grain at ISO 800 than Vista 400",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour fade over time",
+      "scanner_artifacts": "grain visible in shadows and midtones"
+    }
+  },
+  "Agfachrome CTprecisa 200": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.22,
+        "max": 1.19,
+        "average": 0.54
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 600000,
+      "pattern": "random",
+      "clustering": "none",
+      "cluster_size": "single_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.3
+      },
+      "contrast": "high",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "very high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 200,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 3
+      },
+      "overlay_opacity": {
+        "min": 0.05,
+        "max": 0.3
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Pre-2005 Leverkusen Agfa slide film",
+      "ISO 200 colour reversal",
+      "Fine grain for its speed"
+    ],
+    "film_info": {
+      "description": "Agfachrome CTprecisa 200 is a pre-2005 Agfa-Gevaert (Leverkusen) ISO 200 colour reversal film. The 2002 F-AF-E5 sheet gives 48 µm diffuse RMS 12.0 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "landscape",
+        "travel",
+        "general slide photography"
+      ],
+      "characteristics": [
+        "moderate grain",
+        "natural colour",
+        "clean highlights"
+      ],
+      "famous_users": [
+        "Slide-film enthusiasts"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "bright outdoor light"
+      ],
+      "processing": [
+        "E-6"
+      ],
+      "era": "1990s-2005 (Agfa-Gevaert, Leverkusen)",
+      "price_category": "mid-range",
+      "alternatives": [
+        "Fuji Provia 100F",
+        "Kodak Ektachrome E100"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 4,
+      "iso_grain_relationship": "finer than Agfa 400-speed negatives but coarser than ISO 100 slides",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts under C-41",
+      "age_effects": "colour balance can shift over time",
+      "scanner_artifacts": "strong highlights clip easily"
+    }
+  },
+  "Agfapan APX 400": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.36,
+        "max": 1.98,
+        "average": 0.9
+      },
+      "shape": "irregular",
+      "edge_type": "sharp",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 800000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "3-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "neutral_gray",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 600,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.15,
+        "max": 0.5
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Original Leverkusen APX emulsion",
+      "ISO 400 black-and-white negative",
+      "Classic cubic grain"
+    ],
+    "film_info": {
+      "description": "Agfapan APX 400 is the original Agfa-Gevaert (Leverkusen) ISO 400 black-and-white negative film, distinct from later AgfaPhoto APX 400 New. The 2003 F-PF-E3 sheet gives 48 µm diffuse RMS 14.0 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "everyday photography",
+        "street",
+        "documentary"
+      ],
+      "characteristics": [
+        "classic cubic grain",
+        "good latitude",
+        "balanced contrast"
+      ],
+      "famous_users": [
+        "Street and documentary photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "low light"
+      ],
+      "processing": [
+        "B&W"
+      ],
+      "era": "1990s-2005 (Agfa-Gevaert, Leverkusen)",
+      "price_category": "budget",
+      "alternatives": [
+        "Ilford HP5 Plus",
+        "Kodak Tri-X 400"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 1,
+      "iso_grain_relationship": "moderate grain for ISO 400, more visible than APX 100",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "N/A",
+      "age_effects": "good retention over time",
+      "scanner_artifacts": "grain visible in shadows and midtones"
+    }
+  },
+  "Fujicolor NPC 160 Professional": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.21,
+        "max": 1.14,
+        "average": 0.52
+      },
+      "shape": "Sigma grain",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 650000,
+      "pattern": "random",
+      "clustering": "light",
+      "cluster_size": "2-3_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "contrast": "low-medium",
+      "color_cast": "slight green bias",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "low",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 400,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 4
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "color_variation": 0.05,
+      "blend_mode": "soft_light",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Professional portrait colour negative",
+      "ISO 160",
+      "Fine grain"
+    ],
+    "film_info": {
+      "description": "Fujicolor NPC 160 Professional is a daylight-balanced ISO 160 portrait colour negative film from Fujifilm’s 2002 professional line. AF3-141E gives 48 µm diffuse RMS 4.0 at D-min + 1.0.",
+      "primary_uses": [
+        "portrait",
+        "wedding",
+        "studio"
+      ],
+      "characteristics": [
+        "fine grain",
+        "natural skin tones",
+        "soft contrast"
+      ],
+      "famous_users": [
+        "Portrait and wedding photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "studio flash"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2005 (discontinued)",
+      "price_category": "mid-range",
+      "alternatives": [
+        "Fuji Pro 160S",
+        "Kodak Portra 160"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
+      "emulsion_layers": 4,
+      "iso_grain_relationship": "fine grain at ISO 160",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour balance shifts with age",
+      "scanner_artifacts": "smooth grain, scans well"
+    }
+  },
+  "Fujicolor Superia X-TRA 800": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.42,
+        "max": 2.29,
+        "average": 1.04
+      },
+      "shape": "Sigma grain",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 900000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "3-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "slight green bias",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "medium",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 600,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "color_variation": 0.08,
+      "blend_mode": "multiply",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "High-speed consumer colour negative",
+      "ISO 800",
+      "Fourth colour layer"
+    ],
+    "film_info": {
+      "description": "Fujicolor Superia X-TRA 800 is a consumer ISO 800 colour negative film with a fourth cyan-sensitive layer. AF3-141E gives 48 µm diffuse RMS 5.0 at D-min + 1.0.",
+      "primary_uses": [
+        "low light",
+        "everyday photography",
+        "events"
+      ],
+      "characteristics": [
+        "visible grain for its speed",
+        "vivid colour",
+        "good latitude"
+      ],
+      "famous_users": [
+        "Casual and event photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "low light",
+        "mixed light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2010s (discontinued)",
+      "price_category": "budget",
+      "alternatives": [
+        "Kodak Portra 800",
+        "Agfacolor Vista 800"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "moderate grain for ISO 800; finer than older 800-speed emulsions",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour fade over time",
+      "scanner_artifacts": "grain visible in shadows and midtones"
+    }
+  },
+  "Fujichrome Provia 400F": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 3.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 600000,
+      "pattern": "random",
+      "clustering": "none",
+      "cluster_size": "single_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "contrast": "medium",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "medium",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 300,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 4
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "ISO 400 colour reversal film",
+      "Predecessor of Provia 400X",
+      "Fine grain for its speed"
+    ],
+    "film_info": {
+      "description": "Fujichrome Provia 400F (RHP III) is the ISO 400 predecessor of Provia 400X, a daylight E-6 colour reversal film with fine grain for its speed. AF3-207U gives 48 µm diffuse RMS 13 at D-min + 1.0.",
+      "primary_uses": [
+        "landscape",
+        "travel",
+        "action"
+      ],
+      "characteristics": [
+        "moderate grain for ISO 400",
+        "vivid colour",
+        "clean highlights"
+      ],
+      "famous_users": [
+        "Slide-film enthusiasts"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "bright outdoor light"
+      ],
+      "processing": [
+        "E-6"
+      ],
+      "era": "1990s-2000s (discontinued)",
+      "price_category": "premium",
+      "alternatives": [
+        "Fuji Provia 400X",
+        "Fuji Provia 100F"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 4,
+      "iso_grain_relationship": "finer than negative films of the same speed; coarser than ISO 100 slides",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts under C-41",
+      "age_effects": "colour balance shifts over time",
+      "scanner_artifacts": "highlights clip easily"
+    }
+  },
+  "Agfacolor Vista 200": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.24,
+        "max": 1.32,
+        "average": 0.6
+      },
+      "shape": "irregular",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 720000,
+      "pattern": "random",
+      "clustering": "light",
+      "cluster_size": "2-3_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "slight cyan bias",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 500,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.1,
+      "blend_mode": "multiply",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Pre-2005 Leverkusen Agfa emulsion",
+      "Original Vista 200 (RMS 4.3)",
+      "Distinct from AgfaPhoto-era Vista"
+    ],
+    "film_info": {
+      "description": "Agfacolor Vista 200 is the original pre-2005 Agfa-Gevaert (Leverkusen) consumer ISO 200 colour negative film. The 2002 F-AF-E5 sheet gives 48 µm diffuse RMS 4.3 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "everyday photography",
+        "snapshots",
+        "travel"
+      ],
+      "characteristics": [
+        "moderate grain",
+        "vivid colour",
+        "wide exposure latitude"
+      ],
+      "famous_users": [
+        "Amateur photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "mixed light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2005 (Agfa-Gevaert, Leverkusen)",
+      "price_category": "budget",
+      "alternatives": [
+        "Agfa Vista 200",
+        "Kodak Gold 200"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "grain fine at ISO 200",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "color shifts with cross",
+      "age_effects": "colors fade with age",
+      "scanner_artifacts": "fine grain when scanned"
+    }
+  },
+  "Agfacolor Vista 400": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.36,
+        "max": 1.98,
+        "average": 0.9
+      },
+      "shape": "irregular",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 800000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "3-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.3,
+        "max": 0.7
+      },
+      "contrast": "medium",
+      "color_cast": "slight cyan bias",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 600,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 6
+      },
+      "overlay_opacity": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "color_variation": 0.1,
+      "blend_mode": "multiply",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Pre-2005 Leverkusen Agfa emulsion",
+      "Original Vista 400 (RMS 4.5)",
+      "Distinct from AgfaPhoto-era Vista"
+    ],
+    "film_info": {
+      "description": "Agfacolor Vista 400 is the original pre-2005 Agfa-Gevaert (Leverkusen) consumer ISO 400 colour negative film. The 2002 F-AF-E5 sheet gives 48 µm diffuse RMS 4.5 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "everyday photography",
+        "low light",
+        "street"
+      ],
+      "characteristics": [
+        "visible grain",
+        "vivid colour",
+        "good exposure latitude"
+      ],
+      "famous_users": [
+        "Amateur photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "low light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2005 (Agfa-Gevaert, Leverkusen)",
+      "price_category": "budget",
+      "alternatives": [
+        "Agfa Vista 400",
+        "Kodak UltraMax 400"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "grain moderate at ISO 400",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong shifts",
+      "age_effects": "color fade easily",
+      "scanner_artifacts": "grain visible in scans"
+    }
+  },
+  "Agfa Aviphot Color X100 PE1": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.2,
+        "max": 1.1,
+        "average": 0.5
+      },
+      "shape": "irregular",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 750000,
+      "pattern": "random",
+      "clustering": "light",
+      "cluster_size": "2-3_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.15,
+        "max": 0.55
+      },
+      "contrast": "medium",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "medium",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 500,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.1,
+      "blend_mode": "multiply",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Aerial colour negative on polyester base",
+      "Unmasked (no orange mask)",
+      "Fine grain at normal development"
+    ],
+    "film_info": {
+      "description": "Agfa Aviphot Color X100 PE1 is an aerial colour negative film on an unmasked polyester base (0.10 mm base, 0.127 mm total), rated ISO 100 and processed in AP 70 / C-41. The 2004 technical data give 48 µm diffuse RMS 6.0 at visual diffuse D=1.0.",
+      "primary_uses": [
+        "aerial photography",
+        "mapping",
+        "daylight"
+      ],
+      "characteristics": [
+        "fine grain",
+        "unmasked colour",
+        "high resolution"
+      ],
+      "famous_users": [
+        "Aerial survey photographers"
+      ],
+      "ideal_conditions": [
+        "5500 K daylight"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "2000s (Agfa-Gevaert)",
+      "price_category": "specialty",
+      "alternatives": [
+        "Kodak Aerocolor IV 2460",
+        "Agfacolor Vista 100"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Cubic silver halide",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "fine grain for an aerial ISO 100 emulsion",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour balance shifts with age",
+      "scanner_artifacts": "unmasked base needs colour correction when scanned"
     }
   }
 }

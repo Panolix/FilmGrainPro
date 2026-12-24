@@ -74,11 +74,15 @@ pub(super) struct VariationData {
 
 // Sourced grain model (grain_model.json; manufacturer datasheet values where
 // available, otherwise a clearly-labelled estimate).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub(super) struct GraininessMetric {
     pub(super) metric: Option<String>,
     pub(super) value: Option<f64>,
     pub(super) scale: Option<String>,
+    pub(super) aperture_um: Option<f32>,
+    pub(super) at_density: Option<f32>,
+    pub(super) density_basis: Option<String>,
+    pub(super) confidence: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -109,6 +113,17 @@ pub(super) struct EiRange {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub(super) struct DevelopmentPoint {
+    pub(super) stops: f32,
+    pub(super) rms: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct DevelopmentSeries {
+    pub(super) points: Vec<DevelopmentPoint>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub(super) struct HalationModel {
     #[serde(default)]
     pub(super) enabled: bool,
@@ -129,11 +144,128 @@ pub(super) struct GrainModel {
     pub(super) push: Option<PushData>,
     pub(super) ei_range: Option<EiRange>,
     pub(super) halation: Option<HalationModel>,
+    pub(super) development_series: Option<DevelopmentSeries>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct GrainModelFile {
     pub(super) films: HashMap<String, GrainModel>,
+}
+
+// Measured density-domain scan profiles (grainifier, CC BY 4.0) and vector-
+// digitized datasheet granularity curves (e.g. Kodak H-1-5219t).
+#[cfg(test)]
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct MeasuredDensityBin {
+    pub(super) d_mid: f32,
+    pub(super) n_sel: usize,
+    pub(super) sigma_d: f32,
+    pub(super) sigma_grain_common: Option<f32>,
+    #[allow(dead_code)]
+    pub(super) sigma_scanner_g: Option<f32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct MeasuredScanProfile {
+    #[allow(dead_code)]
+    pub(super) id: String,
+    pub(super) stock: String,
+    pub(super) exposure_index: String,
+    pub(super) developer: String,
+    pub(super) scanner: String,
+    pub(super) dpi: f32,
+    pub(super) n_frames: usize,
+    pub(super) n_patches_selected: usize,
+    pub(super) peak_sigma_grain_d: Option<f32>,
+    #[cfg(test)]
+    pub(super) median_sigma_grain_d: Option<f32>,
+    #[cfg(test)]
+    pub(super) density_bins: Vec<MeasuredDensityBin>,
+    pub(super) license: String,
+    pub(super) attribution: String,
+    pub(super) note: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct CurvePoint {
+    pub(super) d_above_dmin: f32,
+    #[allow(dead_code)]
+    pub(super) log_e: f32,
+    pub(super) rms: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct ChannelCurve {
+    #[allow(dead_code)]
+    pub(super) dmin: f32,
+    pub(super) points: Vec<CurvePoint>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct DatasheetGranularityCurve {
+    pub(super) source: String,
+    #[allow(dead_code)]
+    pub(super) process: String,
+    #[allow(dead_code)]
+    pub(super) note: String,
+    pub(super) channels: HashMap<String, ChannelCurve>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct MeasuredProfilesFile {
+    pub(super) scan_profiles: HashMap<String, MeasuredScanProfile>,
+    #[allow(dead_code)]
+    pub(super) reference_scan_profiles: HashMap<String, MeasuredScanProfile>,
+    pub(super) datasheet_granularity_curves: HashMap<String, DatasheetGranularityCurve>,
+}
+
+pub(super) fn measured_profiles() -> Result<&'static MeasuredProfilesFile, String> {
+    static CACHE: OnceLock<Result<MeasuredProfilesFile, String>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            serde_json::from_str(include_str!("../../measured_profiles.json"))
+                .map_err(|e| format!("Failed to parse measured_profiles.json: {}", e))
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
+}
+
+/// Interpolate a measured density-domain grain amplitude multiplier from a
+/// normalized base-image luminance (0..1), returning ~1.0 at the profile median.
+#[cfg(test)]
+pub(super) fn density_grain_scale(profile: &MeasuredScanProfile, luma: f32) -> f32 {
+    let median = profile
+        .median_sigma_grain_d
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(0.0);
+    if median <= 0.0 || profile.density_bins.is_empty() {
+        return 1.0;
+    }
+    let d_target = super::simulation::negative_density(luma);
+    let mut prev: Option<(f32, f32)> = None;
+    let mut next: Option<(f32, f32)> = None;
+    for bin in &profile.density_bins {
+        let sigma = bin.sigma_grain_common.unwrap_or(bin.sigma_d);
+        if !sigma.is_finite() || sigma <= 0.0 || bin.n_sel < 20 {
+            continue;
+        }
+        if bin.d_mid <= d_target {
+            prev = Some((bin.d_mid, sigma));
+        } else {
+            next = Some((bin.d_mid, sigma));
+            break;
+        }
+    }
+    let sigma = match (prev, next) {
+        (Some((_, s0)), None) => s0,
+        (None, Some((_, s1))) => s1,
+        (Some((d0, s0)), Some((d1, s1))) => {
+            let t = ((d_target - d0) / (d1 - d0).max(1e-5)).clamp(0.0, 1.0);
+            s0 + (s1 - s0) * t
+        }
+        (None, None) => return 1.0,
+    };
+    (sigma / median).clamp(0.45, 1.55)
 }
 
 #[derive(Debug, Clone, Copy)]

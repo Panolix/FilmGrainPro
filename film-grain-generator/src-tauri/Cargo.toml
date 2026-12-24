@@ -1,7 +1,7 @@
 [package]
 name = "filmgrainpro"
-version = "1.1.0"
-description = "Local-first, privacy-focused desktop film grain overlay generator with 37 real film stocks, sourced granularity provenance, preview backgrounds, and transparent PNG or composite export"
+version = "1.2.0"
+description = "Offline 35 mm grain simulation for 50 stocks, transparent overlays, split previews and 16-bit PNG or TIFF output"
 authors = ["Panagiotis Smponias <info@cityframe-photography.com>"]
 license = "CC-BY-NC-SA-4.0"
 repository = "https://github.com/Panolix/FilmGrainPro"
@@ -17,10 +17,11 @@ tauri-build = { version = "2.8.1", features = [] }
 tauri = { version = "2.13.1", features = [] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp", "tiff"] }
 rand = "0.8.8"
 rayon = "1.12.0"
 dirs = "7.0.0"
+[dev-dependencies]
 base64 = "0.23.1"
 
 [features]

@@ -12,6 +12,9 @@ use tauri::ipc::Response as IpcResponse;
 
 mod data;
 mod export;
+mod simulation;
+mod stochastic_grain;
+mod studio;
 
 use data::*;
 use export::*;
@@ -20,7 +23,6 @@ const GRAIN_MAGIC: u32 = 0x4647_5031; // "FGP1"
 const GRAIN_HEADER_LEN: usize = 32;
 const MIN_CANVAS: u32 = 16;
 const MAX_CANVAS: u32 = 2048;
-const MAX_UPLOAD_BASE64_BYTES: usize = 48 * 1024 * 1024;
 const MAX_IMAGE_EDGE: u32 = 16_384;
 const MAX_IMAGE_PIXELS: u64 = 100_000_000;
 const MAX_STORED_FRAMES: usize = 4;
@@ -33,12 +35,11 @@ fn grain_index(model: Option<&GrainModel>, iso: u32) -> f32 {
                 let (lo, hi) = match metric {
                     "pgi" => (24.0, 48.0),
                     _ => match g.scale.as_deref() {
-                        Some("fuji_colneg_rms_48um") => (3.0, 5.0),
-                        // Curve-read Kodak motion-picture negative values span
-                        // 6.0-7.0; map them across 5.5-7.5 so the three tiers
-                        // sit at 0.25 / 0.50 / 0.75 without clamping.
-                        Some("kodak_mp_neg_rms_48um") => (5.5, 7.5),
-                        Some("reverse_rms_48um") => (6.0, 12.0),
+                        Some("fuji_colneg_rms_48um" | "agfa_colneg_rms_48um") => (3.0, 5.0),
+                        // Digitized Kodak VISION3 H-1 green-channel RMS values at
+                        // D-min+1.0 span 4.36 (50D) .. 5.97 (250D) .. 7.03 (500T).
+                        Some("kodak_mp_neg_rms_48um") => (4.0, 8.0),
+                        Some("reverse_rms_48um" | "agfa_reverse_rms_48um") => (6.0, 12.0),
                         Some("ilford_bw_rms_48um") => (6.0, 22.0),
                         _ => (6.0, 22.0), // B&W RMS and third-party estimates
                     },
@@ -144,6 +145,8 @@ fn morphology_shape_key(model: Option<&GrainModel>, fallback: &str) -> String {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct GrainParams {
+    #[serde(default)]
+    seed: u32,
     film_stock: String,
     exposure_compensation: f32,
     size_multiplier: f32,
@@ -215,6 +218,7 @@ struct GeneratedFrame {
     height: u32,
     generation_time_ms: u64,
     grain_count: usize,
+    film_stock: String,
 }
 
 #[derive(Default)]
@@ -395,6 +399,7 @@ fn generate_grain_blocking(
         height: params.height,
         generation_time_ms: start_time.elapsed().as_millis() as u64,
         grain_count: grains.len(),
+        film_stock: params.film_stock.clone(),
     })
 }
 
@@ -415,7 +420,7 @@ fn generate_grains_advanced_cancellable(
     model: Option<&GrainModel>,
     cancel: &(dyn Fn() -> bool + Sync),
 ) -> Result<Vec<Grain>, String> {
-    let mut rng = thread_rng();
+    let mut rng = StdRng::seed_from_u64(params.seed.into());
     let mut grains = Vec::new();
 
     // Published graininess mapped to a 0..1 index. Drives grain amplitude so that
@@ -599,7 +604,7 @@ fn generate_grains_advanced_cancellable(
 // remainder stays a uniform random background.
 fn apply_realistic_clustering(
     grains: &mut [Grain],
-    rng: &mut ThreadRng,
+    rng: &mut StdRng,
     width: u32,
     height: u32,
     strength: f32,
@@ -829,7 +834,10 @@ fn render_grain_to_pixels(
     stock: &FilmStock,
     params: &GrainParams,
 ) -> Result<PixelList, String> {
-    let mut rng = thread_rng();
+    // Derive colour jitter from the grain, independent of Rayon scheduling.
+    let mut rng = StdRng::seed_from_u64(
+        ((grain.x.to_bits() as u64) << 32) ^ u64::from(grain.y.to_bits()) ^ u64::from(params.seed),
+    );
     let (mut final_r, mut final_g, mut final_b) = grain_color(stock, &mut rng)?;
 
     // Halation renders as a red-orange glow (light scattered into the red-sensitive layer)
@@ -1003,7 +1011,7 @@ fn parse_json_cluster_size_range(cluster_size: &str) -> (usize, usize) {
 }
 
 // Approximate N(0,1) from three uniforms (mean 0, variance 1).
-fn approx_normal(rng: &mut ThreadRng) -> f32 {
+fn approx_normal(rng: &mut StdRng) -> f32 {
     (rng.gen::<f32>() + rng.gen::<f32>() + rng.gen::<f32>() - 1.5) * 2.0
 }
 
@@ -1019,7 +1027,7 @@ fn hash01(x: u32, y: u32) -> f32 {
 fn generate_random_positions(
     params: &GrainParams,
     count: usize,
-    rng: &mut ThreadRng,
+    rng: &mut StdRng,
 ) -> Vec<(f32, f32)> {
     (0..count)
         .map(|_| {
@@ -1031,7 +1039,7 @@ fn generate_random_positions(
         .collect()
 }
 
-fn get_shape_size_factor(shape: &str, rng: &mut ThreadRng) -> f32 {
+fn get_shape_size_factor(shape: &str, rng: &mut StdRng) -> f32 {
     match shape {
         "Sigma grain" => rng.gen_range(0.95..1.05),
         "tabular" => rng.gen_range(0.7..1.4),
@@ -1039,7 +1047,7 @@ fn get_shape_size_factor(shape: &str, rng: &mut ThreadRng) -> f32 {
     }
 }
 
-fn get_shape_factor(shape: &str, rng: &mut ThreadRng) -> f32 {
+fn get_shape_factor(shape: &str, rng: &mut StdRng) -> f32 {
     match shape {
         "Sigma grain" => rng.gen_range(0.95..1.05),
         "tabular" => rng.gen_range(0.6..0.9),
@@ -1262,23 +1270,6 @@ async fn save_grain_image(
         .map_err(|e| format!("Save task failed: {}", e))?
 }
 
-#[tauri::command]
-async fn save_composite_image(
-    state: tauri::State<'_, AppState>,
-    frame_id: u32,
-    base_image_data: String,
-    background_response: Option<bool>,
-    path: String,
-) -> Result<String, String> {
-    let app_state = state.inner().clone();
-    let overlay = background_response.unwrap_or(false);
-    tauri::async_runtime::spawn_blocking(move || {
-        save_composite_blocking(&app_state, frame_id, &base_image_data, overlay, &path)
-    })
-    .await
-    .map_err(|e| format!("Composite task failed: {}", e))?
-}
-
 /// Add halation grains around bright grains for films whose sourced model enables it.
 fn apply_halation_effect(
     grains: &mut Vec<Grain>,
@@ -1298,7 +1289,7 @@ fn apply_halation_effect(
         _ => (0.30, 1.5, 3.0, 0.08, 0.22, 2.0, 5.0),
     };
     let radius_scale = (halation.radius_um.unwrap_or(120.0) / 120.0).clamp(0.25, 2.0);
-    let mut rng = thread_rng();
+    let mut rng = StdRng::seed_from_u64(u64::from(params.seed) ^ 0x48414c4f);
     let mut halation_grains = Vec::new();
     for grain in grains.iter() {
         if grain.opacity > 0.20 && rng.gen::<f32>() < probability {
@@ -1380,11 +1371,15 @@ struct FilmInfo {
     graininess: Option<String>,
     relative_index: Option<String>,
     data_quality: String,
+    coverage: Vec<(&'static str, &'static str)>,
     morphology: Option<String>,
     grain_size_um: Option<String>,
     clustering: Option<String>,
     push_range: Option<String>,
     resolving_power: Option<String>,
+    measured_profile: Option<String>,
+    measured_curves: Option<String>,
+    measured_development: Option<String>,
 }
 
 fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
@@ -1393,19 +1388,35 @@ fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
     let scale = g.get("scale").and_then(|v| v.as_str()).unwrap_or("");
     let conf = g.get("confidence").and_then(|v| v.as_str()).unwrap_or("");
     let label = if metric == "pgi" {
-        let print_size = g.get("print_size_in").and_then(|v| v.as_str()).unwrap_or("4x6 in print");
+        let print_size = g
+            .get("print_size_in")
+            .and_then(|v| v.as_str())
+            .unwrap_or("4x6 in print");
         let viewing = g.get("viewing_distance_in").and_then(|v| v.as_f64());
         let detail = match viewing {
-            Some(inches) => format!("35 mm, {} at {:.0} in viewing distance; print metric, not RMS", print_size, inches),
+            Some(inches) => format!(
+                "35 mm, {} at {:.0} in viewing distance; print metric, not RMS",
+                print_size, inches
+            ),
             None => format!("35 mm, {}; print metric, not RMS", print_size),
         };
-        format!("Print Grain Index {} ({})", value, detail)
+        let small = g["upper_bound_exclusive"]
+            .as_u64()
+            .map_or_else(|| value.to_string(), |limit| format!("<{limit}"));
+        let mut label = format!("Print Grain Index {small} ({detail})");
+        if let (Some(m), Some(l)) = (g["pgi_8x10"].as_u64(), g["pgi_16x20"].as_u64()) {
+            label.push_str(&format!(" · 8×10: {m} · 16×20: {l}"));
+        }
+        label
     } else {
         let origin = match scale {
             "kodak_bw_rms_48um" => "Kodak B&W",
             "ilford_bw_rms_48um" => "Ilford B&W",
             "fuji_bw_rms_48um" => "Fujifilm B&W",
             "fuji_colneg_rms_48um" => "Fujifilm colour negative",
+            "agfa_colneg_rms_48um" => "Agfa colour negative",
+            "agfa_reverse_rms_48um" => "Agfa reversal",
+            "agfa_bw_rms_48um" => "Agfa B&W",
             "kodak_mp_neg_rms_48um" => "Kodak motion-picture colour negative",
             "reverse_rms_48um" => "reversal film",
             "third_party_estimate" => "class estimate",
@@ -1474,10 +1485,15 @@ fn fmt_push(
                 ei.last().and_then(|v| v.as_u64()),
             ) {
                 let conf = p.get("confidence").and_then(|v| v.as_str());
-                let suffix = if conf == Some("datasheet") || conf.is_none() { String::new() }
-                    else { format!(" [{}]", conf.unwrap_or("estimated").replace('_', " ")) };
+                let suffix = if conf == Some("datasheet") || conf.is_none() {
+                    String::new()
+                } else {
+                    format!(" [{}]", conf.unwrap_or("estimated").replace('_', " "))
+                };
                 return Some(match stops {
-                    Some(s) if s > 0 => format!("EI {} - {} (up to {} stop push){}", lo, hi, s, suffix),
+                    Some(s) if s > 0 => {
+                        format!("EI {} - {} (up to {} stop push){}", lo, hi, s, suffix)
+                    }
                     _ => format!("EI {} - {}{}", lo, hi, suffix),
                 });
             }
@@ -1488,8 +1504,11 @@ fn fmt_push(
         let hi = r.get("max").and_then(|v| v.as_u64());
         if let (Some(lo), Some(hi)) = (lo, hi) {
             let conf = r.get("confidence").and_then(|v| v.as_str());
-            let suffix = if conf == Some("datasheet") || conf.is_none() { String::new() }
-                else { format!(" [{}]", conf.unwrap_or("estimated").replace('_', " ")) };
+            let suffix = if conf == Some("datasheet") || conf.is_none() {
+                String::new()
+            } else {
+                format!(" [{}]", conf.unwrap_or("estimated").replace('_', " "))
+            };
             return Some(format!("EI {} - {}{}", lo, hi, suffix));
         }
     }
@@ -1545,6 +1564,30 @@ fn fmt_index(model: Option<&GrainModel>, iso: u32) -> Option<String> {
     Some(format!(
         "{:.2} / 1.00 (relative scale, not a physical measurement)",
         index
+    ))
+}
+
+fn fmt_development_series(series: &serde_json::Value) -> Option<String> {
+    let points = series.get("points")?.as_array()?;
+    let mut steps = Vec::new();
+    for p in points {
+        let stops = p.get("stops")?.as_f64()?;
+        let rms = p.get("rms")?.as_f64()?;
+        let label = p.get("label").and_then(|v| v.as_str()).unwrap_or("");
+        let stop_text = if stops == 0. {
+            "normal".to_string()
+        } else {
+            format!("{stops:+.2} stops")
+        };
+        steps.push(format!("{rms:.1} at {stop_text} ({label})"));
+    }
+    let conditions = series
+        .get("conditions")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    Some(format!(
+        "48 µm diffuse RMS, measured on one emulsion and process: {}. {conditions}",
+        steps.join("; ")
     ))
 }
 
@@ -1645,6 +1688,7 @@ async fn get_film_info(film_name: String) -> Result<FilmInfo, String> {
                         .unwrap_or(400) as u32,
                 ),
                 data_quality: fmt_quality(gm),
+                coverage: simulation::coverage(&film_name, &grain_models()?[&film_name]),
                 morphology: gm
                     .and_then(|g| g.get("morphology"))
                     .and_then(fmt_morphology),
@@ -1654,6 +1698,39 @@ async fn get_film_info(film_name: String) -> Result<FilmInfo, String> {
                 resolving_power: gm
                     .and_then(|g| g.get("resolving_power_lines_mm"))
                     .and_then(fmt_resolving),
+                measured_profile: measured_profiles().ok().and_then(|mp| {
+                    mp.scan_profiles.get(&film_name).map(|p| {
+                        format!(
+                            "{} EI {} ({}, {} frames / {} flat patches, {} @ {:.0} dpi, peak σ_D {:.4}) — {} · {} · {}",
+                            p.stock,
+                            p.exposure_index,
+                            p.developer,
+                            p.n_frames,
+                            p.n_patches_selected,
+                            p.scanner,
+                            p.dpi,
+                            p.peak_sigma_grain_d.unwrap_or(0.0),
+                            p.license,
+                            p.attribution,
+                            p.note
+                        )
+                    })
+                }),
+                measured_curves: stochastic_grain::resolve_h1_curve(&film_name).and_then(|curve| {
+                    let [r, g, b] = simulation::rgb_reference(&film_name)?;
+                    let proxy = if stochastic_grain::h1_stock(&film_name) == film_name {
+                        ""
+                    } else {
+                        "Proxy for C-41. "
+                    };
+                    Some(format!(
+                        "{proxy}{} RGB RMS at one exposure (green D-min + 1.0): {r:.2} / {g:.2} / {b:.2}. {}",
+                        curve.process, curve.source
+                    ))
+                }),
+                measured_development: gm
+                    .and_then(|g| g.get("development_series"))
+                    .and_then(fmt_development_series),
             });
         }
     }
@@ -1665,12 +1742,17 @@ async fn get_film_info(film_name: String) -> Result<FilmInfo, String> {
 fn main() {
     tauri::Builder::default()
         .manage(AppState::default())
+        .manage(studio::Studio::default())
         .invoke_handler(tauri::generate_handler![
             generate_grain,
             save_grain_image,
             get_categorized_film_stocks,
             get_film_info,
-            save_composite_image
+            studio::load_source,
+            studio::render_photo,
+            studio::preview_tile,
+            studio::save_photo,
+            studio::clear_studio
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

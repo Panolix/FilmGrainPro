@@ -73,7 +73,7 @@ lines.append("## Fields the renderer needs\n")
 lines.append("| Field | Used for | Current source | Status |")
 lines.append("|---|---|---|---|")
 lines.append(
-    f"| Graininess (RMS/PGI at D=1.0) | grain amplitude | datasheet / class-derived / estimated | {datasheet}/{total} datasheet |"
+    f"| Catalogue granularity (RMS or PGI) | grain amplitude | datasheet / derived / estimated | {datasheet}/{total} datasheet |"
 )
 lines.append(
     "| Grain size distribution (mean, spread) | grain size + count | literature/ISO model | **all estimated** |"
@@ -85,13 +85,13 @@ lines.append(
     "| Clustering probability / correlation length | cluster pass | app_baseline | **all unverified** |"
 )
 lines.append(
-    "| Grain colour (per-channel for colour stocks) | grain tint | color.json | **all unverified** |"
+    "| Overlay grain colour | particle tint | color.json | **all unverified** |"
 )
 lines.append(
     f"| Halation (radius, intensity) | highlight glow | derived; CineStill only | {halation_count} films |"
 )
 lines.append(
-    f"| Push response (stops, EI, grain increase) | exposure slider | datasheet / derived (partial) | {push_count}/{total} |"
+    f"| Development range (stops or EI) | push latitude | datasheet / derived; grain increase modelled | {push_count}/{total} |"
 )
 lines.append("")
 
@@ -108,6 +108,7 @@ for cls in ["Black & white", "Colour negative", "Colour slide"]:
 lines.append("")
 
 lines.append("## Per-film status\n")
+lines.append("Catalogue defaults only. Colour describes overlay tint. The simulation can use other references depending on the active settings.\n")
 lines.append(
     "| Film | Class | Graininess | Confidence | Size | Clustering | Colour | Halation | Push |"
 )
@@ -115,6 +116,11 @@ lines.append("|---|---|---|---|---|---|---|---|---|")
 for r in rows:
     v, metric, conf = r["graininess"]
     g = f"{v:g} {metric}" if v is not None else "not published"
+    grain = films[r['name']]['graininess']
+    if 'upper_bound_exclusive' in grain:
+        g = f"<{grain['upper_bound_exclusive']} {metric}"
+    if 'pgi_8x10' in grain:
+        g += f" (8×10: {grain['pgi_8x10']}, 16×20: {grain['pgi_16x20']})"
     lines.append(
         f"| {r['name']} | {r['class']} | {g} | {conf} | {r['size']} | "
         f"{r['clustering']} | {r['color']} | {r['halation']} | {r['push']} |"
@@ -137,9 +143,9 @@ lines.append(
     "the `fixed.json`/`more.json` baseline. Obtain by measuring spatial statistics from scans."
 )
 lines.append(
-    "3. **Per-channel grain colour for colour negative and slide films.** Currently the "
-    "unverified `color.json` values. Derive from datasheet spectral-sensitivity curves "
-    "(the spectral pages we can digitise) or measure per-channel variance from scans."
+    "3. **Colour covariance and spatial spectra.** Look for independent RGB flat-field statistics "
+    "with known exposure, process, scan pitch, scanner response and colour encoding. "
+    "Marginal RMS curves alone leave cross-channel correlation undetermined."
 )
 lines.append(
     f"4. **Graininess for the {gi['estimated']} estimated + {gi['derived']} derived + "
@@ -160,23 +166,21 @@ lines.append(
 )
 lines.append("")
 
-lines.append("## Not needed for this version\n")
+lines.append("## Additional references used in 35 mm simulation\n")
 lines.append(
-    "- Density-dependent granularity curves and characteristic curves: these modulate "
-    "grain against image tone. The exported grain plate is neutral; the optional "
-    "uploaded-image preview/composite response is a luminance-based visual aid rather "
-    "than a full tone-dependent emulsion simulation, so these curves are not used yet. "
-    "The graininess value is the curve's value at D=1.0."
+    "- Three grainifier profiles supply tone-dependent strength and spatial spectra for HP5 Plus "
+    "at EI 1600 and Double-X (BwXX) at EI 250 and 1000. Their scan conditions differ."
+)
+lines.append(
+    "- VISION3 50D/250D/500T use digitized ECN-2 RGB curves and calculated dye overlap. "
+    "CineStill 50D/400D/800T use the corresponding Kodak proxies."
+)
+lines.append(
+    "- `developer_rms.json` adds optional D-76, XTOL and Rodinal fits for Tri-X, both T-Max stocks, "
+    "Delta 100/400 and Pan F Plus. These independent references leave the catalogue defaults intact."
 )
 lines.append("")
-
-lines.append("## External sources: what exists and what does not\n")
-lines.append("A dedicated search was done for the missing fields. The findings:")
-lines.append(
-    "- **Manufacturer datasheets** publish graininess (RMS/PGI), push tables, resolving "
-    "power, morphology and spectral-sensitivity curves - the only genuinely per-film "
-    "published data. Already extracted into `grain_data.json`."
-)
+lines.append("## Limits of the available data\n")
 lines.append(
     "- **Literature (class level, not per film):** Kodak's T-Grain paper "
     "(Kofron & Booms, *J. Soc. Photogr. Sci. Tech. Japan* 49(6), 1986) gives tabular "
@@ -186,29 +190,16 @@ lines.append(
     "per film."
 )
 lines.append(
-    "- **No public database, datasheet or paper publishes, per film:** grain-size "
-    "distribution, clustering (spatial correlation), per-channel grain colour, or halation "
-    "radius. These are internal emulsion/coating properties."
-)
-lines.append(
     "- Datasheet **spectral-sensitivity / MTF / granularity curves** can be digitised for "
     "colour and granularity *trends*, but they do not yield grain size or clustering."
 )
 lines.append(
-    "- No third-party compiled dataset was found for the remaining unpublished values "
-    "(for example Ilford Delta/Pan F, Fuji Neopan and Natura graininess); "
-    "the reliable route is measurement or a documented manufacturer value."
-)
-lines.append("")
-lines.append("## Practical conclusion\n")
-lines.append(
-    "- For a *mostly realistic* render, the only genuinely missing per-film data is "
-    "**grain size**, **clustering**, and (for colour stocks) **per-channel colour** - all "
-    "of which require measurement from real film, because no manufacturer publishes them."
+    "- Fujifilm's NATURA 1600 bulletin supplies a 48 µm RMS anchor. The Neopan 400/1600 "
+    "guide provides development ranges; graininess and push gains remain estimates."
 )
 lines.append(
-    "- Everything else (amplitude, shape, class, push, halation flag) is already sourced "
-    "or class-derived and wired into the renderer."
+    "- See [SIMULATION_MODEL.md](SIMULATION_MODEL.md) for how measurements, proxies and estimates "
+    "are applied and where the 500T model differs from independent observations."
 )
 
 out_path = os.path.join(HERE, "DATA_REQUIREMENTS.md")

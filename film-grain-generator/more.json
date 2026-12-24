@@ -383,18 +383,18 @@
     "color_crossover": {
       "red_to_green": 0.09,
       "red_to_blue": 0.08,
-      "green_to_red": 0.10,
+      "green_to_red": 0.1,
       "green_to_blue": 0.15,
       "blue_to_red": 0.05,
       "blue_to_green": 0.09
     },
     "aging_effects": {
-      "grain_increase_per_year": 0.10,
+      "grain_increase_per_year": 0.1,
       "contrast_loss_per_year": 0.05,
       "storage_temp_factor": 0.018
     },
     "clustering_data": {
-      "fractal_dimension": 1.40,
+      "fractal_dimension": 1.4,
       "spatial_correlation": 0.22,
       "cluster_probability": 0.15
     }
@@ -737,6 +737,266 @@
       "fractal_dimension": 1.95,
       "spatial_correlation": 0.05,
       "cluster_probability": 0.01
+    }
+  },
+  "CineStill BwXX": {
+    "color_crossover": {
+      "red_to_green": 1.0,
+      "red_to_blue": 1.0,
+      "green_to_red": 1.0,
+      "green_to_blue": 1.0,
+      "blue_to_red": 1.0,
+      "blue_to_green": 1.0
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Kodak T-Max P3200": {
+    "color_crossover": {
+      "red_to_green": 1.0,
+      "red_to_blue": 1.0,
+      "green_to_red": 1.0,
+      "green_to_blue": 1.0,
+      "blue_to_red": 1.0,
+      "blue_to_green": 1.0
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Kodak Aerocolor IV 2460": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Agfacolor Vista 100": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.85,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.1
+    }
+  },
+  "Agfacolor Vista 800": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.04,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Agfachrome CTprecisa 200": {
+    "color_crossover": {
+      "red_to_green": 0.03,
+      "red_to_blue": 0.02,
+      "green_to_red": 0.02,
+      "green_to_blue": 0.03,
+      "blue_to_red": 0.01,
+      "blue_to_green": 0.01
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.02,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.95,
+      "spatial_correlation": 0.05,
+      "cluster_probability": 0.01
+    }
+  },
+  "Agfapan APX 400": {
+    "color_crossover": {
+      "red_to_green": 1.0,
+      "red_to_blue": 1.0,
+      "green_to_red": 1.0,
+      "green_to_blue": 1.0,
+      "blue_to_red": 1.0,
+      "blue_to_green": 1.0
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Fujicolor NPC 160 Professional": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.02,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.85,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.1
+    }
+  },
+  "Fujicolor Superia X-TRA 800": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Fujichrome Provia 400F": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Agfacolor Vista 200": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.85,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.1
+    }
+  },
+  "Agfacolor Vista 400": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.04,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Agfa Aviphot Color X100 PE1": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.85,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.1
     }
   }
 }

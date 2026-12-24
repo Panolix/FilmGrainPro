@@ -1,4 +1,15 @@
 // Pure helpers shared by the UI and unit tests.
+import study from '../developer_rms.json';
+
+export function proofLabels(comparison, stock, otherStock) {
+    return [comparison === 'source' ? 'Original' : otherStock, stock];
+}
+
+export function developerOptions(stocks, basis, stops) {
+    const supported = [...new Set(stocks)].filter((stock) => Object.hasOwn(study.films, stock));
+    const enabled = supported.length > 0 && basis === 'rms' && stops === 0;
+    return { supported, enabled };
+}
 
 export const DENSITY_STOPS = [
     { pos: 0, value: 0.5 },
@@ -21,7 +32,7 @@ export const FILM_CATEGORY_ORDER = [
     'Color Slide Films',
     'Other Films'
 ];
-export const SUPPORTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'];
+export const SUPPORTED_IMAGE_TYPES = ['image/png', 'image/tiff', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'];
 
 export const GRAIN_MAGIC = 0x46475031; // "FGP1"
 export const GRAIN_HEADER_LEN = 32;

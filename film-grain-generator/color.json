@@ -479,5 +479,174 @@
       "b": 5
     },
     "color_notes": "Extremely fine grain, neutral gray with high contrast"
+  },
+  "CineStill BwXX": {
+    "base_grain_color": {
+      "r": 178,
+      "g": 178,
+      "b": 178
+    },
+    "color_variation": {
+      "r": 10,
+      "g": 10,
+      "b": 10
+    },
+    "color_notes": "Neutral monochrome silver halide grain (Eastman Double-X 5222)"
+  },
+  "Kodak T-Max P3200": {
+    "base_grain_color": {
+      "r": 178,
+      "g": 178,
+      "b": 178
+    },
+    "color_variation": {
+      "r": 14,
+      "g": 14,
+      "b": 14
+    },
+    "color_notes": "Neutral gray, fast T-grain emulsion with pronounced grain"
+  },
+  "Kodak Aerocolor IV 2460": {
+    "base_grain_color": {
+      "r": 180,
+      "g": 186,
+      "b": 178
+    },
+    "color_variation": {
+      "r": 8,
+      "g": 10,
+      "b": 8
+    },
+    "color_notes": "Neutral aerial C-41 colour with fine grain"
+  },
+  "Agfacolor Vista 100": {
+    "base_grain_color": {
+      "r": 176,
+      "g": 181,
+      "b": 185
+    },
+    "color_variation": {
+      "r": 8,
+      "g": 10,
+      "b": 12
+    },
+    "color_notes": "Slight cyan bias, fine grain"
+  },
+  "Agfacolor Vista 800": {
+    "base_grain_color": {
+      "r": 172,
+      "g": 176,
+      "b": 182
+    },
+    "color_variation": {
+      "r": 14,
+      "g": 15,
+      "b": 17
+    },
+    "color_notes": "Cyan bias with visible high-speed grain"
+  },
+  "Agfachrome CTprecisa 200": {
+    "base_grain_color": {
+      "r": 184,
+      "g": 186,
+      "b": 186
+    },
+    "color_variation": {
+      "r": 8,
+      "g": 8,
+      "b": 8
+    },
+    "color_notes": "Neutral colour balance, fine slide grain"
+  },
+  "Agfapan APX 400": {
+    "base_grain_color": {
+      "r": 174,
+      "g": 174,
+      "b": 174
+    },
+    "color_variation": {
+      "r": 12,
+      "g": 12,
+      "b": 12
+    },
+    "color_notes": "Neutral gray with classic silver grain"
+  },
+  "Fujicolor NPC 160 Professional": {
+    "base_grain_color": {
+      "r": 175,
+      "g": 186,
+      "b": 176
+    },
+    "color_variation": {
+      "r": 8,
+      "g": 10,
+      "b": 8
+    },
+    "color_notes": "Fine grain with subtle green bias"
+  },
+  "Fujicolor Superia X-TRA 800": {
+    "base_grain_color": {
+      "r": 170,
+      "g": 182,
+      "b": 172
+    },
+    "color_variation": {
+      "r": 13,
+      "g": 16,
+      "b": 13
+    },
+    "color_notes": "Green bias in shadows with visible high-speed grain"
+  },
+  "Fujichrome Provia 400F": {
+    "base_grain_color": {
+      "r": 180,
+      "g": 182,
+      "b": 188
+    },
+    "color_variation": {
+      "r": 10,
+      "g": 10,
+      "b": 12
+    },
+    "color_notes": "Neutral cool slide colour"
+  },
+  "Agfacolor Vista 200": {
+    "base_grain_color": {
+      "r": 175,
+      "g": 180,
+      "b": 185
+    },
+    "color_variation": {
+      "r": 9,
+      "g": 11,
+      "b": 13
+    },
+    "color_notes": "Slight cyan bias, fine grain"
+  },
+  "Agfacolor Vista 400": {
+    "base_grain_color": {
+      "r": 173,
+      "g": 178,
+      "b": 183
+    },
+    "color_variation": {
+      "r": 11,
+      "g": 13,
+      "b": 15
+    },
+    "color_notes": "Slight cyan bias, moderate grain"
+  },
+  "Agfa Aviphot Color X100 PE1": {
+    "base_grain_color": {
+      "r": 178,
+      "g": 184,
+      "b": 180
+    },
+    "color_variation": {
+      "r": 9,
+      "g": 11,
+      "b": 10
+    },
+    "color_notes": "Unmasked aerial colour, neutral with slight cyan cast"
   }
 }

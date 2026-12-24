@@ -26,6 +26,7 @@ fn model(metric: &str, value: f64, scale: &str) -> GrainModel {
             metric: Some(metric.to_string()),
             value: Some(value),
             scale: Some(scale.to_string()),
+            ..GraininessMetric::default()
         }),
         morphology: Some(GrainMorphology {
             family: Some("tabular".to_string()),
@@ -39,6 +40,7 @@ fn model(metric: &str, value: f64, scale: &str) -> GrainModel {
         push: None,
         ei_range: None,
         halation: None,
+        development_series: None,
     }
 }
 
@@ -54,11 +56,13 @@ fn morph(family: &str) -> GrainModel {
         push: None,
         ei_range: None,
         halation: None,
+        development_series: None,
     }
 }
 
 fn params() -> GrainParams {
     GrainParams {
+        seed: 42,
         film_stock: String::new(),
         exposure_compensation: 0.0,
         size_multiplier: 1.0,
@@ -69,6 +73,22 @@ fn params() -> GrainParams {
         film_age_years: Some(0.0),
         storage_temp: Some(20.0),
     }
+}
+
+#[test]
+fn locked_overlay_seed_repeats_colour_and_halation() {
+    let mut p = params();
+    p.film_stock = "CineStill 800T".into();
+    let state = AppState::default();
+    let run = |p: &GrainParams| {
+        generate_grain_blocking(&state, p, state.begin_generation(), &|| false)
+            .unwrap()
+            .data
+    };
+    let a = run(&p);
+    assert!(a == run(&p));
+    p.seed += 1;
+    assert!(a != run(&p));
 }
 
 #[test]
@@ -98,9 +118,10 @@ fn motion_picture_negative_scale_and_cross_class_ordering() {
             800,
         )
     };
-    assert!((mp(6.0) - 0.25).abs() < 1e-6);
-    assert!((mp(6.5) - 0.5).abs() < 1e-6);
-    assert!((mp(7.0) - 0.75).abs() < 1e-6);
+    assert!((mp(4.0) - 0.0).abs() < 1e-6);
+    assert!((mp(6.0) - 0.5).abs() < 1e-6);
+    assert!((mp(8.0) - 1.0).abs() < 1e-6);
+    assert!(mp(4.36) < mp(5.97) && mp(5.97) < mp(7.03));
 
     let stocks = load_film_stock_data().expect("fixed.json should parse");
     let models = grain_models().expect("grain_model.json should parse");
@@ -194,8 +215,8 @@ fn morphology_maps_to_renderer_shape_keys() {
 fn grain_model_file_covers_all_dropdown_films_and_metadata() {
     let stocks = load_film_stock_data().expect("fixed.json should parse");
     let models = grain_models().expect("grain_model.json should parse");
-    assert_eq!(stocks.len(), 37, "expected 37 film stocks");
-    assert_eq!(models.len(), 37, "expected 37 grain models");
+    assert_eq!(stocks.len(), 50, "expected 50 film stocks");
+    assert_eq!(models.len(), 50, "expected 50 grain models");
     for (name, stock) in &stocks {
         let model = models
             .get(name)
@@ -289,6 +310,10 @@ fn fixed_json_metadata_matches_grain_model() {
 #[test]
 fn get_film_info_labels_motion_picture_scale_correctly() {
     let info = block_on(get_film_info("Kodak Vision3 500T".to_string())).expect("film info");
+    assert!(info
+        .measured_curves
+        .unwrap()
+        .contains("6.19 / 7.03 / 19.07"));
     let graininess = info.graininess.expect("graininess");
     assert!(
         graininess.contains("Kodak motion-picture colour negative"),
@@ -299,6 +324,8 @@ fn get_film_info_labels_motion_picture_scale_correctly() {
     let compatible = block_on(get_film_info("Kodak Tri-X 400".to_string())).expect("film info");
     assert_eq!(compatible.iso, Some(400));
     let info = block_on(get_film_info("CineStill 400D".to_string())).expect("film info");
+    let curves = info.measured_curves.unwrap();
+    assert!(curves.contains("Proxy for C-41") && curves.contains("250D"));
     assert!(
         info.push_range.is_some(),
         "CineStill 400D should expose its sourced push range"
@@ -459,6 +486,7 @@ fn emulsion_class_orders_grain_visibility() {
         push: None,
         ei_range: None,
         halation: None,
+        development_series: None,
     };
     assert!(class_weight(Some(&mk("bw_neg"))) > class_weight(Some(&mk("color_neg"))));
     assert!(class_weight(Some(&mk("color_neg"))) > class_weight(Some(&mk("color_rev"))));
@@ -480,6 +508,8 @@ fn push_latitude_uses_datasheet_data_including_pull_only_panf() {
     );
     assert!(push_latitude_stops(models.get("Kodak Ektar 100")) >= 1.0);
     assert_eq!(push_latitude_stops(models.get("Ilford Pan F Plus 50")), 0.0);
+    assert_eq!(push_latitude_stops(models.get("Fuji Neopan 400")), 3.0);
+    assert_eq!(push_latitude_stops(models.get("Fuji Neopan 1600")), 1.0);
     let panf_boost = push_response(models.get("Ilford Pan F Plus 50"), 2.0).1;
     let trix_boost = push_response(models.get("Kodak Tri-X 400"), 2.0).1;
     assert!(
@@ -621,9 +651,34 @@ fn neutral_bw_grain_is_monochrome_while_colour_stocks_vary() {
     for seed in 0..64u64 {
         let mut rng = StdRng::seed_from_u64(seed);
         let (r, g, b) = grain_color(color, &mut rng).unwrap();
-        if r != g || g != b { non_gray = true; break; }
+        if r != g || g != b {
+            non_gray = true;
+            break;
+        }
     }
     assert!(non_gray, "colour stock variation should remain per-channel");
+}
+
+#[test]
+fn coverage_distinguishes_scan_profiles_curves_and_proxies() {
+    for name in grain_models().unwrap().keys() {
+        let info = block_on(get_film_info(name.clone())).unwrap();
+        let fields: HashMap<_, _> = info.coverage.into_iter().collect();
+        assert!(fields.contains_key("Texture") && fields.contains_key("Development"));
+        assert_eq!(
+            fields["Texture"].contains("Measured"),
+            matches!(name.as_str(), "Ilford HP5 Plus" | "CineStill BwXX")
+        );
+        assert_eq!(
+            fields["Tone"].contains("PGI"),
+            info.graininess
+                .is_some_and(|s| s.contains("Print Grain Index"))
+        );
+        assert_eq!(
+            fields["Tone"].contains("proxy"),
+            name.starts_with("CineStill") && name != "CineStill BwXX"
+        );
+    }
 }
 
 #[test]
@@ -638,10 +693,21 @@ fn grain_provenance_labels_respect_measurement_basis() {
     assert!(hp5.contains("D-96"), "{}", hp5);
     assert!(!hp5.contains("aperture") && !hp5.contains("D=1"), "{}", hp5);
     let portra = fmt_graininess(&films["Kodak Portra 400"]["graininess"]).unwrap();
+    assert!(portra.contains("8×10: 59 · 16×20: 89"));
+    let ektar = fmt_graininess(&films["Kodak Ektar 100"]["graininess"]).unwrap();
+    assert!(ektar.contains("Index <25") && !ektar.contains("Index 24"));
     assert!(portra.contains("print metric"), "{}", portra);
-    assert!(!portra.contains("48 um") && !portra.contains("D=1"), "{}", portra);
+    assert!(
+        !portra.contains("48 um") && !portra.contains("D=1"),
+        "{}",
+        portra
+    );
     let quality = fmt_quality(Some(&films["Ilford HP5 Plus"]));
-    assert!(quality.contains("grain size: class/literature estimate"), "{}", quality);
+    assert!(
+        quality.contains("grain size: class/literature estimate"),
+        "{}",
+        quality
+    );
     assert!(quality.contains("clustering: unverified"), "{}", quality);
 }
 
@@ -653,6 +719,7 @@ fn ipc_grain_payload_roundtrip() {
         height: 1,
         generation_time_ms: 42,
         grain_count: 7,
+        film_stock: String::new(),
     };
     let payload = grain_payload(9, &frame);
     assert_eq!(payload.len(), GRAIN_HEADER_LEN + 4);
@@ -676,6 +743,7 @@ fn frame_store_keeps_recent_frames_and_rejects_unknown_ids() {
             height: 1,
             generation_time_ms: index as u64,
             grain_count: index,
+            film_stock: String::new(),
         };
         ids.push(state.store_frame(frame));
     }
@@ -1049,4 +1117,138 @@ fn color_crossover_shifts_colour_films_only() {
     let mut d = [0.7f32, 0.7, 0.7];
     apply_color_crossover(&mut d, &bw);
     assert_eq!(d, [0.7, 0.7, 0.7]);
+}
+
+#[test]
+fn measured_profiles_load_and_modulate_density() {
+    let mp = measured_profiles().expect("measured_profiles.json should parse");
+    let hp5 = mp
+        .scan_profiles
+        .get("Ilford HP5 Plus")
+        .expect("HP5 Plus measured profile present");
+    assert_eq!(hp5.n_frames, 114);
+    assert!(hp5.density_bins.len() >= 20);
+    assert_eq!(hp5.license, "CC BY 4.0");
+    let s_dark = density_grain_scale(hp5, 0.05);
+    let s_mid = density_grain_scale(hp5, 0.25);
+    let s_bright = density_grain_scale(hp5, 0.90);
+    for s in [s_dark, s_mid, s_bright] {
+        assert!(s.is_finite() && (0.45..=1.55).contains(&s), "scale={s}");
+    }
+    assert!(
+        s_mid > s_dark + 0.1 && s_mid > s_bright + 0.1,
+        "HP5 EI 1600 peaks between the endpoints: dark={s_dark:.3}, mid={s_mid:.3}, bright={s_bright:.3}"
+    );
+
+    // Kodak VISION3 500T vector-digitized RGB granularity curve (H-1-5219t, TI2647C)
+    let k5219 = mp
+        .datasheet_granularity_curves
+        .get("Kodak Vision3 500T")
+        .expect("5219 curves present");
+    let rms_at_1 = |ch: &str| {
+        k5219.channels[ch]
+            .points
+            .iter()
+            .find(|p| (p.d_above_dmin - 1.0).abs() < 0.01)
+            .unwrap()
+            .rms
+    };
+    let (r, g, b) = (rms_at_1("red"), rms_at_1("green"), rms_at_1("blue"));
+    assert!((g - 7.03).abs() < 0.05, "green RMS @ D+1.0 was {g}");
+    assert!(b > g && g > r, "expected B > G > R, got R={r} G={g} B={b}");
+
+    // Verify full VISION3 progression: 50D < 250D < 500T green-channel RMS @ D-min+1.0
+    let g_at_1 = |name: &str| {
+        mp.datasheet_granularity_curves[name].channels["green"]
+            .points
+            .iter()
+            .find(|p| (p.d_above_dmin - 1.0).abs() < 0.01)
+            .unwrap()
+            .rms
+    };
+    assert!(
+        g_at_1("Kodak Vision3 50D") < g_at_1("Kodak Vision3 250D")
+            && g_at_1("Kodak Vision3 250D") < g_at_1("Kodak Vision3 500T"),
+        "expected 50D < 250D < 500T green RMS"
+    );
+}
+
+#[test]
+fn composite_halation_blooms_highlights_not_dark_images() {
+    let hal = HalationModel {
+        enabled: true,
+        intensity: Some("strong".to_string()),
+        color: Some("#ff3b1f".to_string()),
+        radius_um: Some(120.0),
+    };
+    // Pure dark image receives zero halation
+    let mut dark: RgbaImage = ImageBuffer::from_pixel(64, 64, Rgba([10, 10, 12, 255]));
+    let before = dark.clone();
+    apply_composite_halation(&mut dark, &hal);
+    assert_eq!(dark.as_raw(), before.as_raw());
+
+    // Bright spotlight on black blooms red-orange (R > G > B) onto surrounding dark pixels
+    let mut spot: RgbaImage = ImageBuffer::from_pixel(64, 64, Rgba([0, 0, 0, 255]));
+    for y in 30..34 {
+        for x in 30..34 {
+            spot.put_pixel(x, y, Rgba([255, 255, 255, 255]));
+        }
+    }
+    apply_composite_halation(&mut spot, &hal);
+    let halo = spot.get_pixel(28, 32);
+    assert!(
+        halo[0] > 10 && halo[0] > halo[1] && halo[1] > halo[2],
+        "expected red-orange bloom around spotlight, got {:?}",
+        halo
+    );
+    let far = spot.get_pixel(2, 2);
+    assert_eq!(far[0], 0, "far dark corner should stay dark: {:?}", far);
+}
+
+#[test]
+fn resolution_scaling_alpha_stats_are_bounded_and_finite() {
+    let stocks = load_film_stock_data().expect("fixed.json parses");
+    let stock = stocks.get("Kodak Tri-X 400").expect("Tri-X present");
+    let model = grain_models().expect("grain_model").get("Kodak Tri-X 400");
+    let aging = AgingEffects {
+        fog_density: 0.0,
+        warm_shift: 0.0,
+        grain_boost: 1.0,
+    };
+    let stats = |size: u32| {
+        let mut p = params();
+        p.width = size;
+        p.height = size;
+        p.film_stock = "Kodak Tri-X 400".to_string();
+        let grains = generate_grains_advanced(stock, &p, None, model).unwrap();
+        let raw = render_grains_parallel(&grains, &p, stock, aging).unwrap();
+        let alphas: Vec<f64> = raw
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|px| px[3] as f64 / 255.0)
+            .collect();
+        let mean = alphas.iter().sum::<f64>() / alphas.len() as f64;
+        let var = alphas.iter().map(|a| (a - mean).powi(2)).sum::<f64>() / alphas.len() as f64;
+        (mean, var.sqrt())
+    };
+    let (m256, sd256) = stats(256);
+    let (m512, sd512) = stats(512);
+    assert!(m256.is_finite() && m512.is_finite() && sd256 > 0.01 && sd512 > 0.01);
+    assert!(m256 > 0.02 && m512 > 0.02 && m256 < 0.95 && m512 < 0.95);
+}
+
+#[test]
+fn aerocolor_development_series_is_described_for_the_film_panel() {
+    let grain = grain_json().expect("grain json");
+    let gm = &grain["films"]["Kodak Aerocolor IV 2460"];
+    let text = fmt_development_series(gm.get("development_series").unwrap()).unwrap();
+    assert!(text.contains("8.5 at normal"), "{text}");
+    assert!(text.contains("13.0 at +0.32 stops"), "{text}");
+    assert!(text.contains("15.5 at +0.64 stops"), "{text}");
+    assert!(text.contains("48 µm"));
+    // Stocks without a measured series do not claim one.
+    let other = &grain["films"]["Kodak Tri-X 400"];
+    assert!(fmt_development_series(&serde_json::Value::Null).is_none());
+    assert!(other.get("development_series").is_some_and(|v| v.is_null()));
 }

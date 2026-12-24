@@ -278,6 +278,7 @@
         }
 
         #previewViewport {
+            position: relative;
             width: 100%;
             height: 100%;
             overflow: hidden;
@@ -299,11 +300,11 @@
         }
 
         .loading-bar {
-            position: fixed;
-            top: 20px;
+            position: absolute;
+            top: 14px;
             left: 50%;
             transform: translateX(-50%);
-            width: 300px;
+            width: min(300px, calc(100% - 32px));
             height: 6px;
             background: rgba(0, 0, 0, 0.9);
             border-radius: 3px;
@@ -325,11 +326,11 @@
 
         .loading-text {
             position: absolute;
-            top: -25px;
+            top: 10px;
             left: 50%;
             transform: translateX(-50%);
             color: #ccc;
-            font-size: 12px;
+            font-size: 11px;
             white-space: nowrap;
         }
 
@@ -408,6 +409,44 @@
             .film-info-panel { grid-column: 1; grid-row: 2; max-height: 32vh; }
             .controls { grid-column: 2; grid-row: 1 / span 2; }
         }
+        :root { color-scheme: dark; accent-color: #d7b279; }
+        .hero-container { grid-template-rows: auto minmax(0,1fr) auto auto; gap: 10px; }
+        .proof-bar { display:flex; align-items:center; gap:8px; width:100%; flex-wrap:wrap; font-size:12px; color:#bebebe; }
+        .proof-bar select, #seed, .proof-bar button { color:#eee; background:#202020; border:1px solid #424242; padding:7px 9px; font:inherit; border-radius:5px; min-width:0; max-width:100%; }
+        .proof-bar button { cursor:pointer; }
+        .proof-bar strong { color:#e8c492; letter-spacing:1px; font-size:11px; margin-right:auto; }
+        #split { flex:1; min-width:60px; cursor:ew-resize; }
+        .proof-bar[hidden], [hidden] { display:none !important; }
+        .performance-info { position:static; transform:none; width:100%; white-space:normal; background:transparent; color:#aaa; border:0; }
+        #previewViewport { min-height:0; min-width:0; }
+        #previewViewport.native { display:grid; }
+        .grain-canvas {border-radius:2px;}
+        #workflowHint, .helper, #activeModel { font-size:12px; color:#aaa; line-height:1.5; margin:0 0 10px; }
+        #activeModel { color:#dfbf8a; }
+        #activeModel section { margin-top:10px; color:#ddd; }
+        #activeModel strong { display:block; color:#dfbf8a; font-weight:500; margin-bottom:3px; }
+        #activeModel span, #activeModel small { color:#aaa; font-size:inherit; }
+        #activeModel small { display:block; margin-top:3px; }
+        #filmEvidence summary { cursor:pointer; color:#dfbf8a; }
+        #filmEvidence dl { margin:6px 0; }
+        #filmEvidence dt { margin-top:6px; color:#aaa; font-weight:500; }
+        #filmEvidence dd { margin:0; color:#ddd; }
+        #seed { width:123px; }
+        .control-group label { font-weight:400; }
+        .control-group:has(input[type=range]) { display:grid; grid-template-columns:1fr auto; align-items:baseline; }
+        .control-group input[type=range] {grid-column:1/-1; grid-row:2;}
+        .control-group .density-labels, .control-group .helper {grid-column:1/-1;}
+        .value-display { color:#e1c294; font-variant-numeric:tabular-nums; }
+        .tab-button.active { border-color:#d7b279; }
+        #uploadBtn { background:#292620; border-color:#756141; overflow-wrap:anywhere; }
+        .film-info-panel { align-self:stretch; }
+        .film-info-panel h3 {font-size:18px;}
+        .film-info-panel p, .info-section {font-size:12px; line-height:1.5;}
+        .info-section { padding:7px 0; border-top:1px solid #282828; }
+        .info-section strong { display:block; color:#999; font-weight:500; }
+        button:disabled { opacity:.5; cursor:default; }
+        .control-group input:focus-visible { outline:1px solid #e8c492; }
+        .controls-footer button {font-size:12px !important; padding:10px 4px !important;}
     </style>
 </head>
 <body>
@@ -421,6 +460,14 @@
         <div class="tab-content">
             <!-- Basic Tab -->
             <div class="tab-panel active" id="basic-tab">
+                <div class="control-group">
+                    <label for="workflow">Workflow</label>
+                    <select id="workflow" aria-describedby="workflowHint">
+                        <option value="layered" selected>Film Simulation</option>
+                        <option value="plate">Grain Overlay</option>
+                    </select>
+                    <p id="workflowHint"></p>
+                </div>
                 <div class="control-group">
                     <label for="filmStock">Film Stock</label>
                     <select id="filmStock">
@@ -437,7 +484,13 @@
                 </div>
 
                 <div class="control-group">
-                    <label for="grainDensity">Grain Density Multiplier</label>
+                    <label for="grainIntensity">Development · push/pull</label>
+                    <input type="range" id="grainIntensity" min="-2" max="2" step="0.5" value="0" aria-describedby="developmentHint">
+                    <div class="value-display" id="grainIntensityValue">0</div>
+                    <p class="helper" id="developmentHint">0 is normal development. Push (+) or pull (−) in stops to change grain without changing exposure.</p>
+                </div>
+                <div class="control-group">
+                    <label for="grainDensity">Grain density</label>
                     <input type="range" id="grainDensity" min="0" max="100" value="25" step="0.5">
                     <div class="value-display" id="grainDensityValue">1.0x</div>
                     <div class="density-labels">
@@ -450,13 +503,13 @@
                 </div>
 
                 <div class="control-group">
-                    <label for="grainSize">Grain Size Multiplier</label>
+                    <label for="grainSize">Grain size</label>
                     <input type="range" id="grainSize" min="0.2" max="5.0" step="0.1" value="1.0">
                     <div class="value-display" id="grainSizeValue">1.0x</div>
                 </div>
 
                 <div class="control-group">
-                    <label for="contrast">Grain Opacity (%)</label>
+                    <label for="contrast">Grain strength</label>
                     <input type="range" id="contrast" min="20" max="100" value="100">
                     <div class="value-display" id="contrastValue">100%</div>
                 </div>
@@ -464,41 +517,63 @@
                 <div class="control-group">
                     <label for="previewMode">Preview Background</label>
                     <select id="previewMode">
-                        <option value="black" selected>None — Black</option>
+                        <option value="chart" selected>Photographic test chart</option>
+                        <option value="reference">Reference photo · dusk launch</option>
+                        <option value="wedge">11-step exposure wedge</option>
+                        <option value="black">Black · Grain Overlay only</option>
                         <option value="gray18">18% Gray — Photographic Mid-Gray</option>
                         <option value="ramp">Luminance Ramp — Black To White</option>
                         <option value="skin">Skin Tone Ramp — Deep To Light</option>
-                        <option value="alpha">Alpha Matte — Grain Coverage</option>
-                        <option value="image">Uploaded Image</option>
+                        <option value="alpha">Alpha · Grain Overlay only</option>
+                        <option value="image" disabled>My photograph</option>
                     </select>
-                    <p style="font-size:12px;color:#aaa;line-height:1.5">View only. Exported grain is untouched.</p>
+                    <button class="regenerate-btn" id="uploadBtn">Open photograph…</button>
                 </div>
-                <div class="control-group">
-                    <label for="previewBlend">Background Response</label>
+                <div class="control-group" data-plate>
+                    <label for="previewBlend">Overlay blending</label>
                     <select id="previewBlend">
-                        <option value="flat" selected>Off — Ignores Background</option>
-                        <option value="luminance">On — Responds To Brightness</option>
+                        <option value="flat">Normal</option>
+                        <option value="luminance" selected>Overlay · respond to brightness</option>
                     </select>
-                    <p style="font-size:12px;color:#aaa;line-height:1.5">When on, grain is weakest in deep shadow and pure white and strongest in the midtones. Composite export applies the same response; the transparent grain-only PNG stays neutral.</p>
+                    <p class="helper">Blending affects the combined image. The transparent PNG stays the same.</p>
                 </div>
                 <div class="control-group">
-                    <label for="previewZoom">Preview View</label>
-                    <select id="previewZoom">
-                        <option value="fit">Fit</option>
-                        <option value="native">100% — Actual Pixels</option>
-                    </select>
-                    <div id="previewInfo" role="status" style="font-size:12px;color:#ccc"></div>
+                    <label for="seed">Pattern seed</label>
+                    <div class="proof-bar"><input type="number" id="seed" min="0" max="4294967295" value="35"><label><input type="checkbox" id="lockSeed" checked> Lock on edits</label></div>
                 </div>
             </div>
 
             <!-- Advanced Tab -->
             <div class="tab-panel" id="advanced-tab">
-                <div class="control-group">
-                    <label for="grainIntensity">Push/Pull Look (stops)</label>
-                    <input type="range" id="grainIntensity" min="-2" max="2" step="0.5" value="0">
-                    <div class="value-display" id="grainIntensityValue">0</div>
+                <div class="control-group" data-film>
+                    <label for="grainBasis">Grain strength reference</label>
+                    <select id="grainBasis">
+                        <option value="rms" selected>48 µm RMS when available</option>
+                        <option value="relative">Relative stock scale</option>
+                    </select>
+                    <p class="helper">RMS uses published values or VISION3 curves with calculated dye overlap. Relative uses estimated color mixing. Scan profiles take priority.</p>
                 </div>
-
+                <div class="control-group" id="developerControl" hidden>
+                    <label for="developer">B&amp;W developer reference</label>
+                    <select id="developer" aria-describedby="developerHint">
+                        <option value="" selected>Stock default</option>
+                        <option>D-76</option>
+                        <option>XTOL</option>
+                        <option>Rodinal</option>
+                    </select>
+                    <p class="helper" id="developerHint"></p>
+                </div>
+                <div class="control-group" id="cloudControl" hidden>
+                    <label for="colorTexture">Color negative texture</label>
+                    <select id="colorTexture">
+                        <option value="clouds" selected>Dye clouds and clusters</option>
+                        <option value="single">Single scale per layer</option>
+                    </select>
+                    <p class="helper">Choose one or two grain sizes per layer. Both options use estimated sizes and keep the selected strength reference.</p>
+                </div>
+                <div class="control-group" data-film>
+                    <label for="exposure">Exposure (EV)</label><input id="exposure" type="range" min="-2" max="2" step="0.1" value="0"><div class="value-display" id="exposureValue">0</div>
+                </div>
                 <div class="control-group">
                     <label for="filmAge">Aged Film Look (years)</label>
                     <input type="range" id="filmAge" min="0" max="10" value="0" step="0.5">
@@ -513,10 +588,23 @@
                     </select>
                 </div>
 
+                <div class="control-group" data-film>
+                    <label for="dpi">Scanner sampling</label>
+                    <select id="dpi"><option value="2000">2000 dpi · soft</option><option value="4000" selected>4000 dpi · reference</option></select>
+                    <p class="helper">Simulated optics. Your photo keeps its original dimensions. Profiles were measured at 4000 dpi.</p>
+                </div>
+                <div class="control-group" data-film>
+                    <label for="softness">Extra scan softness (µm)</label><input id="softness" type="range" min="0" max="8" step="0.1" value="0"><div class="value-display" id="softnessValue">0</div>
+                </div>
+                <div class="control-group" data-film>
+                    <label for="halo">Halation · CineStill color</label><input id="halo" type="range" min="0" max="2" step="0.05" value="1"><div class="value-display" id="haloValue">1</div>
+                </div>
+                <p class="helper">Canvas size controls test targets and grain overlays. Photos always use native resolution.</p>
+
                 <div class="control-group">
                     <label for="canvasWidth">Canvas Width</label>
-                    <input type="range" id="canvasWidth" min="16" max="2048" step="1" value="1024">
-                    <div class="value-display" id="canvasWidthValue">1024</div>
+                    <input type="range" id="canvasWidth" min="16" max="2048" step="1" value="1536">
+                    <div class="value-display" id="canvasWidthValue">1536</div>
                 </div>
 
                 <div class="control-group">
@@ -528,39 +616,55 @@
 
             <!-- Output Tab -->
             <div class="tab-panel" id="output-tab">
-                <input type="file" id="imageUpload" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" style="display: none;">
-                <button class="regenerate-btn" id="uploadBtn">📁 Upload Image</button>
-                <button class="save-btn" id="saveBtn">💾 Save Grain Only</button>
-                <button class="save-btn" id="saveCompositeBtn" style="display: none;">💾 Save Image + Grain</button>
+                <input type="file" id="imageUpload" accept="image/png,image/tiff,.tif,.tiff,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+                <button class="regenerate-btn" id="openOutput">Open photograph…</button>
+                <div class="control-group" data-film><label for="format">Simulation output</label><select id="format"><option value="png8">PNG · 8-bit</option><option value="png16" selected>PNG · 16-bit</option><option value="tiff16">TIFF · 16-bit</option></select></div>
+                <p class="helper" data-film>Saves the finished image to Downloads. In comparisons, the right side is saved. Zoom and the divider only affect the preview. Assumes sRGB.</p>
+                <p class="helper" data-plate>Save the grain on its own as a transparent 8-bit PNG. Blending only affects the combined image. Files go to Downloads.</p>
+                <button class="save-btn" id="saveBtn" data-plate disabled>Save transparent PNG</button>
+                <button class="save-btn" id="saveCompositeBtn" disabled>Save simulation</button>
             </div>
         </div>
 
         <div class="controls-footer">
-            <button class="regenerate-btn" id="regenerateBtn">Regenerate Grain</button>
+            <button class="regenerate-btn" id="regenerateBtn">New pattern</button>
             <button class="reset-btn" id="resetAllBtn">Reset All</button>
         </div>
     </div>
 
     <div class="hero-container">
+        <div class="proof-bar">
+            <strong>35 MM / 24 × 36</strong>
+            <select id="comparison" aria-label="Compare image">
+                <option value="off">Single view</option>
+                <option value="source">Before / after</option>
+                <option value="stock">Compare stocks</option>
+            </select>
+            <select id="compareStock" aria-label="Film on left" hidden></select>
+            <select id="previewZoom" aria-label="Zoom"><option value="fit">Fit</option><option value="native">100%</option><option value="double">200%</option></select>
+        </div>
         <div id="previewViewport">
             <canvas id="grainCanvas" class="grain-canvas" width="1024" height="1024"></canvas>
+            <div class="loading-bar" id="loadingBar">
+                <div class="loading-progress" id="loadingProgress"></div>
+                <div class="loading-text" id="loadingText">Generating grain...</div>
+            </div>
         </div>
-        <div class="loading-bar" id="loadingBar">
-            <div class="loading-progress" id="loadingProgress"></div>
-            <div class="loading-text" id="loadingText">Generating grain...</div>
-        </div>
-    </div>
-
-    <div class="performance-info" id="performanceInfo">
-        Generation time: 0ms | Grains: 0
+        <div id="compareBar" class="proof-bar" hidden><span id="leftName"></span><input type="range" id="split" min="0" max="100" value="50" aria-label="Comparison divider"><span id="rightName"></span></div>
+        <div><div class="proof-bar" id="previewInfo" role="status"></div><div class="performance-info" id="performanceInfo"></div></div>
     </div>
 
     <div class="film-info-panel" id="filmInfoPanel">
         <h3 id="filmInfoTitle">Select a film stock</h3>
         <p id="filmInfoDescription">Choose a film stock to see its characteristics and grain simulation.</p>
+        <div id="activeModel"></div>
         <div class="film-info-details" id="filmInfoDetails" style="display: none;">
+            <details class="info-section" id="filmEvidence">
+                <summary>What’s measured and estimated</summary>
+                <dl id="filmCoverage"></dl>
+            </details>
             <div class="info-section">
-                <strong>Provenance:</strong>
+                <strong>Stock catalogue:</strong>
                 <span id="filmInfoQuality"></span>
             </div>
             <div class="info-section">
@@ -614,6 +718,18 @@
             <div class="info-section">
                 <strong>Resolving Power:</strong>
                 <span id="filmInfoResolving"></span>
+            </div>
+            <div class="info-section">
+                <strong>Available scan reference (see active model above):</strong>
+                <span id="filmInfoMeasuredProfile"></span>
+            </div>
+            <div class="info-section">
+                <strong>Granularity Curves:</strong>
+                <span id="filmInfoMeasuredCurves"></span>
+            </div>
+            <div class="info-section">
+                <strong>Measured Development Series:</strong>
+                <span id="filmInfoMeasuredDevelopment"></span>
             </div>
         </div>
     </div>

@@ -183,5 +183,70 @@
     "size_variation_coeff": 0.5,
     "opacity_variation": 0.6,
     "notes": "Rem-jet-stripped Vision3 250D rated at 400; C-41 processing and halation raise optical-density spread versus the parent stock[12][17]."
+  },
+  "CineStill BwXX": {
+    "size_variation_coeff": 0.75,
+    "opacity_variation": 0.68,
+    "notes": "Eastman Double-X 5222 (CineStill BwXX); measured density-binned sigma_D available from grainifier CC BY 4.0 dataset (124 frames @ 4000 dpi)."
+  },
+  "Kodak T-Max P3200": {
+    "size_variation_coeff": 0.7,
+    "opacity_variation": 0.7,
+    "notes": "RMS 18 at EI 800: high-speed tabular emulsion with broader crystal spread than T-Max 400."
+  },
+  "Kodak Aerocolor IV 2460": {
+    "size_variation_coeff": 0.5,
+    "opacity_variation": 0.5,
+    "notes": "RMS 8.5 at normal C-41 (3:15); measured series rises to 13.0 at +60 s and 15.5 at +120 s development."
+  },
+  "Agfacolor Vista 100": {
+    "size_variation_coeff": 0.5,
+    "opacity_variation": 0.5,
+    "notes": "RMS 4.0; pre-2005 Leverkusen Agfacolor emulsion with fine cubic grains."
+  },
+  "Agfacolor Vista 800": {
+    "size_variation_coeff": 0.7,
+    "opacity_variation": 0.7,
+    "notes": "RMS 5.0 from a 22 µm pre-2005 emulsion; broader cubic grain distribution than Vista 400."
+  },
+  "Agfachrome CTprecisa 200": {
+    "size_variation_coeff": 0.6,
+    "opacity_variation": 0.6,
+    "notes": "RMS 12.0; faster 27 µm pre-2005 reversal emulsion with more variability than CTprecisa 100."
+  },
+  "Agfapan APX 400": {
+    "size_variation_coeff": 0.7,
+    "opacity_variation": 0.7,
+    "notes": "RMS 14; original Leverkusen cubic emulsion with moderate size and opacity spread."
+  },
+  "Fujicolor NPC 160 Professional": {
+    "size_variation_coeff": 0.4,
+    "opacity_variation": 0.5,
+    "notes": "RMS 4.0; thin portrait C-41 emulsion with tight grain distribution."
+  },
+  "Fujicolor Superia X-TRA 800": {
+    "size_variation_coeff": 0.65,
+    "opacity_variation": 0.65,
+    "notes": "RMS 5.0; high-speed consumer Sigma-grain emulsion with moderate variability."
+  },
+  "Fujichrome Provia 400F": {
+    "size_variation_coeff": 0.65,
+    "opacity_variation": 0.7,
+    "notes": "RMS 13; ISO 400 E-6 emulsion, coarser than Provia 100F."
+  },
+  "Agfacolor Vista 200": {
+    "size_variation_coeff": 0.55,
+    "opacity_variation": 0.55,
+    "notes": "RMS 4.3; original 18 µm pre-2005 Leverkusen emulsion."
+  },
+  "Agfacolor Vista 400": {
+    "size_variation_coeff": 0.65,
+    "opacity_variation": 0.65,
+    "notes": "RMS 4.5; original 19 µm pre-2005 Leverkusen emulsion."
+  },
+  "Agfa Aviphot Color X100 PE1": {
+    "size_variation_coeff": 0.5,
+    "opacity_variation": 0.55,
+    "notes": "RMS 6.0; aerial polyester-base emulsion processed AP 70 / C-41 at 3:17."
   }
 }
