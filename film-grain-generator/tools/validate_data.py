@@ -265,7 +265,7 @@ check(pass_uncertainty['schema_version'] == 1
 blur = pass_uncertainty['three_pass_registration_blur_um']
 softness = pass_uncertainty['extra_scan_softness_control_um']
 check(blur['x'] == 2.7 and blur['y'] == 3.2 and softness['min'] == 0.0
-      and softness['max'] >= blur['y'] and softness['covers_three_pass_blur'],
+      and softness['max'] >= blur['y'] and softness['covers_measured_blur'],
       'scan_pass_uncertainty: softness control must cover measured three-pass blur')
 for key in ('ilford_hp5_plus', 'cinestill_bwxx'):
     cmp = pass_uncertainty['comparisons'][key]

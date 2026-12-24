@@ -215,7 +215,7 @@
   "extra_scan_softness_control_um": {
     "min": 0.0,
     "max": 8.0,
-    "covers_three_pass_blur": true
+    "covers_measured_blur": true
   },
   "conclusion": "The clean single-pass profiles stay the calibration reference. The combined profiles add 3-pass rolls; their per-pixel sigma is ~25% lower while sigma*sqrt(correlation area) stays within ~3%, consistent with registration blur rather than weaker emulsion grain. The 0-8 um extra scan softness control covers the measured 2.7 x 3.2 um blur."
 }

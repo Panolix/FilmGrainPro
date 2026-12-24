@@ -27,7 +27,8 @@ FILES = (
 
 def fetch(name):
     url = f'https://raw.githubusercontent.com/grainifier/grainifier/{REV}/grainifier/profiles/{name}.json'
-    with urlopen(url, timeout=45) as response:  # nosec B310 - fixed HTTPS host and revision
+    # Fixed HTTPS host and pinned revision.
+    with urlopen(url, timeout=45) as response:  # nosec B310
         profile = json.load(response)
     if profile.get('pixel_pitch_um') != 6.35 or profile.get('dpi') != 4000:
         raise ValueError(f'{name}: unexpected scan scale')
@@ -128,7 +129,7 @@ def main():
         'extra_scan_softness_control_um': {
             'min': 0.0,
             'max': 8.0,
-            'covers_three_pass_blur': True,
+            'covers_measured_blur': True,
         },
         'conclusion': (
             'The clean single-pass profiles stay the calibration reference. '
