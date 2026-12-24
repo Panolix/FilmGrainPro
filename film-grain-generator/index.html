@@ -26,6 +26,8 @@
             grid-template-rows: minmax(0, 1fr);
             gap: 12px;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
             background: #111;
             color: white;
             overflow: hidden;
@@ -248,9 +250,8 @@
         }
 
         .save-btn:hover {
-            background: #ffb366;
+            background: #ffc080;
             border-color: transparent;
-            filter: brightness(1.08);
         }
 
         .controls-footer {
@@ -484,7 +485,7 @@
         button:disabled { opacity:.45; cursor:default; }
         .regenerate-btn:active:not(:disabled), .save-btn:active:not(:disabled), .reset-btn:active:not(:disabled), .proof-bar button:active:not(:disabled) { transform:scale(0.98); }
         button:focus-visible, input:not([type="range"]):not([type="checkbox"]):focus-visible, select:focus-visible { outline:none; border-color:#ffb366; }
-        .save-btn:focus-visible { outline:none; border-color:transparent; filter:brightness(1.08); }
+        .save-btn:focus-visible { outline:none; border-color:transparent; background:#ffc080; }
         input[type="range"]:focus-visible, input[type="checkbox"]:focus-visible { outline:2px solid #ffb366; outline-offset:2px; }
         .controls-footer button {font-size:12px !important; padding:10px 4px !important;}
     </style>
