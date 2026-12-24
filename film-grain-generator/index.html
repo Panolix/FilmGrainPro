@@ -42,7 +42,7 @@
             background: rgba(0, 0, 0, 0.9);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
+            border-radius: 10px;
             padding: 0;
             overflow: hidden;
             z-index: 1000;
@@ -273,9 +273,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: rgba(244, 67, 54, 0.12);
-            border: 1px solid rgba(244, 67, 54, 0.40);
-            color: #f44336;
+            background: rgba(248, 113, 113, 0.10);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #f87171;
             padding: 12px;
             border-radius: 6px;
             cursor: pointer;
@@ -287,8 +287,8 @@
 
         .reset-btn:hover,
         .reset-btn:focus-visible {
-            background: rgba(244, 67, 54, 0.22);
-            border-color: #f44336;
+            background: rgba(248, 113, 113, 0.20);
+            border-color: #f87171;
         }
 
         .hero-container {
@@ -319,7 +319,7 @@
             max-width: none;
             max-height: none;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 8px;
+            border-radius: 10px;
             background: #000000;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
@@ -366,8 +366,8 @@
             transform: translateX(-50%);
             background: rgba(0, 0, 0, 0.8);
             padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 11px;
+            border-radius: 5px;
+            font-size: 11.5px;
             color: #888;
             border: 1px solid rgba(255, 255, 255, 0.1);
             width: 300px;
@@ -451,13 +451,12 @@
         .proof-bar select option { background:#101113; color:#f5f5f4; }
         .proof-bar button { background:#161618; cursor:pointer; }
         .proof-bar button:hover { background:#1f2023; border-color:#4a4a4a; }
-        .proof-bar strong { color:#ffb366; letter-spacing:1px; font-size:11px; margin-right:auto; }
+        .proof-bar strong { color:#ffb366; letter-spacing:normal; font-size:12px; font-weight:600; margin-right:auto; }
         #split { flex:1; min-width:60px; cursor:ew-resize; }
         .proof-bar[hidden], [hidden] { display:none !important; }
         .performance-info { position:static; transform:none; width:100%; white-space:normal; background:transparent; color:#aaa; border:0; }
         #previewViewport { min-height:0; min-width:0; }
         #previewViewport.native { display:grid; }
-        .grain-canvas {border-radius:2px;}
         #workflowHint, .helper, #activeModel { font-size:12px; color:#aaa; line-height:1.5; margin:0 0 10px; }
         #activeModel { color:#ffb366; }
         #activeModel section { margin-top:10px; color:#ddd; }
@@ -487,7 +486,8 @@
         button:focus-visible, input:not([type="range"]):not([type="checkbox"]):focus-visible, select:focus-visible { outline:none; border-color:#ffb366; }
         .save-btn:focus-visible { outline:none; border-color:transparent; background:#ffc080; }
         input[type="range"]:focus-visible, input[type="checkbox"]:focus-visible { outline:2px solid #ffb366; outline-offset:2px; }
-        .controls-footer button {font-size:12px !important; padding:10px 4px !important;}
+        .save-btn { height:38px; padding:0 18px; }
+        .controls-footer button { font-size:13px !important; height:34px; padding:0 8px !important; }
     </style>
 </head>
 <body>

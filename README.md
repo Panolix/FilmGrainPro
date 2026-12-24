@@ -12,13 +12,13 @@ Everything runs locally on your machine.
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 
-**[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)** · **Current release:** [FilmGrainPro v1.3.0](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.0) — [patch notes](docs/releases/v1.3.0.md)
+**[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)** · **Current release:** [FilmGrainPro v1.3.1](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.1) — [patch notes](docs/releases/v1.3.1.md)
 
 ## Screenshots
 
 ![FilmGrainPro current workspace with Portra 400 on the reference photograph](Images%20Readme/overview-2026.png)
 
-**Current workspace (v1.3.0)** — film and provenance panel, live 35 mm preview with the built-in reference photograph, and the unified amber precision toolbox.
+**Current workspace (v1.3.1)** — film and provenance panel, live 35 mm preview with the built-in reference photograph, and the unified amber precision toolbox.
 
 ![FilmGrainPro stock comparison: Kodak Portra 400 vs CineStill 800T](Images%20Readme/comparison-2026.png)
 
@@ -99,18 +99,18 @@ See the model documentation under [`film-grain-generator/tools/`](film-grain-gen
 
 ## Installation
 
-Installers for **v1.3.0** are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.0) page:
+Installers for **v1.3.1** are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.1) page:
 
 | Platform | Installer |
 | --- | --- |
-| Windows x64 | `FilmGrainPro-1.3.0-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
-| macOS (Apple Silicon) | `FilmGrainPro-1.3.0-macos-arm64.dmg` |
-| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-1.3.0-linux-amd64.deb` |
+| Windows x64 | `FilmGrainPro-1.3.1-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
+| macOS (Apple Silicon) | `FilmGrainPro-1.3.1-macos-arm64.dmg` |
+| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-1.3.1-linux-amd64.deb` |
 
 On Linux, install the package with:
 
 ```bash
-sudo apt install ./FilmGrainPro-1.3.0-linux-amd64.deb
+sudo apt install ./FilmGrainPro-1.3.1-linux-amd64.deb
 ```
 
 > **macOS support:** FilmGrainPro releases target **Apple Silicon (arm64) only**. Intel Macs are not supported.

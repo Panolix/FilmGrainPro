@@ -1,7 +1,7 @@
 {
   "name": "filmgrainpro",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Offline 35 mm grain simulation for 57 stocks, transparent overlays, split previews and 16-bit PNG or TIFF output",
   "author": "Panagiotis Smponias <info@cityframe-photography.com>",
   "license": "CC-BY-NC-SA-4.0",
