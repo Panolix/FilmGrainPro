@@ -1,20 +1,29 @@
 # 🎬 Film Grain Generator
 
-A professional desktop application for generating **authentic film grain overlays** with scientifically informed characteristics based on 37 real film stocks.
+A desktop application for generating film grain overlays and simulating the texture of photographic film. Two independent engines share a single Windows portable application.
 
 ![Platform Support](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 ![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue)
 ![Built with](https://img.shields.io/badge/Built%20with-Rust%20%7C%20Tauri%20%7C%20JavaScript-orange)
 
-Windows portable fork release: [Film Grain Generator v2.3.6](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.3.6). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
+Windows portable fork release: [Film Grain Generator v2.4.0](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.4.0). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
 
-## 📸 **App Overview**
+## Dual Engines
+
+- **Classic**: the established 37-stock FGG grain generator, with native-pixel UHD-calibrated grain and the existing PNG/MOV workflows.
+- **Simulation**: the new 50-stock FilmGrainPro v1.2.0 model, including film simulation, transparent grain overlay, 1:1 preview, proof comparison, PNG/TIFF still export and MOV plates up to 4K DCI.
+- Switch freely using the header buttons. Engine parameters and window placement are independent, while FFmpeg and output directories are shared.
+- For neutral-gray MOV from Film Simulation, adjust residual gain from 1× to 4×; the preview updates at the same seed.
+
+Keep the existing `settings.json` when upgrading. FFmpeg is external. See [MOV export](MOV_EXPORT.md), [integration notes](UPSTREAM_120.md) and [maintenance policy](AGENTS.md).
+
+## 📸 **Classic App Overview**
 
 ![Film Grain Generator Interface](Images%20Readme/Overview.png)
 
 *Professional interface featuring: **Left** - Film stock info panel with technical specifications, **Center** - Live grain generation canvas, **Right** - Precision toolbox with sliders and selectors, **Bottom** - Real-time performance metrics showing grain count and generation speed*
 
-## ✨ Features
+## ✨ Classic Features
 
 ### 🎞️ **Authentic Film Simulation**
 - **37 Real Film Stocks**: Complete database including Kodak, Fuji, Ilford, Agfa, and CineStill films
@@ -45,7 +54,7 @@ Windows portable fork release: [Film Grain Generator v2.3.6](https://github.com/
 
 See [MOV Export](MOV_EXPORT.md) for video export, gray preview, and configuration details.
 
-## 🎯 **What Makes It Realistic?**
+## 🎯 **Classic Grain Model**
 
 This isn't just random noise - it's **scientifically accurate film grain simulation**:
 

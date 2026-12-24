@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.4.0 — 2026-12-24
+
+- Add the independent Simulation engine based on FilmGrainPro v1.2.0: 50 film stocks, updated data and layered film simulation, transparent Grain Overlay and native-pixel proof comparisons.
+- Keep Classic rendering, model and output behavior unchanged; switch between two windows in one executable. Restore the last-used engine, persist each engine separately, and share FFmpeg/output paths.
+- Extend Simulation canvas and output to Full HD, UHD and DCI 4K; add neutral-gray ProRes 422 HQ/4444 and Overlay alpha ProRes 4444 MOV output, progress and cancellation.
+- Add live 1×–4× residual gain, stable-seed 50% gray preview, transparent Overlay PNG and neutral Simulation grain PNG; preserve photo/target PNG/TIFF export. Restore the vertical Output layout.
+- Adopt the maintenance policy: Classic is bug-fix-only in principle; follow upstream features, algorithms and data in Simulation. Shared infrastructure remains shared.
+
 ## v2.3.6 — 2026-12-18
 
 - Keep grain size, native-pixel texture and optical blur fixed to the established 4K UHD look; scale grain count by pixel area. Full HD plates may be visibly stronger than older versions.

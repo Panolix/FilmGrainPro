@@ -1,6 +1,6 @@
 {
   "productName": "FilmGrainPro",
-  "version": "2.3.6",
+  "version": "2.4.0",
   "identifier": "com.filmgrain.generator",
   "build": {
     "beforeDevCommand": "npm run dev",

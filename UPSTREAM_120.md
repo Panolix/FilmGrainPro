@@ -1,10 +1,20 @@
-# FGG Upstream 1.2 comparison branch
+# FGG Upstream 1.2 integration record
 
 Baseline: FGG v2.3.6, `346349ec15d20772c012dc648ce2c7e07083a16f`.
 Upstream: [FilmGrainPro v1.2.0](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.2.0),
 `323081f47e19c88fa908a845c70880633604fb45`.
 
-## Architecture
+## Release and maintenance policy
+
+FGG v2.4.0 retains both engines after manual acceptance. Classic is stable,
+bug-fix-only in principle; future upstream features, rendering-model changes
+and film-data updates follow Simulation. Shared fixes and infrastructure
+remain shared where appropriate. See [AGENTS.md](AGENTS.md).
+
+Phases 1–3 below document the historical integration path, not current
+feature restrictions. Phase 3 describes the shipping dual-engine shell.
+
+## Architecture (Phase 1)
 
 The legacy controls, UHD grain scaling, optical softening, settings, original film
 catalog and PNG / neutral-gray ProRes / transparent ProRes MOV paths continue
@@ -32,7 +42,7 @@ The legacy 4K overlay and MOV modes are unchanged. The first A/B is at 1080p;
 - Node test runner adaptation without a new frontend dependency.
 - Upstream license, notice and data attribution retained; portable artifact
   includes them. Reference photo is unchanged, renamed for path isolation.
-- This is a test branch, not a release. No final selection of algorithm.
+- At this historical stage, this was a test branch with neither engine selected as a replacement.
 
 ## Acceptance
 

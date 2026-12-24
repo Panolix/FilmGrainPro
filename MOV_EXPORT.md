@@ -1,5 +1,7 @@
 # MOV Export
 
+This guide describes the established Classic workflow. In v2.4.0 the Simulation engine also supports MOV: select **Film Simulation** for a signed neutral-gray mid-tone residual (422 HQ or 4444), or **Grain Overlay** for neutral gray or transparent 4444 Alpha. Simulation has separate canvas and MOV parameters, live residual gain (1×–4×), same-seed 50% gray preview, and shared FFmpeg/output paths. See [integration notes](UPSTREAM_120.md#phase-2--native-canvas-and-mov-lab) for technical details.
+
 In **Output**, click **Save Grain MOV** to generate a sequence of independently
 randomized grain frames. The default is 3840 × 2160, 24 fps, 10 seconds,
 encoded as 10-bit ProRes 422 HQ for neutral-gray overlay. Resolution, frame rate and duration are configurable.
