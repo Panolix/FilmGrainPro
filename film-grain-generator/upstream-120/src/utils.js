@@ -23,7 +23,8 @@ export const LUMINANCE_STOPS = ['#000000', '#404040', '#767676', '#c0c0c0', '#ff
 export const SKIN_STOPS = ['#3b2219', '#6b4433', '#9c6b4e', '#c68b59', '#e0ac69', '#f1d3b6'];
 
 export const CANVAS_MIN = 16;
-export const CANVAS_MAX = 2048;
+export const CANVAS_MAX = 4096;
+export const CANVAS_MAX_PIXELS = 4096 * 2160;
 export const CANVAS_PREFERRED_MIN = 512;
 export const DEFAULT_FILM_STOCK = 'Kodak Tri-X 400';
 export const FILM_CATEGORY_ORDER = [
@@ -72,8 +73,8 @@ export function sliderFromDensity(value) {
 
 /**
  * Pick canvas dimensions for an uploaded image while preserving its aspect ratio.
- * Normal images are fitted within 2048 px and upscaled to at least 512 px on the
- * short side when that keeps the long side <= 2048. Extreme panoramas keep their
+ * Normal images are fitted within 4096 px and the 4K DCI pixel budget and upscaled to at least 512 px on the
+ * short side when that keeps the long side <= 4096. Extreme panoramas keep their
  * aspect ratio by allowing the short side down to CANVAS_MIN instead of clamping
  * the long side and distorting the grain.
  */
@@ -82,13 +83,13 @@ export function computeCanvasSize(imageWidth, imageHeight) {
         return { width: 1024, height: 1024 };
     }
     const aspect = imageWidth / imageHeight;
-    const scale = Math.min(1, CANVAS_MAX / Math.max(imageWidth, imageHeight));
+    const scale = Math.min(1, CANVAS_MAX / Math.max(imageWidth, imageHeight), Math.sqrt(CANVAS_MAX_PIXELS / (imageWidth * imageHeight)));
     let width = imageWidth * scale;
     let height = imageHeight * scale;
 
     if (Math.min(width, height) < CANVAS_PREFERRED_MIN) {
         const factor = CANVAS_PREFERRED_MIN / Math.min(width, height);
-        if (Math.max(width, height) * factor <= CANVAS_MAX + 1e-9) {
+        if (Math.max(width, height) * factor <= CANVAS_MAX + 1e-9 && width * height * factor * factor <= CANVAS_MAX_PIXELS) {
             width *= factor;
             height *= factor;
         }
@@ -108,6 +109,11 @@ export function computeCanvasSize(imageWidth, imageHeight) {
         roundedHeight = clampInt(CANVAS_MAX / aspect, CANVAS_MIN, CANVAS_MAX);
     } else if (roundedHeight === CANVAS_MAX && imageHeight >= imageWidth) {
         roundedWidth = clampInt(CANVAS_MAX * aspect, CANVAS_MIN, CANVAS_MAX);
+    }
+    if (roundedWidth * roundedHeight > CANVAS_MAX_PIXELS) {
+        const factor = Math.sqrt(CANVAS_MAX_PIXELS / (roundedWidth * roundedHeight));
+        roundedWidth = Math.floor(roundedWidth * factor);
+        roundedHeight = Math.floor(roundedHeight * factor);
     }
     return { width: roundedWidth, height: roundedHeight };
 }

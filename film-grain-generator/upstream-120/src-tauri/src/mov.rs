@@ -1,0 +1,236 @@
+// Independent export path. The legacy encoder contract is shared, not its grain engine.
+use super::{AppState, GrainParams, GeneratedFrame, IpcResponse, encode_grain_response, generate_grain_blocking};
+use super::simulation::{self, Photo, Scan};
+use crate::mov_export::{encoder, gray_texture, MovMode};
+use image::Rgba;
+use serde::{Deserialize, Serialize};
+use std::{io::{Read, Write}, path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicBool, Ordering}}};
+use tauri::Emitter;
+
+#[derive(Default)]
+pub(crate) struct MovState {
+    active: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
+}
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Engine { Overlay, Simulation }
+
+#[derive(Deserialize)]
+pub(crate) struct Options {
+    fps: u32,
+    seconds: u32,
+    mode: MovMode,
+}
+#[derive(Clone, Serialize)]
+struct Progress { frame: u32, total: u32 }
+
+fn validate(p: &GrainParams, scan: &Scan, engine: Engine, o: &Options) -> Result<u32, String> {
+    p.validate()?;
+    if p.width < 512 || p.height < 512 || p.width % 2 != 0 || p.height % 2 != 0 {
+        return Err("Use even dimensions, at least 512 pixels per side.".into());
+    }
+    if ![24,25,30,50,60].contains(&o.fps) || !(1..=60).contains(&o.seconds) {
+        return Err("Choose 24/25/30/50/60 fps and 1–60 seconds.".into());
+    }
+    if matches!(engine, Engine::Simulation) {
+        scan.validate()?;
+        if matches!(o.mode, MovMode::Transparent) {
+            return Err("Film Simulation produces signed grain residuals. Select a neutral-gray MOV or use Grain Overlay for alpha.".into());
+        }
+    }
+    Ok(o.fps * o.seconds)
+}
+
+fn overlay(p: &GrainParams, cancel: &(dyn Fn() -> bool + Sync)) -> Result<Vec<u8>, String> {
+    let state = AppState::default();
+    let id = state.begin_generation();
+    Ok(generate_grain_blocking(&state, p, id, cancel)?.data)
+}
+
+// Extract luma deviations directly from the 16-bit simulated positive.
+// On a uniform target all non-grain terms are spatially constant. Subtract
+// the frame mean (not the absolute 18% gray code) to remove exposure/fog.
+fn simulation_luma(photo: &Photo) -> Vec<u16> {
+    let luma = |p: &Rgba<u16>| (0.2126*f64::from(p[0]) + 0.7152*f64::from(p[1]) + 0.0722*f64::from(p[2])) / 65535.;
+    let n = (photo.width() as usize) * (photo.height() as usize);
+    let mean = photo.pixels().map(luma).sum::<f64>() / n as f64;
+    photo.pixels().map(|p| (512. + (luma(p)-mean)*876.).round().clamp(64.,940.) as u16).collect()
+}
+
+fn neutral(p: &GrainParams, scan: &Scan, engine: Engine, mode: MovMode, cancel: &(impl Fn() -> bool + Sync)) -> Result<Vec<u8>, String> {
+    match engine {
+        Engine::Overlay => Ok(gray_texture(&overlay(p, cancel)?, mode)),
+        Engine::Simulation => {
+            let target = Photo::from_pixel(p.width, p.height, Rgba([118*257,118*257,118*257,65535]));
+            let mut scan = scan.clone();
+            scan.halo = 0.; // no scene-dependent halation in a reusable grain plate
+            let (proof, _) = simulation::render_proof(&target, p, &scan, cancel)?;
+            let luma = simulation_luma(&proof);
+            let chroma = if matches!(mode, MovMode::NeutralGray4444) { luma.len()*2 } else { luma.len() };
+            let mut bytes = Vec::with_capacity((luma.len()+chroma)*2);
+            for v in luma { bytes.extend_from_slice(&v.to_le_bytes()); }
+            for _ in 0..chroma { bytes.extend_from_slice(&512u16.to_le_bytes()); }
+            Ok(bytes)
+        }
+    }
+}
+
+#[tauri::command]
+pub(crate) async fn upstream_neutral_preview(state: tauri::State<'_, AppState>, params: GrainParams, scan: Scan, engine: Engine) -> Result<IpcResponse, String> {
+    params.validate()?;
+    let state = state.inner().clone();
+    let id = state.begin_generation();
+    tauri::async_runtime::spawn_blocking(move || {
+        let start = std::time::Instant::now();
+        let cancel = || !state.is_current(id);
+        let bytes = neutral(&params, &scan, engine, MovMode::NeutralGray, &cancel)?;
+        if cancel() { return Err("Generation superseded".into()); }
+        let mut rgba = Vec::with_capacity(params.width as usize * params.height as usize * 4);
+        for p in bytes[..params.width as usize * params.height as usize * 2].chunks_exact(2) {
+            let y = u16::from_le_bytes([p[0],p[1]]);
+            let v = ((f64::from(y)-64.)*255./876.).round().clamp(0.,255.) as u8;
+            rgba.extend_from_slice(&[v,v,v,255]);
+        }
+        Ok(encode_grain_response(0, &GeneratedFrame { data: rgba, width: params.width, height: params.height,
+            generation_time_ms: start.elapsed().as_millis() as u64, grain_count: 0, film_stock: params.film_stock }))
+    }).await.map_err(|e| e.to_string())?
+}
+
+fn reserve(folder: &Path, p: &GrainParams, engine: Engine, fps: u32, mode: MovMode) -> Result<(PathBuf,PathBuf),String> {
+    let stock: String = p.film_stock.chars().map(|c| if c.is_ascii_alphanumeric() {c} else {'_'}).collect();
+    let kind = match engine { Engine::Simulation => "Sim", Engine::Overlay => "Overlay" };
+    let format = match mode { MovMode::NeutralGray => "422HQ", MovMode::NeutralGray4444 => "4444", MovMode::Transparent => "Alpha" };
+    let stem = format!("{stock}_U120_{kind}_{}x{}_{fps}fps_{format}", p.width,p.height);
+    for index in 1..u32::MAX {
+        let tail = if index == 1 { String::new() } else { format!("_{index}") };
+        let final_path = folder.join(format!("{stem}{tail}.mov"));
+        if final_path.exists() { continue; }
+        let partial = final_path.with_extension("partial.mov");
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&partial) {
+            Ok(_) => return Ok((final_path,partial)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Err("No available filename".into())
+}
+
+fn export(mut p: GrainParams, scan: Scan, engine: Engine, o: Options, cancelled: Arc<AtomicBool>, progress: impl Fn(u32,u32)) -> Result<String,String> {
+    let total = validate(&p,&scan,engine,&o)?;
+    let cancel = || cancelled.load(Ordering::SeqCst);
+    let folder = crate::app_settings::output_directory()?;
+    let (output,partial) = reserve(&folder,&p,engine,o.fps,o.mode)?;
+    let result = (|| -> Result<(),String> {
+        // Pixel format, codec and metadata identical to the legacy MOV contract.
+        let mut child = encoder(&partial,p.width,p.height,o.fps,o.mode)?.spawn().map_err(|e| format!("Cannot start FFmpeg: {e}"))?;
+        let mut stderr = child.stderr.take().expect("piped stderr");
+        let reader = std::thread::spawn(move || {
+            let mut out = Vec::new(); let mut b = [0u8;4096];
+            while let Ok(n) = stderr.read(&mut b) { if n == 0 { break; } out.extend_from_slice(&b[..n]); if out.len()>65536 { out.drain(..out.len()-65536); } }
+            String::from_utf8_lossy(&out).into_owned()
+        });
+        let writing = (|| -> Result<(),String> {
+            let mut input = child.stdin.take().ok_or("Missing FFmpeg stdin")?;
+            for i in 0..total {
+                if cancel() { return Err("MOV export cancelled.".into()); }
+                let bytes = if matches!(o.mode,MovMode::Transparent) { overlay(&p,&cancel)? }
+                    else { neutral(&p,&scan,engine,o.mode,&cancel)? };
+                if cancel() { return Err("MOV export cancelled.".into()); }
+                input.write_all(&bytes).map_err(|e| format!("FFmpeg write failed: {e}"))?;
+                p.seed = p.seed.wrapping_add(1);
+                progress(i+1,total);
+            }
+            Ok(())
+        })();
+        if writing.is_err() { let _=child.kill(); }
+        let status=child.wait();
+        let diagnostic=reader.join().unwrap_or_default();
+        writing.map_err(|e| format!("{e}\n{diagnostic}"))?;
+        if cancel() { return Err("MOV export cancelled.".into()); }
+        if !status.map_err(|e|e.to_string())?.success() {return Err(format!("FFmpeg failed: {diagnostic}"));}
+        std::fs::rename(&partial,&output).map_err(|e|e.to_string())
+    })();
+    if let Err(e)=result { let _=std::fs::remove_file(&partial); return Err(e); }
+    Ok(output.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub(crate) async fn upstream_save_mov(app: tauri::AppHandle, state: tauri::State<'_,MovState>, params: GrainParams, scan: Scan, engine: Engine, options: Options) -> Result<String,String> {
+    validate(&params,&scan,engine,&options)?;
+    if state.active.compare_exchange(false,true,Ordering::SeqCst,Ordering::SeqCst).is_err() {return Err("Upstream MOV export already running.".into());}
+    state.cancelled.store(false,Ordering::SeqCst);
+    let active=state.active.clone(); let cancelled=state.cancelled.clone();
+    let result=tauri::async_runtime::spawn_blocking(move || export(params,scan,engine,options,cancelled,|frame,total| {
+        let _=app.emit_to("upstream-lab","upstream-mov-progress",Progress{frame,total});
+    })).await;
+    active.store(false,Ordering::SeqCst);
+    result.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+pub(crate) fn upstream_cancel_mov(state: tauri::State<'_,MovState>) { state.cancelled.store(true,Ordering::SeqCst); }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn residual_centered_signed_and_16bit_sensitive() {
+        let mut photo=Photo::from_pixel(4,1,Rgba([30000,30000,30000,65535]));
+        photo.put_pixel(0,0,Rgba([29000,29000,29000,65535]));
+        photo.put_pixel(3,0,Rgba([31000,31000,31000,65535]));
+        let y=simulation_luma(&photo);
+        assert!(y[0]<512 && y[3]>512);
+        assert_eq!(y.iter().map(|v|u32::from(*v)).sum::<u32>(),2048);
+    }
+    #[test]
+    fn overlay_modes_and_4k_limits() {
+        let mut p: GrainParams=serde_json::from_value(serde_json::json!({"seed":35,"film_stock":"Kodak Vision3 250D","exposure_compensation":0,"size_multiplier":1,"contrast":100,"grain_density":1000,"width":512,"height":512})).unwrap();
+        let scan:Scan=serde_json::from_value(serde_json::json!({"layered":true,"rms_reference":true,"dye_clouds":true,"developer":null,"exposure":0,"softness":0,"halo":0,"dpi":4000})).unwrap();
+        let rgba=overlay(&p,&||false).unwrap();
+        let gray=neutral(&p,&scan,Engine::Overlay,MovMode::NeutralGray,&||false).unwrap();
+        assert_eq!(gray,gray_texture(&rgba,MovMode::NeutralGray));
+        for (mode,tag,data) in [(MovMode::NeutralGray,"apch",gray), (MovMode::NeutralGray4444,"ap4h",gray_texture(&rgba,MovMode::NeutralGray4444)), (MovMode::Transparent,"ap4h",rgba)] {
+            let path=std::env::temp_dir().join(format!("fgg_u120_overlay_{}_{:?}.mov",std::process::id(),matches!(mode,MovMode::Transparent)));
+            let mut child=encoder(&path,p.width,p.height,24,mode).unwrap().spawn().unwrap();
+            child.stdin.take().unwrap().write_all(&data).unwrap();
+            assert!(child.wait_with_output().unwrap().status.success());
+            let result=std::process::Command::new("ffprobe").args(["-v","error","-show_entries","stream=codec_tag_string,pix_fmt","-of","json"]).arg(&path).output().unwrap();
+            assert!(result.status.success());
+            let info:serde_json::Value=serde_json::from_slice(&result.stdout).unwrap();
+            assert_eq!(info["streams"][0]["codec_tag_string"],tag);
+            if matches!(mode,MovMode::Transparent) {assert!(info["streams"][0]["pix_fmt"].as_str().unwrap().starts_with("yuva444p"));}
+            std::fs::remove_file(path).unwrap();
+        }
+        let o=Options{fps:24,seconds:1,mode:MovMode::NeutralGray};
+        for (w,h) in [(1920,1080),(3840,2160),(4096,2160)] {
+            p.width=w;p.height=h;
+            assert_eq!(validate(&p,&scan,Engine::Simulation,&o).unwrap(),24);
+        }
+        p.height=4096;
+        assert!(validate(&p,&scan,Engine::Overlay,&o).is_err());
+        p.width=512;p.height=512;
+        assert!(validate(&p,&scan,Engine::Simulation,&Options{fps:24,seconds:1,mode:MovMode::Transparent}).is_err());
+    }
+    #[test]
+    fn simulation_neutral_video_frame() {
+        let p: GrainParams=serde_json::from_value(serde_json::json!({"seed":35,"film_stock":"Kodak Vision3 250D","exposure_compensation":0,"size_multiplier":1,"contrast":100,"grain_density":5000,"width":512,"height":512})).unwrap();
+        let scan:Scan=serde_json::from_value(serde_json::json!({"layered":true,"rms_reference":true,"dye_clouds":true,"developer":null,"exposure":0,"softness":0,"halo":0,"dpi":4000})).unwrap();
+        let bytes=neutral(&p,&scan,Engine::Simulation,MovMode::NeutralGray,&||false).unwrap();
+        assert_eq!(bytes.len(),512*512*4);
+        let y:Vec<_>=bytes.chunks_exact(2).map(|b|u16::from_le_bytes([b[0],b[1]])).collect();
+        assert!(y[..512*512].iter().any(|v|*v<512));
+        assert!(y[512*512..].iter().all(|v|*v==512));
+        let mut next=p.clone(); next.seed+=1;
+        assert_ne!(bytes,neutral(&next,&scan,Engine::Simulation,MovMode::NeutralGray,&||false).unwrap());
+        let out=std::env::temp_dir().join(format!("fgg_u120_{}.mov",std::process::id()));
+        let mut child=encoder(&out,512,512,24,MovMode::NeutralGray).unwrap().spawn().unwrap();
+        child.stdin.take().unwrap().write_all(&bytes).unwrap();
+        assert!(child.wait_with_output().unwrap().status.success());
+        let probe=std::process::Command::new("ffprobe").args(["-v","error","-show_entries","stream=codec_tag_string,nb_frames","-of","json"]).arg(&out).output().unwrap();
+        assert!(probe.status.success());
+        let info:serde_json::Value=serde_json::from_slice(&probe.stdout).unwrap();
+        assert_eq!(info["streams"][0]["codec_tag_string"],"apch");
+        assert_eq!(info["streams"][0]["nb_frames"],"1");
+        std::fs::remove_file(out).unwrap();
+    }
+}

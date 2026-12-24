@@ -22,7 +22,7 @@ pub struct MovOptions {
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum MovMode {
+pub(crate) enum MovMode {
     NeutralGray,
     #[serde(rename = "neutral_gray_4444")]
     NeutralGray4444,
@@ -32,7 +32,7 @@ enum MovMode {
 // For overlay blending on YUV planes, the neutral luma is
 // code 512 in 10-bit, with chroma at 512. Write those planes directly so
 // RGB->limited-range conversion cannot move the neutral level.
-fn gray_texture(rgba: &[u8], mode: MovMode) -> Vec<u8> {
+pub(crate) fn gray_texture(rgba: &[u8], mode: MovMode) -> Vec<u8> {
     let values: Vec<f64> = rgba.chunks_exact(4).map(|p| {
         let luma = 0.2126 * f64::from(p[0]) + 0.7152 * f64::from(p[1]) + 0.0722 * f64::from(p[2]);
         luma / 255.0 * f64::from(p[3]) / 255.0
@@ -85,7 +85,7 @@ fn validate(params: &GrainParams, options: &MovOptions) -> Result<u32, String> {
 }
 
 
-fn encoder(path: &std::path::Path, width: u32, height: u32, fps: u32, mode: MovMode) -> Result<Command, String> {
+pub(crate) fn encoder(path: &std::path::Path, width: u32, height: u32, fps: u32, mode: MovMode) -> Result<Command, String> {
     let mut command = Command::new(crate::app_settings::ffmpeg_path()?);
     let (input_format, output_format, profile) = match mode {
         MovMode::NeutralGray => ("yuv422p10le", "yuv422p10le", "3"),

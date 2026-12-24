@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import {
     alphaMatteBytes,
+    CANVAS_MAX_PIXELS,
     buildSaveFilename,
     chooseDefaultFilm,
     computeCanvasSize,
@@ -58,6 +60,20 @@ function settings() {
         storage_temp: number('storageType')
     };
 }
+
+function scanSettings() {
+    return {
+        layered: value('workflow') === 'layered',
+        rms_reference: value('grainBasis') === 'rms',
+        developer: el('developer').disabled ? null : value('developer') || null,
+        dye_clouds: value('colorTexture') === 'clouds',
+        exposure: number('exposure'),
+        softness: number('softness'),
+        dpi: number('dpi'),
+        halo: number('halo')
+    };
+}
+function engine() { return value('workflow') === 'plate' ? 'overlay' : 'simulation'; }
 
 function sliderText(input) {
     const n = Number(input.value);
@@ -251,7 +267,7 @@ export class FilmGrainGenerator {
         for (const id of ['comparison', 'compareStock', 'previewMode'])
             el(id).onchange = () => this.schedule();
         el('workflow').onchange = () => {
-            if (value('workflow') !== 'plate' && this.isolated())
+            if (value('workflow') !== 'plate' && ['black','alpha'].includes(value('previewMode')))
                 el('previewMode').value = this.file ? 'image' : 'chart';
             this.schedule();
         };
@@ -268,6 +284,32 @@ export class FilmGrainGenerator {
         };
         el('saveBtn').onclick = () => this.save(true);
         el('saveCompositeBtn').onclick = () => this.save(false);
+        el('movResolution').onchange = () => {
+            if (value('movResolution') !== 'canvas') {
+                const [w,h] = value('movResolution').split('x').map(Number);
+                el('canvasWidth').value = w; el('canvasHeight').value = h;
+                this.schedule();
+            }
+        };
+        for (const id of ['canvasWidth','canvasHeight']) {
+            el(id).addEventListener('input', () => { el('movResolution').value = 'canvas'; });
+            el(id).addEventListener('change', () => { el('movResolution').value = 'canvas'; });
+        }
+        el('movMode').onchange = () => this.sync();
+        el('previewMovBtn').onclick = () => {
+            el('previewMode').value = value('movMode') === 'transparent' ? 'alpha' : 'gray50';
+            this.schedule();
+        };
+        el('saveMovBtn').onclick = () => this.saveMov();
+        el('cancelMovBtn').onclick = async () => {
+            try { await invoke('upstream_cancel_mov'); text('movStatus','Cancelling…'); }
+            catch (e) { text('movStatus',String(e)); }
+        };
+        listen('upstream-mov-progress', ({payload}) => {
+            if (!this.exporting) return;
+            el('movProgress').max = payload.total; el('movProgress').value = payload.frame;
+            text('movStatus', `${payload.frame} / ${payload.total} frames`);
+        }).catch(error => console.error('MOV progress listener:',error));
         this.updateFilmInfo();
         this.schedule();
     }
@@ -307,12 +349,21 @@ export class FilmGrainGenerator {
     }
 
     isolated() {
-        return ['black', 'alpha'].includes(value('previewMode'));
+        return ['black', 'alpha', 'gray50'].includes(value('previewMode'));
     }
 
     sync() {
-        if (this.isolated()) el('workflow').value = 'plate';
+        if (['black','alpha'].includes(value('previewMode'))) el('workflow').value = 'plate';
+        if (value('movResolution') !== 'canvas' && value('movResolution') !== `${number('canvasWidth')}x${number('canvasHeight')}`) el('movResolution').value = 'canvas';
+        if (number('canvasWidth') * number('canvasHeight') > CANVAS_MAX_PIXELS) {
+            el('movResolution').value = 'canvas';
+            el('canvasHeight').value = Math.floor(CANVAS_MAX_PIXELS / number('canvasWidth'));
+        }
         const plate = value('workflow') === 'plate';
+        el('movMode').querySelector('[value=transparent]').disabled = !plate;
+        if (!plate && value('movMode') === 'transparent') el('movMode').value = 'neutral_gray';
+        text('movHint', plate ? 'Uses the original overlay RGBA or its mean-centred dark luma. FFmpeg and destination follow the legacy Settings.' :
+            'Extracts signed luma residuals from a uniform 18% gray simulation (no scene content or halation). Neutral gray only. FFmpeg and destination follow legacy Settings.');
         const compare = el('comparison');
         if (this.isolated() || (plate && compare.value === 'stock')) compare.value = 'off';
         compare.disabled = this.isolated();
@@ -375,6 +426,8 @@ export class FilmGrainGenerator {
     buttons() {
         el('saveBtn').disabled = this.saving || !this.previewReady || !this.result?.plate;
         el('saveCompositeBtn').disabled = this.saving || !this.previewReady || !this.result?.id;
+        el('saveMovBtn').disabled = !!this.exporting;
+        el('cancelMovBtn').hidden = !this.exporting;
     }
 
     async prepare(mode, id) {
@@ -392,6 +445,7 @@ export class FilmGrainGenerator {
         if (['image', 'reference'].includes(mode) && this.lastSized !== key) {
             this.lastSized = key;
             const size = computeCanvasSize(w, h);
+            el('movResolution').value = 'canvas';
             el('canvasWidth').value = size.width;
             el('canvasHeight').value = size.height;
             this.sync();
@@ -416,6 +470,16 @@ export class FilmGrainGenerator {
             }
             if (id !== this.request) return;
             const params = settings();
+            if (mode === 'gray50') {
+                const gray = parseGrainResponse(await invoke('upstream_neutral_preview', { params, scan: scanSettings(), engine: engine() }));
+                if (id !== this.request) return;
+                this.result = { stock: params.film_stock };
+                await this.view.show({width:gray.width,height:gray.height,local:isolatedPlate(gray,mode)});
+                if (id !== this.request) return;
+                text('performanceInfo', `${gray.generationTimeMs} ms · Seed ${params.seed}`);
+                text('activeModel', workflow === 'plate' ? '50% Gray + Dark Grain · MOV luma reference' : 'Film Simulation · 18% gray signed residual · MOV luma reference');
+                this.previewReady = true; this.buttons(); return;
+            }
             const plate =
                 workflow === 'plate' ? parseGrainResponse(await invoke('upstream_generate_grain', { params })) : null;
             if (id !== this.request) return;
@@ -441,16 +505,7 @@ export class FilmGrainGenerator {
                     overlay_id: plate?.frameId ?? null,
                     compare: compare === 'stock' ? value('compareStock') : null,
                     respond: value('previewBlend') === 'luminance',
-                    scan: {
-                        layered: workflow === 'layered',
-                        rms_reference: value('grainBasis') === 'rms',
-                        developer: el('developer').disabled ? null : value('developer') || null,
-                        dye_clouds: value('colorTexture') === 'clouds',
-                        exposure: number('exposure'),
-                        softness: number('softness'),
-                        dpi: number('dpi'),
-                        halo: number('halo')
-                    }
+                    scan: scanSettings()
                 };
                 const proof = await invoke('upstream_render_photo', { recipe });
                 if (id !== this.request) return;
@@ -484,6 +539,25 @@ export class FilmGrainGenerator {
         console.error(error);
     }
 
+    async saveMov() {
+        if (this.exporting) return;
+        const params = settings();
+        const options = { fps: number('movFps'), seconds: number('movSeconds'), mode: value('movMode') };
+        if (!Number.isInteger(options.seconds) || options.seconds < 1 || options.seconds > 60 ||
+            params.width < 512 || params.height < 512 || params.width % 2 || params.height % 2) {
+            text('movStatus', 'Choose even canvas dimensions ≥512 and whole seconds from 1–60.'); return;
+        }
+        this.exporting = true; this.buttons();
+        el('movProgress').hidden = false;
+        el('movProgress').max = options.fps * options.seconds; el('movProgress').value = 0;
+        text('movStatus','Starting FFmpeg…');
+        try {
+            const saved = await invoke('upstream_save_mov',{params,scan:scanSettings(),engine:engine(),options});
+            text('movStatus', `Saved: ${saved}`);
+        } catch (e) { text('movStatus', String(e)); }
+        finally { this.exporting = false; this.buttons(); }
+    }
+
     async save(grainOnly) {
         const result = this.result;
         if (!result || this.saving) return;
@@ -498,7 +572,7 @@ export class FilmGrainGenerator {
                       path,
                       format: result.plate ? 'png8' : value('format')
                   });
-            alert(`Saved to Downloads: ${saved}`);
+            alert(`Saved: ${saved}`);
         } catch (error) {
             alert(`Save failed: ${error}`);
         } finally {

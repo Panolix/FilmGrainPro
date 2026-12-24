@@ -27,8 +27,8 @@ fn pixel_pitch(w: u32, h: u32) -> f32 {
     (FRAME_UM / w.max(h) as f32).min(24_000. / w.min(h) as f32)
 }
 
-#[derive(Deserialize)]
-pub(super) struct Scan {
+#[derive(Clone, Deserialize)]
+pub(crate) struct Scan {
     #[serde(default)]
     pub layered: bool,
     pub rms_reference: bool,

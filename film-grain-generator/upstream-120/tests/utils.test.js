@@ -36,8 +36,8 @@ describe('density slider mapping', () => {
 describe('computeCanvasSize', () => {
     it('keeps square and standard aspect ratios without slider snapping', () => {
         expect(computeCanvasSize(1024, 1024)).toEqual({ width: 1024, height: 1024 });
-        expect(computeCanvasSize(3000, 3000)).toEqual({ width: 2048, height: 2048 });
-        expect(computeCanvasSize(6000, 4000)).toEqual({ width: 2048, height: 1365 });
+        expect(computeCanvasSize(3000, 3000)).toEqual({ width: 2974, height: 2974 });
+        expect(computeCanvasSize(6000, 4000)).toEqual({ width: 3642, height: 2428 });
         expect(computeCanvasSize(1920, 1080)).toEqual({ width: 1920, height: 1080 });
     });
 
@@ -48,25 +48,31 @@ describe('computeCanvasSize', () => {
 
     it('preserves extreme panorama aspect ratios instead of clamping the long side', () => {
         const wide = computeCanvasSize(6000, 1000);
-        expect(wide).toEqual({ width: 2048, height: 341 });
+        expect(wide).toEqual({ width: 4096, height: 683 });
         expect(wide.width / wide.height).toBeCloseTo(6, 1);
 
         const panorama = computeCanvasSize(10000, 100);
-        expect(panorama).toEqual({ width: 2048, height: 20 });
+        expect(panorama).toEqual({ width: 4096, height: 41 });
         expect(panorama.width / panorama.height).toBeGreaterThan(95);
 
         const tall = computeCanvasSize(500, 4000);
-        expect(tall).toEqual({ width: 256, height: 2048 });
+        expect(tall).toEqual({ width: 512, height: 4096 });
         expect(tall.width / tall.height).toBeCloseTo(0.125, 3);
     });
 
-    it('clamps impossible aspect ratios to the slider bounds', () => {
+    it('preserves extreme ratios within the expanded slider bounds', () => {
         const extreme = computeCanvasSize(10000, 50);
-        expect(extreme).toEqual({ width: 2048, height: 16 });
+        expect(extreme).toEqual({ width: 4096, height: 20 });
         const tallExtreme = computeCanvasSize(50, 10000);
-        expect(tallExtreme).toEqual({ width: 16, height: 2048 });
+        expect(tallExtreme).toEqual({ width: 20, height: 4096 });
     });
 
+    it('preserves UHD and DCI and enforces the pixel budget', () => {
+        expect(computeCanvasSize(3840,2160)).toEqual({width:3840,height:2160});
+        expect(computeCanvasSize(4096,2160)).toEqual({width:4096,height:2160});
+        const size=computeCanvasSize(4096,4096);
+        expect(size.width * size.height).toBeLessThanOrEqual(4096*2160);
+    });
     it('falls back to 1024x1024 for invalid dimensions', () => {
         expect(computeCanvasSize(0, 100)).toEqual({ width: 1024, height: 1024 });
         expect(computeCanvasSize(NaN, 100)).toEqual({ width: 1024, height: 1024 });

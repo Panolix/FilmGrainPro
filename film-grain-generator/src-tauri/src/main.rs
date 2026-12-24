@@ -2406,6 +2406,7 @@ fn main() {
         .manage(AppState::default())
         .manage(upstream_engine::AppState::default())
         .manage(upstream_engine::studio::Studio::default())
+        .manage(upstream_engine::mov::MovState::default())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![generate_grain, save_grain_image, get_categorized_film_stocks, get_film_info, save_composite_image, mov_export::save_grain_mov, mov_export::cancel_grain_mov, app_settings::get_app_settings, app_settings::save_app_settings, app_settings::choose_settings_directory, open_upstream_lab,
             upstream_engine::upstream_generate_grain,
@@ -2416,7 +2417,10 @@ fn main() {
             upstream_engine::studio::upstream_render_photo,
             upstream_engine::studio::upstream_preview_tile,
             upstream_engine::studio::upstream_save_photo,
-            upstream_engine::studio::upstream_clear_studio])
+            upstream_engine::studio::upstream_clear_studio,
+            upstream_engine::mov::upstream_neutral_preview,
+            upstream_engine::mov::upstream_save_mov,
+            upstream_engine::mov::upstream_cancel_mov])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }// Performance optimizations applied - 8x faster rendering

@@ -1,0 +1,1 @@
+{"identifier":"upstream-events","description":"Receive upstream MOV export progress","windows":["upstream-lab"],"permissions":["core:event:allow-listen","core:event:allow-unlisten"]}

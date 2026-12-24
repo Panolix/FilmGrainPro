@@ -9,7 +9,7 @@ use std::path::{Component, Path};
 use super::{AppState, GeneratedFrame, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS};
 
 pub(super) fn downloads_dir() -> Result<std::path::PathBuf, String> {
-    dirs::download_dir().ok_or_else(|| "Could not find Downloads directory".to_string())
+    crate::app_settings::output_directory()
 }
 
 /// Accept only a single normal filename ending in .png; reject paths/traversal.

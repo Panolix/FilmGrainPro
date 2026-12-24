@@ -14,6 +14,7 @@ own state, namespaced IPC commands, film data and JavaScript. It can be closed
 without changing the legacy settings or MOV parameters. No dependencies or
 version identifiers have been deliberately upgraded.
 
+Phase 1 (historical baseline, superseded for canvas and MOV by Phase 2 below):
 The lab imports the 50-film catalog, measured profiles, scanner kernels,
 developer RMS, dye and C-41 response, 35 mm layered Film Simulation,
 transparent black/alpha Grain Overlay and proof comparison including native
@@ -53,3 +54,37 @@ This is a non-commercial fork of FilmGrainPro by Panagiotis Smponias
 integration listed above. CC BY-NC-SA 4.0:
 https://creativecommons.org/licenses/by-nc-sa/4.0/. See the upstream NOTICE
 and THIRD_PARTY_ATTRIBUTION.md for individual source terms.
+
+## Phase 2 — Native canvas and MOV lab
+
+The original window is unchanged. The lab now has a 4096-pixel per-axis cap
+and a 4096×2160 pixel-area cap; Full HD, UHD and DCI presets select the
+actual canvas dimensions. Preview crops retain the upstream bounded 1:1 proof
+viewer. No grain is generated at a smaller size and then enlarged to the MOV.
+
+- Grain Overlay: original upstream RGBA (ProRes 4444 alpha), or mean-centred
+  dark luma (422 HQ / 4444), with the same conversion as legacy FGG.
+- Film Simulation: render a uniform sRGB 118/255 (18% photographic gray)
+  positive through the actual 16-bit layered model and extract signed luma
+  deviations from its spatial mean. Encode at Y=512, neutral U/V=512,
+  limited-range BT.709. No picture content, no scene halation, no 8-bit
+  intermediate or grain-size retuning. This is a **mid-tone texture plate**,
+  not a scene-dependent full simulation; color grain is intentionally removed.
+  Alpha is only available in Grain Overlay, not the signed simulation.
+- In Output use **Preview MOV plate**; choose 50% gray or alpha inspection.
+  First exported frame uses the selected seed; subsequent frames increment
+  the seed. Export uses a separate job state, progress and cancellation.
+  Frame pixels are streamed to the same FFmpeg/ProRes encoder as old FGG.
+- Exported MOV names identify U120, engine, resolution, frame rate and format.
+  PNG, TIFF and MOV use the output directory already configured in the old
+  window's Settings. FFmpeg is shared; no new installation required.
+- Upstream's physical gate/size and density/strength rules are unchanged;
+  comparing dimensions is not a promise of identical pixel-size texture.
+  Preview is 8-bit; neutral simulation export uses 16-bit source arithmetic
+  and 10-bit YUV. ProRes compression can change the weakest grains.
+
+Acceptance: compare both workflows at Full HD, UHD and DCI. Examine native
+pixels, preview versus decoded MOV, three overlay modes, simulation 422 HQ
+and 4444; confirm mid-gray mean, seed variation, cancellation and path
+handling. The full-frame layered render is CPU-heavy, so start with 1 second
+at 24 fps before exporting long 4K sequences.

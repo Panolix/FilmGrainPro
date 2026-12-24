@@ -14,6 +14,7 @@ mod export;
 mod simulation;
 mod stochastic_grain;
 pub(crate) mod studio;
+pub(crate) mod mov;
 
 use data::*;
 use export::*;
@@ -21,7 +22,8 @@ use export::*;
 const GRAIN_MAGIC: u32 = 0x4647_5031; // "FGP1"
 const GRAIN_HEADER_LEN: usize = 32;
 const MIN_CANVAS: u32 = 16;
-const MAX_CANVAS: u32 = 2048;
+const MAX_CANVAS: u32 = 4096;
+const MAX_CANVAS_PIXELS: u64 = 4096 * 2160;
 const MAX_IMAGE_EDGE: u32 = 16_384;
 const MAX_IMAGE_PIXELS: u64 = 100_000_000;
 const MAX_STORED_FRAMES: usize = 4;
@@ -174,7 +176,7 @@ impl GrainParams {
                 MIN_CANVAS, MAX_CANVAS
             ));
         }
-        if self.width.checked_mul(self.height).is_none() {
+        if u64::from(self.width) * u64::from(self.height) > MAX_CANVAS_PIXELS {
             return Err("Canvas dimensions are too large".to_string());
         }
         finite(

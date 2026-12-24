@@ -536,6 +536,9 @@ fn params_validation_rejects_unsafe_inputs() {
     bad.width = 8;
     assert!(bad.validate().is_err());
     let mut bad = valid.clone();
+    bad.width = 4096;
+    bad.height = 2160;
+    assert!(bad.validate().is_ok());
     bad.height = 4096;
     assert!(bad.validate().is_err());
     let mut bad = valid.clone();
