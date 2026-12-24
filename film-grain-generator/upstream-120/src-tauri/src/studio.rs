@@ -249,7 +249,7 @@ pub(crate) enum Format {
     Tiff16,
 }
 
-fn write_photo(
+pub(super) fn write_photo(
     dir: &Path,
     requested: &str,
     photo: &Photo,

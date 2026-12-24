@@ -106,6 +106,39 @@ pub(crate) async fn upstream_neutral_preview(state: tauri::State<'_, AppState>, 
     }).await.map_err(|e| e.to_string())?
 }
 
+// Preserve the exact neutral MOV luma plate in a full-range PNG container.
+fn neutral_png(bytes: &[u8], width: u32, height: u32) -> Photo {
+    let samples = bytes[..width as usize * height as usize * 2].chunks_exact(2);
+    let mut pixels = Vec::with_capacity(width as usize * height as usize * 4);
+    for p in samples {
+        let y = u16::from_le_bytes([p[0], p[1]]);
+        let v = ((f64::from(y) - 64.) * 65535. / 876.).round().clamp(0., 65535.) as u16;
+        pixels.extend_from_slice(&[v, v, v, 65535]);
+    }
+    Photo::from_raw(width, height, pixels).expect("matching luma dimensions")
+}
+
+#[tauri::command]
+pub(crate) async fn upstream_save_grain_only(params: GrainParams, scan: Scan, engine: Engine, gain: f64, path: String) -> Result<String, String> {
+    params.validate()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = crate::app_settings::output_directory()?;
+        match engine {
+            Engine::Overlay => {
+                let path = super::export::sanitize_png_filename(&path)?;
+                let rgba = overlay(&params, &|| false)?;
+                let img = image::RgbaImage::from_raw(params.width, params.height, rgba).ok_or("Invalid overlay dimensions")?;
+                super::export::write_png_unique(&dir, &path, &img)
+            }
+            Engine::Simulation => {
+                let bytes = neutral(&params, &scan, engine, MovMode::NeutralGray, gain, &|| false)?;
+                let photo = neutral_png(&bytes, params.width, params.height);
+                super::studio::write_photo(&dir, &path, &photo, super::studio::Format::Png16)
+            }
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
 fn reserve(folder: &Path, p: &GrainParams, engine: Engine, fps: u32, mode: MovMode, gain: f64) -> Result<(PathBuf,PathBuf),String> {
     let stock: String = p.film_stock.chars().map(|c| if c.is_ascii_alphanumeric() {c} else {'_'}).collect();
     let kind = match engine { Engine::Simulation => "Sim", Engine::Overlay => "Overlay" };
@@ -183,6 +216,15 @@ pub(crate) fn upstream_cancel_mov(state: tauri::State<'_,MovState>) { state.canc
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn neutral_png_preserves_luma_and_opaque_alpha() {
+        let bytes: Vec<u8> = [64u16, 512, 940, 512].iter().flat_map(|v| v.to_le_bytes()).collect();
+        let photo = neutral_png(&bytes, 3, 1);
+        assert_eq!(photo.get_pixel(0, 0).0, [0, 0, 0, 65535]);
+        assert_eq!(photo.get_pixel(2, 0).0, [65535; 4]);
+        let mid = ((512. - 64.) * 65535. / 876.0_f64).round() as u16;
+        assert_eq!(photo.get_pixel(1, 0).0, [mid, mid, mid, 65535]);
+    }
     #[test]
     fn residual_centered_signed_and_16bit_sensitive() {
         let mut photo=Photo::from_pixel(4,1,Rgba([30000,30000,30000,65535]));

@@ -2437,6 +2437,7 @@ fn main() {
             upstream_engine::studio::upstream_save_photo,
             upstream_engine::studio::upstream_clear_studio,
             upstream_engine::mov::upstream_neutral_preview,
+            upstream_engine::mov::upstream_save_grain_only,
             upstream_engine::mov::upstream_save_mov,
             upstream_engine::mov::upstream_cancel_mov])
         .run(tauri::generate_context!())

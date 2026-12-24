@@ -71,7 +71,12 @@ viewer. No grain is generated at a smaller size and then enlarged to the MOV.
   intermediate or grain-size retuning. This is a **mid-tone texture plate**,
   not a scene-dependent full simulation; color grain is intentionally removed.
   Alpha is only available in Grain Overlay, not the signed simulation.
-- In Output use **Preview MOV plate**; choose 50% gray or alpha inspection.
+- In Basic choose 50% gray or alpha inspection. Editing the Simulation residual
+  gain switches to the live 50% gray preview without changing its seed.
+- Output has separate **Save Grain Only**, **Save Photo**, and **Save Grain MOV**
+  actions. Grain-only saves transparent PNG in Overlay or the neutral MOV luma
+  plate in a full-range 16-bit PNG container in Simulation. Save Photo requires
+  a rendered photograph or test target; it remains visible in isolated previews.
   First exported frame uses the selected seed; subsequent frames increment
   the seed. Export uses a separate job state, progress and cancellation.
   Frame pixels are streamed to the same FFmpeg/ProRes encoder as old FGG.

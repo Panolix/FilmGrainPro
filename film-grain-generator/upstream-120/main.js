@@ -261,7 +261,12 @@ export class FilmGrainGenerator {
             this.windowState = await restoreWindow(saved.simulation?.window_state);
         } catch (error) { text('settingsStatus',String(error)); }
         await getCurrentWindow().show();
-        this.sliders.forEach((input) => configureSlider(input, (delay) => this.edit(delay)));
+        this.sliders.forEach((input) => configureSlider(input, (delay) => {
+            if (input.id === 'grainGain') {
+                el('previewMode').value = 'gray50';
+                this.schedule(delay);
+            } else this.edit(delay);
+        }));
         document.querySelectorAll('.tab-button').forEach((button) => {
             button.onclick = () => {
                 document
@@ -310,10 +315,6 @@ export class FilmGrainGenerator {
             el(id).addEventListener('change', () => { el('movResolution').value = 'canvas'; });
         }
         el('movMode').onchange = () => this.sync();
-        el('previewMovBtn').onclick = () => {
-            el('previewMode').value = value('movMode') === 'transparent' ? 'alpha' : 'gray50';
-            this.schedule();
-        };
         el('saveMovBtn').onclick = () => this.saveMov();
         el('cancelMovBtn').onclick = async () => {
             try { await invoke('upstream_cancel_mov'); text('movStatus','Cancelling…'); }
@@ -428,7 +429,7 @@ export class FilmGrainGenerator {
         el('movMode').querySelector('[value=transparent]').disabled = !plate;
         if (!plate && value('movMode') === 'transparent') el('movMode').value = 'neutral_gray';
         text('movHint', plate ? 'Uses the original overlay RGBA or its mean-centred dark luma. FFmpeg and destination follow shared Settings.' :
-            'Extracts signed luma residuals from a uniform 18% gray simulation (no scene content or halation). Neutral gray only. FFmpeg and destination follow legacy Settings.');
+            'Extracts signed luma residuals from a uniform 18% gray simulation (no scene content or halation). Neutral gray only. FFmpeg and destination follow shared Settings.');
         const compare = el('comparison');
         if (this.isolated() || (plate && compare.value === 'stock')) compare.value = 'off';
         compare.disabled = this.isolated();
@@ -466,8 +467,10 @@ export class FilmGrainGenerator {
         el('halo').disabled = ![value('filmStock'), compare.value === 'stock' && value('compareStock')].some(
             (name) => /^CineStill (50D|400D|800T)$/.test(name)
         );
-        el('saveCompositeBtn').hidden = this.isolated();
-        text('saveCompositeBtn', image ? 'Save photograph + grain' : 'Save test target + grain');
+        el('saveCompositeBtn').title = this.isolated()
+            ? 'Choose a photograph or test target in Basic to save a composite.'
+            : 'Save the finished photograph or test target.';
+        el('saveBtn').title = plate ? 'Export transparent grain PNG.' : 'Export the neutral-gray residual PNG at the selected gain.';
         this.sliders.forEach((input) => text(`${input.id}Value`, sliderText(input)));
     }
 
@@ -490,7 +493,7 @@ export class FilmGrainGenerator {
     }
 
     buttons() {
-        el('saveBtn').disabled = this.saving || !this.previewReady || !this.result?.plate;
+        el('saveBtn').disabled = this.saving || !this.previewReady || !this.result;
         el('saveCompositeBtn').disabled = this.saving || !this.previewReady || !this.result?.id;
         el('saveMovBtn').disabled = !!this.exporting;
         el('cancelMovBtn').hidden = !this.exporting;
@@ -627,18 +630,22 @@ export class FilmGrainGenerator {
 
     async save(grainOnly) {
         const result = this.result;
-        if (!result || this.saving) return;
+        if (!result || !this.previewReady || this.saving || (!grainOnly && !result.id)) return;
+        const recipe = { params: settings(), scan: scanSettings(), engine: engine(), gain: number('grainGain') };
+        const format = result.plate ? 'png8' : value('format');
         this.saving = true;
         this.buttons();
         try {
             await this.persistSettings();
             const path = buildSaveFilename(grainOnly ? 'grain' : 'composite', result.stock);
             const saved = grainOnly
-                ? await invoke('upstream_save_grain_image', { frameId: result.plate.frameId, path })
+                ? (result.plate
+                    ? await invoke('upstream_save_grain_image', { frameId: result.plate.frameId, path })
+                    : await invoke('upstream_save_grain_only', { ...recipe, path }))
                 : await invoke('upstream_save_photo', {
                       id: result.id,
                       path,
-                      format: result.plate ? 'png8' : value('format')
+                      format
                   });
             alert(`Saved: ${saved}`);
         } catch (error) {
