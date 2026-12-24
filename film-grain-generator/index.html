@@ -14,6 +14,7 @@
         }
 
         * { box-sizing: border-box; }
+        button, input, select { font-family: inherit; }
 
         html, body { height: 100%; }
 
@@ -47,35 +48,44 @@
 
         .tab-container {
             display: flex;
-            background: rgba(255, 255, 255, 0.05);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin: 10px 12px 0;
+            background: #101113;
+            border: 1px solid #343538;
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
         }
 
         .tab-button {
             flex: 1;
-            padding: 10px 8px;
+            padding: 7px 4px;
             background: none;
             border: none;
-            color: #888;
+            border-right: 1px solid #343538;
+            color: #b1b1b5;
             font-size: 12px;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.3s ease;
-            border-bottom: 2px solid transparent;
+            transition: background 140ms ease, color 140ms ease;
+        }
+
+        .tab-button:last-child {
+            border-right: none;
         }
 
         .tab-button.active {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.1);
-            border-bottom-color: #4a9eff;
+            color: #ffb366;
+            background: rgba(255, 179, 102, 0.12);
+            font-weight: 600;
         }
 
-        .tab-button:hover {
-            color: #ccc;
-            background: rgba(255, 255, 255, 0.05);
+        .tab-button:hover:not(.active) {
+            color: #f5f5f4;
+            background: rgba(255, 255, 255, 0.04);
         }
 
         .tab-content {
-            padding: 15px;
+            padding: 12px;
             flex: 1;
             min-height: 0;
             overflow-y: auto;
@@ -157,27 +167,34 @@
         }
 
         .control-group select {
-            background: #222;
-            border: 1px solid #444;
-            color: white;
-            padding: 8px;
-            border-radius: 4px;
+            background: #101113;
+            border: 1px solid #343538;
+            color: #f5f5f4;
+            padding: 8px 32px 8px 10px;
+            border-radius: 6px;
             font-size: 13px;
             height: auto;
             min-height: 32px;
             line-height: 1.4;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%239a9a9a' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 12px 8px;
         }
 
         .control-group select option {
-            background: #222;
-            color: white;
+            background: #101113;
+            color: #f5f5f4;
             padding: 4px 8px;
         }
 
         .control-group select optgroup {
-            background: #333;
-            color: #ccc;
-            font-weight: bold;
+            background: #191a1c;
+            color: #b1b1b5;
+            font-weight: 600;
             font-size: 12px;
         }
 
@@ -202,38 +219,38 @@
         }
 
         .regenerate-btn, .save-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             width: 100%;
-            background: #333;
-            border: 1px solid #555;
-            color: white;
+            background: #161618;
+            border: 1px solid #343538;
+            color: #f5f5f4;
             padding: 12px;
             border-radius: 6px;
             cursor: pointer;
             font-size: 14px;
+            line-height: 1.2;
             margin-top: 10px;
-            transition: background 0.3s ease;
+            transition: background 140ms ease, border-color 140ms ease, filter 140ms ease, transform 120ms ease;
         }
 
         .regenerate-btn:hover, .save-btn:hover {
-            background: #444;
+            background: #1f2023;
+            border-color: #4a4a4a;
         }
 
         .save-btn {
-            background: #2d5a2d;
-            border-color: #4a7c4a;
-        }
-
-        #uploadBtn {
-            background: #4a2d5a;
-            border-color: #6a4a7c;
-        }
-
-        #uploadBtn:hover {
-            background: #5a3d6a;
+            background: #ffb366;
+            border-color: transparent;
+            color: #0d0e0f;
+            font-weight: 600;
         }
 
         .save-btn:hover {
-            background: #3d6a3d;
+            background: #ffb366;
+            border-color: transparent;
+            filter: brightness(1.08);
         }
 
         .controls-footer {
@@ -252,18 +269,25 @@
         }
 
         .reset-btn {
-            background: #2a2a2a;
-            border: 1px solid #555;
-            color: #ddd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(244, 67, 54, 0.12);
+            border: 1px solid rgba(244, 67, 54, 0.40);
+            color: #f44336;
             padding: 12px;
             border-radius: 6px;
             cursor: pointer;
             font-size: 14px;
-            transition: background 0.3s ease;
+            font-weight: 500;
+            line-height: 1.2;
+            transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
         }
 
-        .reset-btn:hover {
-            background: #3a3a3a;
+        .reset-btn:hover,
+        .reset-btn:focus-visible {
+            background: rgba(244, 67, 54, 0.22);
+            border-color: #f44336;
         }
 
         .hero-container {
@@ -318,7 +342,7 @@
 
         .loading-progress {
             height: 100%;
-            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            background: #ffb366;
             width: 0%;
             transition: width 0.3s ease;
             border-radius: 3px;
@@ -409,12 +433,24 @@
             .film-info-panel { grid-column: 1; grid-row: 2; max-height: 32vh; }
             .controls { grid-column: 2; grid-row: 1 / span 2; }
         }
-        :root { color-scheme: dark; accent-color: #d7b279; }
+        :root { color-scheme: dark; accent-color: #ffb366; }
         .hero-container { grid-template-rows: auto minmax(0,1fr) auto auto; gap: 10px; }
         .proof-bar { display:flex; align-items:center; gap:8px; width:100%; flex-wrap:wrap; font-size:12px; color:#bebebe; }
-        .proof-bar select, #seed, .proof-bar button { color:#eee; background:#202020; border:1px solid #424242; padding:7px 9px; font:inherit; border-radius:5px; min-width:0; max-width:100%; }
-        .proof-bar button { cursor:pointer; }
-        .proof-bar strong { color:#e8c492; letter-spacing:1px; font-size:11px; margin-right:auto; }
+        .proof-bar select, #seed, .proof-bar button { color:#f5f5f4; background:#101113; border:1px solid #343538; padding:7px 10px; font:inherit; border-radius:6px; min-width:0; max-width:100%; transition:background 140ms ease, border-color 140ms ease, transform 120ms ease; }
+        .proof-bar select {
+            padding-right: 30px;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%239a9a9a' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 11px 7px;
+        }
+        .proof-bar select option { background:#101113; color:#f5f5f4; }
+        .proof-bar button { background:#161618; cursor:pointer; }
+        .proof-bar button:hover { background:#1f2023; border-color:#4a4a4a; }
+        .proof-bar strong { color:#ffb366; letter-spacing:1px; font-size:11px; margin-right:auto; }
         #split { flex:1; min-width:60px; cursor:ew-resize; }
         .proof-bar[hidden], [hidden] { display:none !important; }
         .performance-info { position:static; transform:none; width:100%; white-space:normal; background:transparent; color:#aaa; border:0; }
@@ -422,12 +458,12 @@
         #previewViewport.native { display:grid; }
         .grain-canvas {border-radius:2px;}
         #workflowHint, .helper, #activeModel { font-size:12px; color:#aaa; line-height:1.5; margin:0 0 10px; }
-        #activeModel { color:#dfbf8a; }
+        #activeModel { color:#ffb366; }
         #activeModel section { margin-top:10px; color:#ddd; }
-        #activeModel strong { display:block; color:#dfbf8a; font-weight:500; margin-bottom:3px; }
+        #activeModel strong { display:block; color:#ffb366; font-weight:500; margin-bottom:3px; }
         #activeModel span, #activeModel small { color:#aaa; font-size:inherit; }
         #activeModel small { display:block; margin-top:3px; }
-        #filmEvidence summary { cursor:pointer; color:#dfbf8a; }
+        #filmEvidence summary { cursor:pointer; color:#ffb366; }
         #filmEvidence dl { margin:6px 0; }
         #filmEvidence dt { margin-top:6px; color:#aaa; font-weight:500; }
         #filmEvidence dd { margin:0; color:#ddd; }
@@ -436,16 +472,20 @@
         .control-group:has(input[type=range]) { display:grid; grid-template-columns:1fr auto; align-items:baseline; }
         .control-group input[type=range] {grid-column:1/-1; grid-row:2;}
         .control-group .density-labels, .control-group .helper {grid-column:1/-1;}
-        .value-display { color:#e1c294; font-variant-numeric:tabular-nums; }
-        .tab-button.active { border-color:#d7b279; }
-        #uploadBtn { background:#292620; border-color:#756141; overflow-wrap:anywhere; }
+        .value-display { color:#ffb366; font-variant-numeric:tabular-nums; }
+        .tab-button:focus-visible { outline:none; background:rgba(255, 179, 102, 0.16); color:#ffb366; }
+        #uploadBtn { background:rgba(255, 179, 102, 0.08); border-color:rgba(255, 179, 102, 0.45); overflow-wrap:anywhere; }
+        #uploadBtn:hover { background:rgba(255, 179, 102, 0.16); border-color:#ffb366; }
         .film-info-panel { align-self:stretch; }
         .film-info-panel h3 {font-size:18px;}
         .film-info-panel p, .info-section {font-size:12px; line-height:1.5;}
         .info-section { padding:7px 0; border-top:1px solid #282828; }
         .info-section strong { display:block; color:#999; font-weight:500; }
-        button:disabled { opacity:.5; cursor:default; }
-        .control-group input:focus-visible { outline:1px solid #e8c492; }
+        button:disabled { opacity:.45; cursor:default; }
+        .regenerate-btn:active:not(:disabled), .save-btn:active:not(:disabled), .reset-btn:active:not(:disabled), .proof-bar button:active:not(:disabled) { transform:scale(0.98); }
+        button:focus-visible, input:not([type="range"]):not([type="checkbox"]):focus-visible, select:focus-visible { outline:none; border-color:#ffb366; }
+        .save-btn:focus-visible { outline:none; border-color:transparent; filter:brightness(1.08); }
+        input[type="range"]:focus-visible, input[type="checkbox"]:focus-visible { outline:2px solid #ffb366; outline-offset:2px; }
         .controls-footer button {font-size:12px !important; padding:10px 4px !important;}
     </style>
 </head>
