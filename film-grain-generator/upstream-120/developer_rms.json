@@ -1,0 +1,15 @@
+{
+  "source": "schmidt_granularity",
+  "method": "Microscope variance fit, equivalent circular aperture",
+  "aperture_um": 48,
+  "optical_density": 1.0,
+  "density_basis": "unspecified",
+  "films": {
+    "Kodak T-Max 100": {"D-76": 7.9, "XTOL": 6.8, "Rodinal": 8.8},
+    "Kodak T-Max 400": {"D-76": 12.9, "XTOL": 10.5, "Rodinal": 16.8},
+    "Kodak Tri-X 400": {"D-76": 13.0, "XTOL": 11.6, "Rodinal": 20.5},
+    "Ilford Delta 100": {"D-76": 8.7, "XTOL": 8.3, "Rodinal": 13.7},
+    "Ilford Delta 400": {"D-76": 9.9, "XTOL": 10.0, "Rodinal": 20.0},
+    "Ilford Pan F Plus 50": {"D-76": 8.8, "XTOL": 7.9, "Rodinal": 11.1}
+  }
+}

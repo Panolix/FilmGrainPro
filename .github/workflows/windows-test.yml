@@ -37,7 +37,10 @@ jobs:
         run: npm install
       - name: Test settings state
         working-directory: film-grain-generator
-        run: node --test tests/settings-state.test.cjs
+        run: node --test tests/settings-state.test.cjs upstream-120/tests/studio.test.js upstream-120/tests/utils.test.js
+      - name: Validate upstream film data
+        working-directory: film-grain-generator
+        run: python upstream-120/tools/validate_data.py
       - name: Build frontend
         working-directory: film-grain-generator
         run: npm run build
@@ -57,6 +60,12 @@ jobs:
           Copy-Item film-grain-generator/src-tauri/target/release/film-grain-generator.exe portable/film-grain-generator.exe
           Copy-Item LICENSE portable/
           Copy-Item MOV_EXPORT.md portable/
+          Copy-Item UPSTREAM_120.md portable/
+          New-Item -ItemType Directory -Path portable/upstream-licenses | Out-Null
+          foreach ($file in @("NOTICE", "LICENSE", "THIRD_PARTY_LICENSES.md", "THIRD_PARTY_ATTRIBUTION.md", "COMMERCIAL.md", "CLA.md", "tools/SOURCES.md")) {
+            Copy-Item "film-grain-generator/upstream-120/$file" portable/upstream-licenses/
+          }
+          Copy-Item film-grain-generator/public/fonts/LICENSE.txt portable/upstream-licenses/fonts-LICENSE.txt
       - uses: actions/upload-artifact@v4
         with:
           name: FilmGrainPro-Windows-MOV-${{ github.run_number }}-${{ github.sha }}

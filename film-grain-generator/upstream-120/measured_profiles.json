@@ -1,0 +1,1540 @@
+{
+  "schema_version": 1,
+  "scan_profiles": {
+    "Ilford HP5 Plus": {
+      "id": "hp5-plus-ei1600-1pass",
+      "stock": "Ilford HP5 Plus",
+      "app_stock_key": "Ilford HP5 Plus",
+      "exposure_index": "1600",
+      "developer": "lab, push +2",
+      "scanner": "Nikon Coolscan V ED (LS-50), VueScan RAW DNG",
+      "dpi": 4000.0,
+      "pixel_pitch_um": 6.35,
+      "n_frames": 114,
+      "n_patches": 2415561,
+      "n_patches_selected": 658488,
+      "peak_sigma_grain_d": 0.13179,
+      "median_sigma_grain_d": 0.1112,
+      "density_bins": [
+        {
+          "d_mid": 0.05,
+          "n_sel": 25334,
+          "sigma_d": 0.06726,
+          "sigma_grain_common": 0.06724,
+          "sigma_scanner_g": 0.0103,
+          "skewness": null,
+          "kurtosis": 4.0193
+        },
+        {
+          "d_mid": 0.15,
+          "n_sel": 98451,
+          "sigma_d": 0.0765,
+          "sigma_grain_common": 0.07569,
+          "sigma_scanner_g": 0.0107,
+          "skewness": null,
+          "kurtosis": 3.353
+        },
+        {
+          "d_mid": 0.25,
+          "n_sel": 90057,
+          "sigma_d": 0.08238,
+          "sigma_grain_common": 0.08175,
+          "sigma_scanner_g": 0.00878,
+          "skewness": null,
+          "kurtosis": 3.1856
+        },
+        {
+          "d_mid": 0.35,
+          "n_sel": 42690,
+          "sigma_d": 0.09157,
+          "sigma_grain_common": 0.0909,
+          "sigma_scanner_g": 0.01005,
+          "skewness": null,
+          "kurtosis": 3.0125
+        },
+        {
+          "d_mid": 0.45,
+          "n_sel": 31542,
+          "sigma_d": 0.09865,
+          "sigma_grain_common": 0.09806,
+          "sigma_scanner_g": 0.00925,
+          "skewness": null,
+          "kurtosis": 2.9591
+        },
+        {
+          "d_mid": 0.55,
+          "n_sel": 30101,
+          "sigma_d": 0.10259,
+          "sigma_grain_common": 0.10223,
+          "sigma_scanner_g": 0.00859,
+          "skewness": null,
+          "kurtosis": 2.9329
+        },
+        {
+          "d_mid": 0.65,
+          "n_sel": 26976,
+          "sigma_d": 0.10469,
+          "sigma_grain_common": 0.10449,
+          "sigma_scanner_g": 0.00821,
+          "skewness": null,
+          "kurtosis": 2.9212
+        },
+        {
+          "d_mid": 0.75,
+          "n_sel": 25069,
+          "sigma_d": 0.10813,
+          "sigma_grain_common": 0.1078,
+          "sigma_scanner_g": 0.00914,
+          "skewness": null,
+          "kurtosis": 2.8987
+        },
+        {
+          "d_mid": 0.85,
+          "n_sel": 26390,
+          "sigma_d": 0.11217,
+          "sigma_grain_common": 0.11185,
+          "sigma_scanner_g": 0.00964,
+          "skewness": null,
+          "kurtosis": 2.8831
+        },
+        {
+          "d_mid": 0.95,
+          "n_sel": 28138,
+          "sigma_d": 0.11803,
+          "sigma_grain_common": 0.11775,
+          "sigma_scanner_g": 0.01069,
+          "skewness": null,
+          "kurtosis": 2.8729
+        },
+        {
+          "d_mid": 1.05,
+          "n_sel": 22265,
+          "sigma_d": 0.11859,
+          "sigma_grain_common": 0.11819,
+          "sigma_scanner_g": 0.01103,
+          "skewness": null,
+          "kurtosis": 2.8739
+        },
+        {
+          "d_mid": 1.15,
+          "n_sel": 21851,
+          "sigma_d": 0.11883,
+          "sigma_grain_common": 0.11833,
+          "sigma_scanner_g": 0.01234,
+          "skewness": null,
+          "kurtosis": 2.8754
+        },
+        {
+          "d_mid": 1.25,
+          "n_sel": 19677,
+          "sigma_d": 0.11995,
+          "sigma_grain_common": 0.11945,
+          "sigma_scanner_g": 0.01296,
+          "skewness": null,
+          "kurtosis": 2.8769
+        },
+        {
+          "d_mid": 1.35,
+          "n_sel": 16032,
+          "sigma_d": 0.12425,
+          "sigma_grain_common": 0.12399,
+          "sigma_scanner_g": 0.01198,
+          "skewness": null,
+          "kurtosis": 2.8751
+        },
+        {
+          "d_mid": 1.45,
+          "n_sel": 16024,
+          "sigma_d": 0.12663,
+          "sigma_grain_common": 0.12628,
+          "sigma_scanner_g": 0.01133,
+          "skewness": null,
+          "kurtosis": 2.879
+        },
+        {
+          "d_mid": 1.55,
+          "n_sel": 16764,
+          "sigma_d": 0.12787,
+          "sigma_grain_common": 0.12729,
+          "sigma_scanner_g": 0.01395,
+          "skewness": null,
+          "kurtosis": 2.8811
+        },
+        {
+          "d_mid": 1.65,
+          "n_sel": 15104,
+          "sigma_d": 0.13239,
+          "sigma_grain_common": 0.13179,
+          "sigma_scanner_g": 0.01496,
+          "skewness": null,
+          "kurtosis": 2.8889
+        },
+        {
+          "d_mid": 1.75,
+          "n_sel": 12215,
+          "sigma_d": 0.12906,
+          "sigma_grain_common": 0.12799,
+          "sigma_scanner_g": 0.01714,
+          "skewness": null,
+          "kurtosis": 2.898
+        },
+        {
+          "d_mid": 1.85,
+          "n_sel": 12269,
+          "sigma_d": 0.12352,
+          "sigma_grain_common": 0.12181,
+          "sigma_scanner_g": 0.02066,
+          "skewness": null,
+          "kurtosis": 2.9225
+        },
+        {
+          "d_mid": 1.95,
+          "n_sel": 13305,
+          "sigma_d": 0.12638,
+          "sigma_grain_common": 0.1244,
+          "sigma_scanner_g": 0.02258,
+          "skewness": null,
+          "kurtosis": 2.9509
+        },
+        {
+          "d_mid": 2.05,
+          "n_sel": 11965,
+          "sigma_d": 0.13013,
+          "sigma_grain_common": 0.12786,
+          "sigma_scanner_g": 0.0249,
+          "skewness": null,
+          "kurtosis": 2.9923
+        },
+        {
+          "d_mid": 2.15,
+          "n_sel": 10574,
+          "sigma_d": 0.12365,
+          "sigma_grain_common": 0.11941,
+          "sigma_scanner_g": 0.0316,
+          "skewness": null,
+          "kurtosis": 3.0604
+        },
+        {
+          "d_mid": 2.25,
+          "n_sel": 8627,
+          "sigma_d": 0.11773,
+          "sigma_grain_common": 0.1112,
+          "sigma_scanner_g": 0.03881,
+          "skewness": null,
+          "kurtosis": 3.1428
+        },
+        {
+          "d_mid": 2.35,
+          "n_sel": 7694,
+          "sigma_d": 0.1129,
+          "sigma_grain_common": 0.10335,
+          "sigma_scanner_g": 0.04679,
+          "skewness": null,
+          "kurtosis": 3.2105
+        },
+        {
+          "d_mid": 2.45,
+          "n_sel": 5924,
+          "sigma_d": 0.10129,
+          "sigma_grain_common": 0.08503,
+          "sigma_scanner_g": 0.05544,
+          "skewness": null,
+          "kurtosis": 3.2983
+        },
+        {
+          "d_mid": 2.55,
+          "n_sel": 4236,
+          "sigma_d": 0.08808,
+          "sigma_grain_common": 0.05311,
+          "sigma_scanner_g": 0.06578,
+          "skewness": null,
+          "kurtosis": 3.3376
+        },
+        {
+          "d_mid": 2.65,
+          "n_sel": 7248,
+          "sigma_d": 0.09166,
+          "sigma_grain_common": 0.04234,
+          "sigma_scanner_g": 0.07993,
+          "skewness": null,
+          "kurtosis": 3.3938
+        },
+        {
+          "d_mid": 2.75,
+          "n_sel": 8981,
+          "sigma_d": 0.09588,
+          "sigma_grain_common": 0.03395,
+          "sigma_scanner_g": 0.08571,
+          "skewness": null,
+          "kurtosis": 3.4172
+        },
+        {
+          "d_mid": 2.85,
+          "n_sel": 2839,
+          "sigma_d": 0.09227,
+          "sigma_grain_common": 0.00757,
+          "sigma_scanner_g": 0.08967,
+          "skewness": null,
+          "kurtosis": 3.5569
+        }
+      ],
+      "nps_bins_available": 30,
+      "license": "CC BY 4.0",
+      "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
+      "note": "Measured at EI 1600 (push +2), lab developed, 1-pass Nikon Coolscan V ED raw DNG scan. Not box-speed EI 400."
+    },
+    "CineStill BwXX": {
+      "id": "bwxx-1pass",
+      "stock": "Kodak Double-X 5222",
+      "app_stock_key": "CineStill BwXX",
+      "exposure_index": "250",
+      "developer": "lab, normal",
+      "scanner": "Nikon Coolscan V ED (LS-50), VueScan RAW DNG",
+      "dpi": 4000.0,
+      "pixel_pitch_um": 6.35,
+      "n_frames": 124,
+      "n_patches": 2634936,
+      "n_patches_selected": 735940,
+      "peak_sigma_grain_d": 0.12751,
+      "median_sigma_grain_d": 0.10587,
+      "density_bins": [
+        {
+          "d_mid": 0.05,
+          "n_sel": 41582,
+          "sigma_d": 0.02467,
+          "sigma_grain_common": 0.02627,
+          "sigma_scanner_g": 0.00399,
+          "skewness": null,
+          "kurtosis": 14.3284
+        },
+        {
+          "d_mid": 0.15,
+          "n_sel": 25137,
+          "sigma_d": 0.07232,
+          "sigma_grain_common": 0.07164,
+          "sigma_scanner_g": 0.00914,
+          "skewness": null,
+          "kurtosis": 3.5667
+        },
+        {
+          "d_mid": 0.25,
+          "n_sel": 18117,
+          "sigma_d": 0.08312,
+          "sigma_grain_common": 0.08241,
+          "sigma_scanner_g": 0.00962,
+          "skewness": null,
+          "kurtosis": 3.1983
+        },
+        {
+          "d_mid": 0.35,
+          "n_sel": 12872,
+          "sigma_d": 0.09094,
+          "sigma_grain_common": 0.09053,
+          "sigma_scanner_g": 0.00898,
+          "skewness": null,
+          "kurtosis": 3.0086
+        },
+        {
+          "d_mid": 0.45,
+          "n_sel": 11347,
+          "sigma_d": 0.09252,
+          "sigma_grain_common": 0.09176,
+          "sigma_scanner_g": 0.01041,
+          "skewness": null,
+          "kurtosis": 2.9896
+        },
+        {
+          "d_mid": 0.55,
+          "n_sel": 10164,
+          "sigma_d": 0.10185,
+          "sigma_grain_common": 0.10085,
+          "sigma_scanner_g": 0.01116,
+          "skewness": null,
+          "kurtosis": 2.9308
+        },
+        {
+          "d_mid": 0.65,
+          "n_sel": 10772,
+          "sigma_d": 0.10501,
+          "sigma_grain_common": 0.104,
+          "sigma_scanner_g": 0.01147,
+          "skewness": null,
+          "kurtosis": 2.9026
+        },
+        {
+          "d_mid": 0.75,
+          "n_sel": 11971,
+          "sigma_d": 0.10748,
+          "sigma_grain_common": 0.1065,
+          "sigma_scanner_g": 0.01083,
+          "skewness": null,
+          "kurtosis": 2.8958
+        },
+        {
+          "d_mid": 0.85,
+          "n_sel": 11684,
+          "sigma_d": 0.10978,
+          "sigma_grain_common": 0.10892,
+          "sigma_scanner_g": 0.01064,
+          "skewness": null,
+          "kurtosis": 2.8876
+        },
+        {
+          "d_mid": 0.95,
+          "n_sel": 11223,
+          "sigma_d": 0.11039,
+          "sigma_grain_common": 0.10952,
+          "sigma_scanner_g": 0.01192,
+          "skewness": null,
+          "kurtosis": 2.8787
+        },
+        {
+          "d_mid": 1.05,
+          "n_sel": 13006,
+          "sigma_d": 0.10786,
+          "sigma_grain_common": 0.10705,
+          "sigma_scanner_g": 0.01136,
+          "skewness": null,
+          "kurtosis": 2.8877
+        },
+        {
+          "d_mid": 1.15,
+          "n_sel": 15068,
+          "sigma_d": 0.10822,
+          "sigma_grain_common": 0.10753,
+          "sigma_scanner_g": 0.01249,
+          "skewness": null,
+          "kurtosis": 2.8861
+        },
+        {
+          "d_mid": 1.25,
+          "n_sel": 14433,
+          "sigma_d": 0.11445,
+          "sigma_grain_common": 0.11324,
+          "sigma_scanner_g": 0.01323,
+          "skewness": null,
+          "kurtosis": 2.8847
+        },
+        {
+          "d_mid": 1.35,
+          "n_sel": 15519,
+          "sigma_d": 0.11941,
+          "sigma_grain_common": 0.11788,
+          "sigma_scanner_g": 0.01344,
+          "skewness": null,
+          "kurtosis": 2.8825
+        },
+        {
+          "d_mid": 1.45,
+          "n_sel": 16922,
+          "sigma_d": 0.12292,
+          "sigma_grain_common": 0.12147,
+          "sigma_scanner_g": 0.01257,
+          "skewness": null,
+          "kurtosis": 2.8841
+        },
+        {
+          "d_mid": 1.55,
+          "n_sel": 20121,
+          "sigma_d": 0.12871,
+          "sigma_grain_common": 0.12751,
+          "sigma_scanner_g": 0.01384,
+          "skewness": null,
+          "kurtosis": 2.8911
+        },
+        {
+          "d_mid": 1.65,
+          "n_sel": 21866,
+          "sigma_d": 0.12581,
+          "sigma_grain_common": 0.1244,
+          "sigma_scanner_g": 0.01478,
+          "skewness": null,
+          "kurtosis": 2.8979
+        },
+        {
+          "d_mid": 1.75,
+          "n_sel": 21520,
+          "sigma_d": 0.11649,
+          "sigma_grain_common": 0.11548,
+          "sigma_scanner_g": 0.01584,
+          "skewness": null,
+          "kurtosis": 2.9169
+        },
+        {
+          "d_mid": 1.85,
+          "n_sel": 21113,
+          "sigma_d": 0.11257,
+          "sigma_grain_common": 0.11117,
+          "sigma_scanner_g": 0.01843,
+          "skewness": null,
+          "kurtosis": 2.9401
+        },
+        {
+          "d_mid": 1.95,
+          "n_sel": 24173,
+          "sigma_d": 0.11524,
+          "sigma_grain_common": 0.11334,
+          "sigma_scanner_g": 0.02228,
+          "skewness": null,
+          "kurtosis": 2.9627
+        },
+        {
+          "d_mid": 2.05,
+          "n_sel": 33015,
+          "sigma_d": 0.11663,
+          "sigma_grain_common": 0.11387,
+          "sigma_scanner_g": 0.02629,
+          "skewness": null,
+          "kurtosis": 3.0056
+        },
+        {
+          "d_mid": 2.15,
+          "n_sel": 33998,
+          "sigma_d": 0.11027,
+          "sigma_grain_common": 0.10587,
+          "sigma_scanner_g": 0.03141,
+          "skewness": null,
+          "kurtosis": 3.0627
+        },
+        {
+          "d_mid": 2.25,
+          "n_sel": 36456,
+          "sigma_d": 0.10288,
+          "sigma_grain_common": 0.09612,
+          "sigma_scanner_g": 0.0379,
+          "skewness": null,
+          "kurtosis": 3.1228
+        },
+        {
+          "d_mid": 2.35,
+          "n_sel": 37823,
+          "sigma_d": 0.09929,
+          "sigma_grain_common": 0.08859,
+          "sigma_scanner_g": 0.0454,
+          "skewness": null,
+          "kurtosis": 3.2006
+        },
+        {
+          "d_mid": 2.45,
+          "n_sel": 54554,
+          "sigma_d": 0.0977,
+          "sigma_grain_common": 0.08034,
+          "sigma_scanner_g": 0.05561,
+          "skewness": null,
+          "kurtosis": 3.2749
+        },
+        {
+          "d_mid": 2.55,
+          "n_sel": 70336,
+          "sigma_d": 0.09235,
+          "sigma_grain_common": 0.06373,
+          "sigma_scanner_g": 0.06612,
+          "skewness": null,
+          "kurtosis": 3.3234
+        },
+        {
+          "d_mid": 2.65,
+          "n_sel": 62040,
+          "sigma_d": 0.09657,
+          "sigma_grain_common": 0.05001,
+          "sigma_scanner_g": 0.08045,
+          "skewness": null,
+          "kurtosis": 3.4221
+        },
+        {
+          "d_mid": 2.75,
+          "n_sel": 44586,
+          "sigma_d": 0.10408,
+          "sigma_grain_common": 0.03132,
+          "sigma_scanner_g": 0.09491,
+          "skewness": null,
+          "kurtosis": 3.571
+        },
+        {
+          "d_mid": 2.85,
+          "n_sel": 11304,
+          "sigma_d": 0.12793,
+          "sigma_grain_common": 0.01546,
+          "sigma_scanner_g": 0.12421,
+          "skewness": null,
+          "kurtosis": 4.3532
+        },
+        {
+          "d_mid": 2.95,
+          "n_sel": 3216,
+          "sigma_d": 0.28534,
+          "sigma_grain_common": 0.00847,
+          "sigma_scanner_g": 0.28089,
+          "skewness": null,
+          "kurtosis": 5.5078
+        }
+      ],
+      "nps_bins_available": 31,
+      "license": "CC BY 4.0",
+      "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
+      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG."
+    }
+  },
+  "reference_scan_profiles": {
+    "Kodak Double-X 5222 (EI 250)": {
+      "id": "bwxx-1pass",
+      "stock": "Kodak Double-X 5222",
+      "app_stock_key": null,
+      "exposure_index": "250",
+      "developer": "lab, normal",
+      "scanner": "Nikon Coolscan V ED (LS-50), VueScan RAW DNG",
+      "dpi": 4000.0,
+      "pixel_pitch_um": 6.35,
+      "n_frames": 124,
+      "n_patches": 2634936,
+      "n_patches_selected": 735940,
+      "peak_sigma_grain_d": 0.12751,
+      "median_sigma_grain_d": 0.10587,
+      "density_bins": [
+        {
+          "d_mid": 0.05,
+          "n_sel": 41582,
+          "sigma_d": 0.02467,
+          "sigma_grain_common": 0.02627,
+          "sigma_scanner_g": 0.00399,
+          "skewness": null,
+          "kurtosis": 14.3284
+        },
+        {
+          "d_mid": 0.15,
+          "n_sel": 25137,
+          "sigma_d": 0.07232,
+          "sigma_grain_common": 0.07164,
+          "sigma_scanner_g": 0.00914,
+          "skewness": null,
+          "kurtosis": 3.5667
+        },
+        {
+          "d_mid": 0.25,
+          "n_sel": 18117,
+          "sigma_d": 0.08312,
+          "sigma_grain_common": 0.08241,
+          "sigma_scanner_g": 0.00962,
+          "skewness": null,
+          "kurtosis": 3.1983
+        },
+        {
+          "d_mid": 0.35,
+          "n_sel": 12872,
+          "sigma_d": 0.09094,
+          "sigma_grain_common": 0.09053,
+          "sigma_scanner_g": 0.00898,
+          "skewness": null,
+          "kurtosis": 3.0086
+        },
+        {
+          "d_mid": 0.45,
+          "n_sel": 11347,
+          "sigma_d": 0.09252,
+          "sigma_grain_common": 0.09176,
+          "sigma_scanner_g": 0.01041,
+          "skewness": null,
+          "kurtosis": 2.9896
+        },
+        {
+          "d_mid": 0.55,
+          "n_sel": 10164,
+          "sigma_d": 0.10185,
+          "sigma_grain_common": 0.10085,
+          "sigma_scanner_g": 0.01116,
+          "skewness": null,
+          "kurtosis": 2.9308
+        },
+        {
+          "d_mid": 0.65,
+          "n_sel": 10772,
+          "sigma_d": 0.10501,
+          "sigma_grain_common": 0.104,
+          "sigma_scanner_g": 0.01147,
+          "skewness": null,
+          "kurtosis": 2.9026
+        },
+        {
+          "d_mid": 0.75,
+          "n_sel": 11971,
+          "sigma_d": 0.10748,
+          "sigma_grain_common": 0.1065,
+          "sigma_scanner_g": 0.01083,
+          "skewness": null,
+          "kurtosis": 2.8958
+        },
+        {
+          "d_mid": 0.85,
+          "n_sel": 11684,
+          "sigma_d": 0.10978,
+          "sigma_grain_common": 0.10892,
+          "sigma_scanner_g": 0.01064,
+          "skewness": null,
+          "kurtosis": 2.8876
+        },
+        {
+          "d_mid": 0.95,
+          "n_sel": 11223,
+          "sigma_d": 0.11039,
+          "sigma_grain_common": 0.10952,
+          "sigma_scanner_g": 0.01192,
+          "skewness": null,
+          "kurtosis": 2.8787
+        },
+        {
+          "d_mid": 1.05,
+          "n_sel": 13006,
+          "sigma_d": 0.10786,
+          "sigma_grain_common": 0.10705,
+          "sigma_scanner_g": 0.01136,
+          "skewness": null,
+          "kurtosis": 2.8877
+        },
+        {
+          "d_mid": 1.15,
+          "n_sel": 15068,
+          "sigma_d": 0.10822,
+          "sigma_grain_common": 0.10753,
+          "sigma_scanner_g": 0.01249,
+          "skewness": null,
+          "kurtosis": 2.8861
+        },
+        {
+          "d_mid": 1.25,
+          "n_sel": 14433,
+          "sigma_d": 0.11445,
+          "sigma_grain_common": 0.11324,
+          "sigma_scanner_g": 0.01323,
+          "skewness": null,
+          "kurtosis": 2.8847
+        },
+        {
+          "d_mid": 1.35,
+          "n_sel": 15519,
+          "sigma_d": 0.11941,
+          "sigma_grain_common": 0.11788,
+          "sigma_scanner_g": 0.01344,
+          "skewness": null,
+          "kurtosis": 2.8825
+        },
+        {
+          "d_mid": 1.45,
+          "n_sel": 16922,
+          "sigma_d": 0.12292,
+          "sigma_grain_common": 0.12147,
+          "sigma_scanner_g": 0.01257,
+          "skewness": null,
+          "kurtosis": 2.8841
+        },
+        {
+          "d_mid": 1.55,
+          "n_sel": 20121,
+          "sigma_d": 0.12871,
+          "sigma_grain_common": 0.12751,
+          "sigma_scanner_g": 0.01384,
+          "skewness": null,
+          "kurtosis": 2.8911
+        },
+        {
+          "d_mid": 1.65,
+          "n_sel": 21866,
+          "sigma_d": 0.12581,
+          "sigma_grain_common": 0.1244,
+          "sigma_scanner_g": 0.01478,
+          "skewness": null,
+          "kurtosis": 2.8979
+        },
+        {
+          "d_mid": 1.75,
+          "n_sel": 21520,
+          "sigma_d": 0.11649,
+          "sigma_grain_common": 0.11548,
+          "sigma_scanner_g": 0.01584,
+          "skewness": null,
+          "kurtosis": 2.9169
+        },
+        {
+          "d_mid": 1.85,
+          "n_sel": 21113,
+          "sigma_d": 0.11257,
+          "sigma_grain_common": 0.11117,
+          "sigma_scanner_g": 0.01843,
+          "skewness": null,
+          "kurtosis": 2.9401
+        },
+        {
+          "d_mid": 1.95,
+          "n_sel": 24173,
+          "sigma_d": 0.11524,
+          "sigma_grain_common": 0.11334,
+          "sigma_scanner_g": 0.02228,
+          "skewness": null,
+          "kurtosis": 2.9627
+        },
+        {
+          "d_mid": 2.05,
+          "n_sel": 33015,
+          "sigma_d": 0.11663,
+          "sigma_grain_common": 0.11387,
+          "sigma_scanner_g": 0.02629,
+          "skewness": null,
+          "kurtosis": 3.0056
+        },
+        {
+          "d_mid": 2.15,
+          "n_sel": 33998,
+          "sigma_d": 0.11027,
+          "sigma_grain_common": 0.10587,
+          "sigma_scanner_g": 0.03141,
+          "skewness": null,
+          "kurtosis": 3.0627
+        },
+        {
+          "d_mid": 2.25,
+          "n_sel": 36456,
+          "sigma_d": 0.10288,
+          "sigma_grain_common": 0.09612,
+          "sigma_scanner_g": 0.0379,
+          "skewness": null,
+          "kurtosis": 3.1228
+        },
+        {
+          "d_mid": 2.35,
+          "n_sel": 37823,
+          "sigma_d": 0.09929,
+          "sigma_grain_common": 0.08859,
+          "sigma_scanner_g": 0.0454,
+          "skewness": null,
+          "kurtosis": 3.2006
+        },
+        {
+          "d_mid": 2.45,
+          "n_sel": 54554,
+          "sigma_d": 0.0977,
+          "sigma_grain_common": 0.08034,
+          "sigma_scanner_g": 0.05561,
+          "skewness": null,
+          "kurtosis": 3.2749
+        },
+        {
+          "d_mid": 2.55,
+          "n_sel": 70336,
+          "sigma_d": 0.09235,
+          "sigma_grain_common": 0.06373,
+          "sigma_scanner_g": 0.06612,
+          "skewness": null,
+          "kurtosis": 3.3234
+        },
+        {
+          "d_mid": 2.65,
+          "n_sel": 62040,
+          "sigma_d": 0.09657,
+          "sigma_grain_common": 0.05001,
+          "sigma_scanner_g": 0.08045,
+          "skewness": null,
+          "kurtosis": 3.4221
+        },
+        {
+          "d_mid": 2.75,
+          "n_sel": 44586,
+          "sigma_d": 0.10408,
+          "sigma_grain_common": 0.03132,
+          "sigma_scanner_g": 0.09491,
+          "skewness": null,
+          "kurtosis": 3.571
+        },
+        {
+          "d_mid": 2.85,
+          "n_sel": 11304,
+          "sigma_d": 0.12793,
+          "sigma_grain_common": 0.01546,
+          "sigma_scanner_g": 0.12421,
+          "skewness": null,
+          "kurtosis": 4.3532
+        },
+        {
+          "d_mid": 2.95,
+          "n_sel": 3216,
+          "sigma_d": 0.28534,
+          "sigma_grain_common": 0.00847,
+          "sigma_scanner_g": 0.28089,
+          "skewness": null,
+          "kurtosis": 5.5078
+        }
+      ],
+      "nps_bins_available": 31,
+      "license": "CC BY 4.0",
+      "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
+      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG."
+    },
+    "Kodak Double-X 5222 (EI 1000 push +2)": {
+      "id": "bwxx-push2",
+      "stock": "Kodak Double-X 5222",
+      "app_stock_key": null,
+      "exposure_index": "1000",
+      "developer": "lab, push +2 (3-pass scans)",
+      "scanner": "Nikon Coolscan V ED (LS-50), VueScan RAW DNG",
+      "dpi": 4000.0,
+      "pixel_pitch_um": 6.35,
+      "n_frames": 37,
+      "n_patches": 783037,
+      "n_patches_selected": 169294,
+      "peak_sigma_grain_d": 0.11452,
+      "median_sigma_grain_d": 0.09171,
+      "density_bins": [
+        {
+          "d_mid": 0.05,
+          "n_sel": 745,
+          "sigma_d": 0.04306,
+          "sigma_grain_common": 0.04061,
+          "sigma_scanner_g": 0.01472,
+          "skewness": null,
+          "kurtosis": 3.6091
+        },
+        {
+          "d_mid": 0.15,
+          "n_sel": 5802,
+          "sigma_d": 0.05571,
+          "sigma_grain_common": 0.05423,
+          "sigma_scanner_g": 0.01195,
+          "skewness": null,
+          "kurtosis": 3.6527
+        },
+        {
+          "d_mid": 0.25,
+          "n_sel": 3397,
+          "sigma_d": 0.06745,
+          "sigma_grain_common": 0.06687,
+          "sigma_scanner_g": 0.00784,
+          "skewness": null,
+          "kurtosis": 3.3065
+        },
+        {
+          "d_mid": 0.35,
+          "n_sel": 1901,
+          "sigma_d": 0.07126,
+          "sigma_grain_common": 0.07049,
+          "sigma_scanner_g": 0.01069,
+          "skewness": null,
+          "kurtosis": 3.0936
+        },
+        {
+          "d_mid": 0.45,
+          "n_sel": 1356,
+          "sigma_d": 0.07634,
+          "sigma_grain_common": 0.07544,
+          "sigma_scanner_g": 0.00999,
+          "skewness": null,
+          "kurtosis": 3.0028
+        },
+        {
+          "d_mid": 0.55,
+          "n_sel": 1425,
+          "sigma_d": 0.08409,
+          "sigma_grain_common": 0.08333,
+          "sigma_scanner_g": 0.00852,
+          "skewness": null,
+          "kurtosis": 2.9653
+        },
+        {
+          "d_mid": 0.65,
+          "n_sel": 1081,
+          "sigma_d": 0.08817,
+          "sigma_grain_common": 0.08764,
+          "sigma_scanner_g": 0.01013,
+          "skewness": null,
+          "kurtosis": 2.9335
+        },
+        {
+          "d_mid": 0.75,
+          "n_sel": 1059,
+          "sigma_d": 0.08762,
+          "sigma_grain_common": 0.08672,
+          "sigma_scanner_g": 0.01224,
+          "skewness": null,
+          "kurtosis": 2.9227
+        },
+        {
+          "d_mid": 0.85,
+          "n_sel": 1166,
+          "sigma_d": 0.09279,
+          "sigma_grain_common": 0.09171,
+          "sigma_scanner_g": 0.01261,
+          "skewness": null,
+          "kurtosis": 2.9007
+        },
+        {
+          "d_mid": 0.95,
+          "n_sel": 1124,
+          "sigma_d": 0.09776,
+          "sigma_grain_common": 0.09655,
+          "sigma_scanner_g": 0.01258,
+          "skewness": null,
+          "kurtosis": 2.9
+        },
+        {
+          "d_mid": 1.05,
+          "n_sel": 1188,
+          "sigma_d": 0.09972,
+          "sigma_grain_common": 0.09851,
+          "sigma_scanner_g": 0.01427,
+          "skewness": null,
+          "kurtosis": 2.893
+        },
+        {
+          "d_mid": 1.15,
+          "n_sel": 1111,
+          "sigma_d": 0.10242,
+          "sigma_grain_common": 0.10154,
+          "sigma_scanner_g": 0.0129,
+          "skewness": null,
+          "kurtosis": 2.8971
+        },
+        {
+          "d_mid": 1.25,
+          "n_sel": 1485,
+          "sigma_d": 0.10686,
+          "sigma_grain_common": 0.10606,
+          "sigma_scanner_g": 0.01283,
+          "skewness": null,
+          "kurtosis": 2.8931
+        },
+        {
+          "d_mid": 1.35,
+          "n_sel": 1764,
+          "sigma_d": 0.11075,
+          "sigma_grain_common": 0.10998,
+          "sigma_scanner_g": 0.01265,
+          "skewness": null,
+          "kurtosis": 2.9012
+        },
+        {
+          "d_mid": 1.45,
+          "n_sel": 1957,
+          "sigma_d": 0.10995,
+          "sigma_grain_common": 0.1091,
+          "sigma_scanner_g": 0.01378,
+          "skewness": null,
+          "kurtosis": 2.9081
+        },
+        {
+          "d_mid": 1.55,
+          "n_sel": 1975,
+          "sigma_d": 0.11199,
+          "sigma_grain_common": 0.11125,
+          "sigma_scanner_g": 0.01268,
+          "skewness": null,
+          "kurtosis": 2.9163
+        },
+        {
+          "d_mid": 1.65,
+          "n_sel": 2113,
+          "sigma_d": 0.11325,
+          "sigma_grain_common": 0.11224,
+          "sigma_scanner_g": 0.01302,
+          "skewness": null,
+          "kurtosis": 2.9087
+        },
+        {
+          "d_mid": 1.75,
+          "n_sel": 2227,
+          "sigma_d": 0.11211,
+          "sigma_grain_common": 0.11097,
+          "sigma_scanner_g": 0.01444,
+          "skewness": null,
+          "kurtosis": 2.9332
+        },
+        {
+          "d_mid": 1.85,
+          "n_sel": 2621,
+          "sigma_d": 0.11012,
+          "sigma_grain_common": 0.10869,
+          "sigma_scanner_g": 0.01543,
+          "skewness": null,
+          "kurtosis": 2.9351
+        },
+        {
+          "d_mid": 1.95,
+          "n_sel": 2537,
+          "sigma_d": 0.11587,
+          "sigma_grain_common": 0.11452,
+          "sigma_scanner_g": 0.01478,
+          "skewness": null,
+          "kurtosis": 2.9738
+        },
+        {
+          "d_mid": 2.05,
+          "n_sel": 3078,
+          "sigma_d": 0.11548,
+          "sigma_grain_common": 0.1137,
+          "sigma_scanner_g": 0.0172,
+          "skewness": null,
+          "kurtosis": 3.0132
+        },
+        {
+          "d_mid": 2.15,
+          "n_sel": 3476,
+          "sigma_d": 0.1087,
+          "sigma_grain_common": 0.10628,
+          "sigma_scanner_g": 0.02049,
+          "skewness": null,
+          "kurtosis": 3.0784
+        },
+        {
+          "d_mid": 2.25,
+          "n_sel": 3550,
+          "sigma_d": 0.10215,
+          "sigma_grain_common": 0.09914,
+          "sigma_scanner_g": 0.02285,
+          "skewness": null,
+          "kurtosis": 3.1761
+        },
+        {
+          "d_mid": 2.35,
+          "n_sel": 3681,
+          "sigma_d": 0.09299,
+          "sigma_grain_common": 0.08845,
+          "sigma_scanner_g": 0.02788,
+          "skewness": null,
+          "kurtosis": 3.289
+        },
+        {
+          "d_mid": 2.45,
+          "n_sel": 3558,
+          "sigma_d": 0.08826,
+          "sigma_grain_common": 0.08141,
+          "sigma_scanner_g": 0.03355,
+          "skewness": null,
+          "kurtosis": 3.3683
+        },
+        {
+          "d_mid": 2.55,
+          "n_sel": 4355,
+          "sigma_d": 0.07797,
+          "sigma_grain_common": 0.06726,
+          "sigma_scanner_g": 0.03931,
+          "skewness": null,
+          "kurtosis": 3.4146
+        },
+        {
+          "d_mid": 2.65,
+          "n_sel": 8183,
+          "sigma_d": 0.06523,
+          "sigma_grain_common": 0.04394,
+          "sigma_scanner_g": 0.04723,
+          "skewness": null,
+          "kurtosis": 3.2906
+        },
+        {
+          "d_mid": 2.75,
+          "n_sel": 14355,
+          "sigma_d": 0.06313,
+          "sigma_grain_common": 0.02226,
+          "sigma_scanner_g": 0.05786,
+          "skewness": null,
+          "kurtosis": 3.2213
+        },
+        {
+          "d_mid": 2.85,
+          "n_sel": 80764,
+          "sigma_d": 0.07138,
+          "sigma_grain_common": 0.00833,
+          "sigma_scanner_g": 0.0695,
+          "skewness": null,
+          "kurtosis": 3.2958
+        },
+        {
+          "d_mid": 2.95,
+          "n_sel": 6260,
+          "sigma_d": 0.07781,
+          "sigma_grain_common": 0.00268,
+          "sigma_scanner_g": 0.07763,
+          "skewness": null,
+          "kurtosis": 3.3676
+        }
+      ],
+      "nps_bins_available": 30,
+      "license": "CC BY 4.0",
+      "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
+      "note": "Eastman Double-X 5222 pushed +2 to EI 1000, 3-pass raw DNG (softer scanner response than 1-pass)."
+    }
+  },
+  "datasheet_granularity_curves": {
+    "Kodak Vision3 500T": {
+      "source": "Kodak VISION3 500T 5219/7219/SO-219 Publication H-1-5219t, PDF p.4, chart TI2647C (vector-digitized)",
+      "process": "ECN-2",
+      "note": "Curve represents granularity based on modified measuring techniques (footnote 4 in H-1-5219t).",
+      "channels": {
+        "blue": {
+          "dmin": 0.89,
+          "points": [
+            {
+              "d_above_dmin": 0.1,
+              "log_e": 1.18,
+              "rms": 30.31
+            },
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.53,
+              "rms": 30.57
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 1.94,
+              "rms": 24.57
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.35,
+              "rms": 19.65
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.78,
+              "rms": 19.03
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.21,
+              "rms": 19.92
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.61,
+              "rms": 19.69
+            },
+            {
+              "d_above_dmin": 2.0,
+              "log_e": 4.71,
+              "rms": 11.73
+            }
+          ]
+        },
+        "green": {
+          "dmin": 0.6,
+          "points": [
+            {
+              "d_above_dmin": 0.1,
+              "log_e": 1.29,
+              "rms": 12.9
+            },
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.56,
+              "rms": 13.17
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 1.96,
+              "rms": 9.41
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.32,
+              "rms": 8.47
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.75,
+              "rms": 7.03
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.19,
+              "rms": 7.9
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.55,
+              "rms": 8.16
+            },
+            {
+              "d_above_dmin": 2.0,
+              "log_e": 4.52,
+              "rms": 6.5
+            }
+          ]
+        },
+        "red": {
+          "dmin": 0.21,
+          "points": [
+            {
+              "d_above_dmin": 0.1,
+              "log_e": 1.35,
+              "rms": 9.59
+            },
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.64,
+              "rms": 9.73
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 2.12,
+              "rms": 7.04
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.58,
+              "rms": 6.09
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 3.02,
+              "rms": 6.35
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.49,
+              "rms": 5.96
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 4.01,
+              "rms": 5.63
+            }
+          ]
+        }
+      }
+    },
+    "Kodak Vision3 50D": {
+      "source": "Kodak VISION3 50D 5203/7203 Publication H-1-5203t, PDF p.4 (vector-digitized)",
+      "process": "ECN-2",
+      "note": "Curve represents granularity based on modified measuring techniques (H-1-5203t p.4).",
+      "channels": {
+        "blue": {
+          "dmin": 0.9,
+          "points": [
+            {
+              "d_above_dmin": 0.1,
+              "log_e": 1.06,
+              "rms": 12.15
+            },
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.37,
+              "rms": 10.31
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 1.87,
+              "rms": 10.2
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.31,
+              "rms": 9.27
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.71,
+              "rms": 8.2
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.13,
+              "rms": 8.48
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.58,
+              "rms": 7.95
+            }
+          ]
+        },
+        "green": {
+          "dmin": 0.62,
+          "points": [
+            {
+              "d_above_dmin": 0.1,
+              "log_e": 1.18,
+              "rms": 6.13
+            },
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.47,
+              "rms": 5.69
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 1.91,
+              "rms": 4.83
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.33,
+              "rms": 4.53
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.77,
+              "rms": 4.36
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.14,
+              "rms": 4.6
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.55,
+              "rms": 4.79
+            },
+            {
+              "d_above_dmin": 2.0,
+              "log_e": 4.82,
+              "rms": 3.51
+            }
+          ]
+        },
+        "red": {
+          "dmin": 0.18,
+          "points": [
+            {
+              "d_above_dmin": 0.1,
+              "log_e": 1.26,
+              "rms": 6.28
+            },
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.53,
+              "rms": 5.95
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 2.0,
+              "rms": 4.71
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.47,
+              "rms": 4.59
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.93,
+              "rms": 4.54
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.37,
+              "rms": 3.95
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.82,
+              "rms": 3.37
+            }
+          ]
+        }
+      }
+    },
+    "Kodak Vision3 250D": {
+      "source": "Kodak VISION3 250D 5207/7207 Publication H-1-5207 (March 2026 AHU revision), PDF p.3 (raster-digitized & dot-verified)",
+      "process": "ECN-2",
+      "note": "AHU undercoat revision; curve represents granularity based on modified measuring techniques.",
+      "channels": {
+        "blue": {
+          "dmin": 1.02,
+          "points": [
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 2.0,
+              "rms": 12.89
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.5,
+              "rms": 12.5
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.88,
+              "rms": 13.5
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.5,
+              "rms": 13.15
+            },
+            {
+              "d_above_dmin": 2.0,
+              "log_e": 4.5,
+              "rms": 8.62
+            }
+          ]
+        },
+        "green": {
+          "dmin": 0.59,
+          "points": [
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.5,
+              "rms": 10.15
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 2.0,
+              "rms": 8.02
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.5,
+              "rms": 6.33
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 2.85,
+              "rms": 5.97
+            },
+            {
+              "d_above_dmin": 1.5,
+              "log_e": 3.5,
+              "rms": 7.09
+            },
+            {
+              "d_above_dmin": 2.0,
+              "log_e": 4.5,
+              "rms": 4.96
+            }
+          ]
+        },
+        "red": {
+          "dmin": 0.23,
+          "points": [
+            {
+              "d_above_dmin": 0.25,
+              "log_e": 1.5,
+              "rms": 10.15
+            },
+            {
+              "d_above_dmin": 0.5,
+              "log_e": 2.0,
+              "rms": 8.02
+            },
+            {
+              "d_above_dmin": 0.75,
+              "log_e": 2.5,
+              "rms": 6.33
+            },
+            {
+              "d_above_dmin": 1.0,
+              "log_e": 3.12,
+              "rms": 5.4
+            },
+            {
+              "d_above_dmin": 1.25,
+              "log_e": 3.5,
+              "rms": 5.28
+            },
+            {
+              "d_above_dmin": 1.75,
+              "log_e": 4.5,
+              "rms": 4.69
+            }
+          ]
+        }
+      }
+    }
+  }
+}

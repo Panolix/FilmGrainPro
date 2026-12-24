@@ -1,0 +1,2568 @@
+{
+  "schema_version": 1,
+  "films": {
+    "Kodak Tri-X 400": {
+      "iso": 400,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 17,
+        "scale": "kodak_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "HC-110 dilution B at 20 °C, 12× magnification",
+        "source": "kodak_f4017",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.36,
+        "mean": 0.9,
+        "max": 1.98,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 400,
+        "ei": [
+          400,
+          800,
+          1600,
+          3200
+        ],
+        "stops": 3,
+        "src": "kodak_f4017",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 400,
+        "max": 3200,
+        "source": "kodak_f4017",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak T-Max 100": {
+      "iso": 100,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 8,
+        "scale": "kodak_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "D-76 at 20 °C, 12× magnification",
+        "source": "kodak_f4016",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 100,
+        "ei": [
+          100,
+          200,
+          400,
+          800
+        ],
+        "stops": 3,
+        "src": "kodak_f4016",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 100,
+        "max": 800,
+        "source": "kodak_f4016",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 63,
+        "toc_1000_to_1": 200,
+        "source": "kodak_f4016"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak T-Max 400": {
+      "iso": 400,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 10,
+        "scale": "kodak_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "D-76 at 20 °C, 12× magnification",
+        "source": "kodak_f4043",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 400,
+        "ei": [
+          400,
+          800,
+          1600,
+          3200
+        ],
+        "stops": 3,
+        "src": "kodak_f4043",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 400,
+        "max": 3200,
+        "source": "kodak_f4043",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 200,
+        "source": "kodak_f4043"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Ektar 100": {
+      "iso": 100,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "pgi",
+        "value": 24,
+        "scale": "kodak_pgi_35mm_4x6",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14,
+        "upper_bound_exclusive": 25,
+        "pgi_8x10": 38,
+        "pgi_16x20": 66,
+        "source": "kodak_e4046",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Gold 200": {
+      "iso": 200,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "pgi",
+        "value": 44,
+        "scale": "kodak_pgi_35mm_4x6",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14,
+        "source": "kodak_e7022",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.22,
+        "mean": 0.54,
+        "max": 1.19,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak UltraMax 400": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "pgi",
+        "value": 46,
+        "scale": "kodak_pgi_35mm_4x6",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14,
+        "source": "kodak_e7019",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Portra 160": {
+      "iso": 160,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "pgi",
+        "value": 28,
+        "scale": "kodak_pgi_35mm_4x6",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14,
+        "pgi_8x10": 50,
+        "pgi_16x20": 79,
+        "source": "kodak_e4051",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.2,
+        "mean": 0.5,
+        "max": 1.1,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Portra 400": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "pgi",
+        "value": 37,
+        "scale": "kodak_pgi_35mm_4x6",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14,
+        "pgi_8x10": 59,
+        "pgi_16x20": 89,
+        "source": "kodak_e4050",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Portra 800": {
+      "iso": 800,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "pgi",
+        "value": 48,
+        "scale": "kodak_pgi_35mm_4x6",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "print_size_in": "4x6",
+        "viewing_distance_in": 14,
+        "pgi_8x10": 70,
+        "pgi_16x20": 99,
+        "source": "kodak_e4040",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.4,
+        "mean": 0.99,
+        "max": 2.18,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 800,
+        "ei": [
+          800,
+          1600,
+          3200
+        ],
+        "stops": 2,
+        "src": "kodak_e4040",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 800,
+        "max": 3200,
+        "source": "kodak_e4040",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Ektachrome E100": {
+      "iso": 100,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 8,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "gross",
+        "source": "kodak_e4000",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 100,
+        "ei": [
+          100,
+          200
+        ],
+        "stops": 1,
+        "src": "kodak_e4000",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 100,
+        "max": 200,
+        "source": "kodak_e4000",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Vision3 500T": {
+      "iso": 500,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7.03,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Green-channel RMS at D-min+1.0 vector-digitized from H-1-5219t p.4 chart TI2647C; modified measuring techniques.",
+        "source": "kodak_vision3_500t",
+        "confidence": "estimated_from_curve"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.34,
+        "mean": 0.85,
+        "max": 1.87,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Vision3 50D": {
+      "iso": 50,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.36,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Green-channel RMS at D-min+1.0 vector-digitized from H-1-5203t p.4; modified measuring techniques.",
+        "source": "kodak_vision3_50d",
+        "confidence": "estimated_from_curve"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.16,
+        "mean": 0.41,
+        "max": 0.9,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Vision3 250D": {
+      "iso": 250,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 5.97,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Green-channel RMS at D-min+1.0 raster-digitized from H-1-5207 March 2026 AHU revision p.3; modified measuring techniques.",
+        "source": "kodak_vision3_250d",
+        "confidence": "estimated_from_curve"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.25,
+        "mean": 0.63,
+        "max": 1.39,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "CineStill 400D": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 5.97,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Derived from Kodak Vision3 250D H-1-5207 green-channel curve (5.97 at D-min+1.0); CineStill states modified C-41 formulation.",
+        "source": "kodak_vision3_250d",
+        "confidence": "derived"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 400,
+        "ei": [
+          400,
+          800,
+          1600,
+          3200
+        ],
+        "stops": 3,
+        "src": "cinestill_400d",
+        "confidence": "derived"
+      },
+      "ei_range": {
+        "min": 200,
+        "max": 800,
+        "source": "cinestill_400d",
+        "confidence": "derived"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": "Anti-halation layer removed, producing soft halation.",
+      "halation": {
+        "enabled": true,
+        "intensity": "soft",
+        "color": "#ff3b1f",
+        "radius_um": 120,
+        "source": "wikipedia_halation",
+        "confidence": "derived"
+      },
+      "development_series": null
+    },
+    "Fuji Acros 100": {
+      "iso": 100,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7,
+        "scale": "fuji_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Microfine, 12× magnification",
+        "source": "fuji_acros",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.19,
+        "mean": 0.47,
+        "max": 1.03,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 60,
+        "toc_1000_to_1": 200,
+        "source": "fuji_acros"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Neopan 400": {
+      "iso": 400,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 12,
+        "scale": "fuji_bw_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": null,
+        "confidence": "estimated"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.36,
+        "mean": 0.9,
+        "max": 1.98,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 200,
+        "max": 3200,
+        "source": "fuji_neopan_guide",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Neopan 1600": {
+      "iso": 1600,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 18,
+        "scale": "fuji_bw_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": null,
+        "confidence": "estimated"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.56,
+        "mean": 1.4,
+        "max": 3.08,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 400,
+        "max": 3200,
+        "source": "fuji_neopan_guide",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Pro 160S": {
+      "iso": 160,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 3,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "source": "fuji_pro160s",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.21,
+        "mean": 0.52,
+        "max": 1.14,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 63,
+        "toc_1000_to_1": 125,
+        "source": "fuji_pro160s"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Pro 400H": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "source": "fuji_pro400h",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.34,
+        "mean": 0.85,
+        "max": 1.87,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 125,
+        "source": "fuji_pro400h"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Superia 400": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "source": "fuji_superia400",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.34,
+        "mean": 0.85,
+        "max": 1.87,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 125,
+        "source": "fuji_superia400"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji C200": {
+      "iso": 200,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "source": "fuji_af3_0249e",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.23,
+        "mean": 0.57,
+        "max": 1.25,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 125,
+        "source": "fuji_af3_0249e"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Natura 1600": {
+      "iso": 1600,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Fujicolor NATURA 1600, 013AR313B, p. 3, §10",
+        "source": "fuji_natura1600",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.53,
+        "mean": 1.33,
+        "max": 2.93,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "heavy",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 125,
+        "source": "fuji_natura1600"
+      },
+      "anti_halation": "Anti-halation layer above film base (013AR313B, §9).",
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Velvia 50": {
+      "iso": 50,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 9,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "source": "fuji_velvia50",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.16,
+        "mean": 0.41,
+        "max": 0.9,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 50,
+        "ei": [
+          50,
+          100
+        ],
+        "stops": 1,
+        "src": "fuji_velvia50",
+        "confidence": "datasheet"
+      },
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 80,
+        "toc_1000_to_1": 160,
+        "source": "fuji_velvia50"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Velvia 100": {
+      "iso": 100,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 8,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "gross",
+        "source": "fuji_velvia100",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 100,
+        "ei": [
+          100,
+          200
+        ],
+        "stops": 1,
+        "src": "fuji_velvia100",
+        "confidence": "datasheet"
+      },
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 80,
+        "toc_1000_to_1": 160,
+        "source": "fuji_velvia100"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Provia 100F": {
+      "iso": 100,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 8,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "source": "fuji_provia100f",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 100,
+        "ei": [
+          100,
+          400
+        ],
+        "stops": 2,
+        "src": "fuji_provia100f",
+        "confidence": "datasheet"
+      },
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 60,
+        "toc_1000_to_1": 140,
+        "source": "fuji_provia100f"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Provia 400X": {
+      "iso": 400,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 11,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Fujifilm reports +1.0; interpreted as density above minimum",
+        "source": "fuji_provia400x",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 400,
+        "ei": [
+          280,
+          1600
+        ],
+        "stops": 2,
+        "src": "fuji_provia400x",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 280,
+        "max": 1600,
+        "source": "fuji_provia400x",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 55,
+        "toc_1000_to_1": 135,
+        "source": "fuji_provia400x"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Ilford Delta 100": {
+      "iso": 100,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7,
+        "scale": "third_party_estimate",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": null,
+        "confidence": "estimated"
+      },
+      "morphology": {
+        "family": "core_shell"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 50,
+        "max": 200,
+        "source": "ilford_delta100",
+        "confidence": "derived"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Ilford Delta 400": {
+      "iso": 400,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 11,
+        "scale": "third_party_estimate",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": null,
+        "confidence": "estimated"
+      },
+      "morphology": {
+        "family": "core_shell"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 200,
+        "max": 3200,
+        "source": "ilford_delta400",
+        "confidence": "derived"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Ilford Delta 3200": {
+      "iso": 3200,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 22,
+        "scale": "third_party_estimate",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": null,
+        "confidence": "estimated"
+      },
+      "morphology": {
+        "family": "core_shell"
+      },
+      "grain_size_um": {
+        "min": 0.65,
+        "mean": 1.62,
+        "max": 3.56,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 1000,
+        "max": 6400,
+        "source": "ilford_delta3200",
+        "confidence": "derived"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Ilford HP5 Plus": {
+      "iso": 400,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 16,
+        "scale": "ilford_bw_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Kodak D-96, 6:00 at 75°F",
+        "source": "ilford_hp5_mp",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.36,
+        "mean": 0.9,
+        "max": 1.98,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 400,
+        "max": 3200,
+        "source": "ilford_hp5",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": "Anti-halation backing that clears during development (sheet film).",
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Ilford FP4 Plus": {
+      "iso": 125,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 10,
+        "scale": "ilford_bw_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Kodak D-96, 5:30 at 75°F",
+        "source": "ilford_fp4_mp",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.22,
+        "mean": 0.55,
+        "max": 1.21,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 50,
+        "max": 200,
+        "source": "ilford_fp4",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": "Anti-halation backing that clears during development (sheet film).",
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Ilford Pan F Plus 50": {
+      "iso": 50,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7,
+        "scale": "third_party_estimate",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": null,
+        "confidence": "estimated"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 25,
+        "max": 50,
+        "source": "ilford_panf",
+        "confidence": "derived"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfa CT Precisa 100": {
+      "iso": 100,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 10,
+        "scale": "agfa_reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight reversal; base subtraction not stated, assumed net; pre-2005 Leverkusen",
+        "source": "agfa_films_2002",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfa Vista 200": {
+      "iso": 200,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.5,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": "agfa_films",
+        "confidence": "derived"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.24,
+        "mean": 0.6,
+        "max": 1.32,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfa Vista 400": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.5,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "source": "agfa_films",
+        "confidence": "derived"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.36,
+        "mean": 0.9,
+        "max": 1.98,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "CineStill 50D": {
+      "iso": 50,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.36,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Derived from Kodak Vision3 50D H-1-5203t green-channel curve (4.36 at D-min+1.0); rem-jet removed, C-41 cross-process.",
+        "source": "kodak_vision3_50d",
+        "confidence": "derived"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.16,
+        "mean": 0.41,
+        "max": 0.9,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": "Anti-halation layer removed, producing soft halation.",
+      "halation": {
+        "enabled": true,
+        "intensity": "soft",
+        "color": "#ff3b1f",
+        "radius_um": 120,
+        "source": "wikipedia_halation",
+        "confidence": "derived"
+      },
+      "development_series": null
+    },
+    "CineStill 800T": {
+      "iso": 800,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7.03,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": null,
+        "aperture_um": null,
+        "density_basis": null,
+        "conditions": "Derived from Kodak Vision3 500T H-1-5219t green-channel curve (7.03 at D-min+1.0); rem-jet removed, rated EI 800 in C-41.",
+        "source": "kodak_vision3_500t",
+        "confidence": "derived"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.4,
+        "mean": 0.99,
+        "max": 2.18,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "heavy",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": "Anti-halation layer removed, producing strong halation.",
+      "halation": {
+        "enabled": true,
+        "intensity": "strong",
+        "color": "#ff3b1f",
+        "radius_um": 120,
+        "source": "wikipedia_halation",
+        "confidence": "derived"
+      },
+      "development_series": null
+    },
+    "CineStill BwXX": {
+      "iso": 250,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 14,
+        "scale": "kodak_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Eastman Double-X 5222 reference, tungsten, D-96 at 21 °C (Kodak H-1-5222, March 2026, p. 2). Scan profiles take priority at EI 250 and EI 1000.",
+        "source": "kodak_5222",
+        "confidence": "derived"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.3,
+        "mean": 0.72,
+        "max": 1.6,
+        "distribution": "lognormal",
+        "sigma": 0.32,
+        "confidence": "estimated",
+        "basis": "Classic cubic motion-picture B&W emulsion range scaled to ISO 250; crystal size not directly published on H-1-5222."
+      },
+      "clustering": {
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 250,
+        "ei": [
+          250,
+          500,
+          1000
+        ],
+        "stops": 2,
+        "confidence": "derived"
+      },
+      "ei_range": {
+        "min": 200,
+        "max": 1600,
+        "confidence": "derived"
+      },
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 32,
+        "toc_1000_to_1": 100,
+        "source": "kodak_5222"
+      },
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak T-Max P3200": {
+      "iso": 800,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 18,
+        "scale": "kodak_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "EI 800 nominal; D-76 at 20 °C, 12× magnification",
+        "source": "kodak_f4001",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.4,
+        "mean": 0.99,
+        "max": 2.18,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": {
+        "min": 800,
+        "max": 6400,
+        "source": "kodak_f4001",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 40,
+        "toc_1000_to_1": 125,
+        "source": "kodak_f4001"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Aerocolor IV 2460": {
+      "iso": 80,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 8.5,
+        "scale": "kodak_mp_neg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Aerial negative on clear Estar base; net green diffuse D=1.0, C-41 3:15 at 38 °C; 48 µm",
+        "source": "kodak_aerocolor",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.46,
+        "max": 1.01,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": {
+        "points": [
+          {
+            "stops": 0.0,
+            "rms": 8.5,
+            "label": "Push 0, 3:15 (195 s), ISO A 80"
+          },
+          {
+            "stops": 0.322,
+            "rms": 13.0,
+            "label": "Push 2, +60 s (4:15), ISO A 100"
+          },
+          {
+            "stops": 0.644,
+            "rms": 15.5,
+            "label": "Push 4, +120 s (5:15), ISO A 125"
+          }
+        ],
+        "source": "kodak_aerocolor",
+        "conditions": "C-41 at 38 C; net green diffuse D=1.0; 48 um aperture. Stops are log2(EI/80) shifts realized by the datasheet development times."
+      }
+    },
+    "Agfacolor Vista 100": {
+      "iso": 100,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.0,
+        "scale": "agfa_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen",
+        "source": "agfa_films_2002",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.2,
+        "mean": 0.5,
+        "max": 1.1,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfacolor Vista 800": {
+      "iso": 800,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 5.0,
+        "scale": "agfa_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen",
+        "source": "agfa_films_2002",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.44,
+        "mean": 1.1,
+        "max": 2.42,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfachrome CTprecisa 200": {
+      "iso": 200,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 12,
+        "scale": "agfa_reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight reversal; base subtraction not stated, assumed net; pre-2005 Leverkusen",
+        "source": "agfa_films_2002",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.22,
+        "mean": 0.54,
+        "max": 1.19,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfapan APX 400": {
+      "iso": 400,
+      "type": "bw_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 14,
+        "scale": "agfa_bw_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight, V(λ); base subtraction not stated, assumed net; original Leverkusen",
+        "source": "agfa_films_2003",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.36,
+        "mean": 0.9,
+        "max": 1.98,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fujicolor NPC 160 Professional": {
+      "iso": 160,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-141E (Oct 2002): D-min + 1.0, 48 µm, Daylight, CN-16 / C-41",
+        "source": "fuji_af3_141e",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.21,
+        "mean": 0.52,
+        "max": 1.14,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fujicolor Superia X-TRA 800": {
+      "iso": 800,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 5,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-141E (Oct 2002): D-min + 1.0, 48 µm, Daylight, CN-16 / C-41",
+        "source": "fuji_af3_141e",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.42,
+        "mean": 1.04,
+        "max": 2.29,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fujichrome Provia 400F": {
+      "iso": 400,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 13,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-207U: +1.0 above D-min, 48 µm, 12×; same value reported for Sensia 400",
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfacolor Vista 200": {
+      "iso": 200,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.3,
+        "scale": "agfa_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen",
+        "source": "agfa_films_2002",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.24,
+        "mean": 0.6,
+        "max": 1.32,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfacolor Vista 400": {
+      "iso": 400,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4.5,
+        "scale": "agfa_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen",
+        "source": "agfa_films_2002",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.36,
+        "mean": 0.9,
+        "max": 1.98,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Agfa Aviphot Color X100 PE1": {
+      "iso": 100,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 6.0,
+        "scale": "agfa_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "5500 K daylight; diffuse visual D=1.0; base subtraction not stated, assumed net; unmasked polyester base, 3:17 AP 70 / C-41",
+        "source": "agfa_aviphot_x100",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "cubic"
+      },
+      "grain_size_um": {
+        "min": 0.2,
+        "mean": 0.5,
+        "max": 1.1,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    }
+  }
+}

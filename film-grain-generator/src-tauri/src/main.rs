@@ -26,6 +26,26 @@ use base64::{Engine as _, engine::general_purpose};
 
 mod mov_export;
 mod app_settings;
+#[path = "../../upstream-120/src-tauri/src/mod.rs"]
+mod upstream_engine;
+
+#[tauri::command]
+async fn open_upstream_lab(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    if let Some(window) = app.get_webview_window("upstream-lab") {
+        window.show().map_err(|e| e.to_string())?;
+        return window.set_focus().map_err(|e| e.to_string());
+    }
+    tauri::WebviewWindowBuilder::new(
+        &app, "upstream-lab",
+        tauri::WebviewUrl::App("upstream-120/index.html".into()),
+    )
+    .title("FGG - Upstream 1.2 Lab")
+    .inner_size(1400.0, 900.0)
+    .build()
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct FilmStock {
@@ -2384,8 +2404,19 @@ fn main() {
     tauri::Builder::default()
         .manage(mov_export::ExportState::default())
         .manage(AppState::default())
+        .manage(upstream_engine::AppState::default())
+        .manage(upstream_engine::studio::Studio::default())
         .plugin(tauri_plugin_shell::init())
-        .invoke_handler(tauri::generate_handler![generate_grain, save_grain_image, get_categorized_film_stocks, get_film_info, save_composite_image, mov_export::save_grain_mov, mov_export::cancel_grain_mov, app_settings::get_app_settings, app_settings::save_app_settings, app_settings::choose_settings_directory])
+        .invoke_handler(tauri::generate_handler![generate_grain, save_grain_image, get_categorized_film_stocks, get_film_info, save_composite_image, mov_export::save_grain_mov, mov_export::cancel_grain_mov, app_settings::get_app_settings, app_settings::save_app_settings, app_settings::choose_settings_directory, open_upstream_lab,
+            upstream_engine::upstream_generate_grain,
+            upstream_engine::upstream_save_grain_image,
+            upstream_engine::upstream_get_categorized_film_stocks,
+            upstream_engine::upstream_get_film_info,
+            upstream_engine::studio::upstream_load_source,
+            upstream_engine::studio::upstream_render_photo,
+            upstream_engine::studio::upstream_preview_tile,
+            upstream_engine::studio::upstream_save_photo,
+            upstream_engine::studio::upstream_clear_studio])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }// Performance optimizations applied - 8x faster rendering

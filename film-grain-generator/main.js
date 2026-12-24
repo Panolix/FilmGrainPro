@@ -1011,5 +1011,9 @@ class FilmGrainGenerator {
 
 // Initialize the application when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('openUpstreamLab').addEventListener('click', async () => {
+        try { await invoke('open_upstream_lab'); }
+        catch (error) { alert('Cannot open Upstream 1.2 Lab: ' + error); }
+    });
     new FilmGrainGenerator();
 });
