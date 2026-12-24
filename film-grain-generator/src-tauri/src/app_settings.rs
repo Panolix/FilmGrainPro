@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
+static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -7,7 +9,36 @@ pub struct AppSettings {
     pub ffmpeg_directory: String,
     pub output_directory: String,
     pub window_state: Option<WindowState>,
-    pub ui_values: std::collections::BTreeMap<String, String>,
+    pub ui_values: BTreeMap<String, String>,
+    pub simulation: EngineSettings,
+    pub last_engine: Engine,
+}
+
+#[derive(Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Engine { #[default] Classic, Simulation }
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EngineSettings {
+    pub window_state: Option<WindowState>,
+    pub ui_values: BTreeMap<String, String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct ClassicUpdate {
+    ffmpeg_directory: Option<String>,
+    output_directory: Option<String>,
+    window_state: Option<WindowState>,
+    ui_values: BTreeMap<String,String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct SharedPatch {
+    ffmpeg_directory: Option<String>,
+    output_directory: Option<String>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -55,8 +86,7 @@ fn read_settings(path: &Path) -> Result<AppSettings, String> {
     }
 }
 
-#[tauri::command]
-pub fn get_app_settings() -> Result<AppSettings, String> {
+fn read_or_migrate() -> Result<AppSettings, String> {
     let path = settings_path()?;
     if path.exists() { return read_settings(&path); }
     if let Some(legacy) = dirs::config_dir().map(|p| p.join("FilmGrainPro").join("settings.json")) {
@@ -91,10 +121,42 @@ fn validate(settings: &AppSettings) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn save_app_settings(settings: AppSettings) -> Result<(), String> {
-    static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+pub fn get_app_settings() -> Result<AppSettings, String> {
     let _guard = SAVE_LOCK.lock().map_err(|e| e.to_string())?;
-    write_settings(&settings_path()?, &settings)
+    read_or_migrate()
+}
+
+fn update_settings(update: impl FnOnce(&mut AppSettings) -> bool) -> Result<(), String> {
+    let _guard = SAVE_LOCK.lock().map_err(|e| e.to_string())?;
+    let mut current = read_or_migrate()?;
+    if update(&mut current) { write_settings(&settings_path()?, &current)?; }
+    Ok(())
+}
+
+fn apply_shared(current: &mut AppSettings, patch: SharedPatch) {
+    if let Some(v) = patch.ffmpeg_directory { current.ffmpeg_directory = v; }
+    if let Some(v) = patch.output_directory { current.output_directory = v; }
+}
+fn apply_classic(current: &mut AppSettings, settings: ClassicUpdate) {
+    apply_shared(current, SharedPatch { ffmpeg_directory: settings.ffmpeg_directory, output_directory: settings.output_directory });
+    current.window_state = settings.window_state;
+    current.ui_values = settings.ui_values;
+}
+
+#[tauri::command]
+pub fn save_app_settings(settings: ClassicUpdate) -> Result<(), String> {
+    update_settings(|current| { apply_classic(current, settings); true })
+}
+#[tauri::command]
+pub fn save_simulation_settings(settings: EngineSettings, shared: SharedPatch) -> Result<(), String> {
+    update_settings(|current| { current.simulation = settings; apply_shared(current, shared); true })
+}
+
+pub fn remember_engine(engine: Engine) -> Result<(), String> {
+    update_settings(|current| {
+        if current.last_engine == engine { return false; }
+        current.last_engine = engine; true
+    })
 }
 
 pub fn output_directory() -> Result<PathBuf, String> {
@@ -170,6 +232,24 @@ fn choose_directory(_initial: String) -> Result<Option<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dual_engine_updates_preserve_other_namespace_and_shared_paths() {
+        let mut current: AppSettings = serde_json::from_str(r#"{"ffmpeg_directory":"D:/ffmpeg","output_directory":"D:/grain","ui_values":{"grainSize":"0.5"}}"#).unwrap();
+        assert!(current.last_engine == Engine::Classic);
+        current.last_engine = Engine::Simulation;
+        current.simulation.ui_values.insert("grainGain".into(),"2".into());
+        apply_shared(&mut current, SharedPatch { ffmpeg_directory: None, output_directory: Some("E:/grain".into()) });
+        apply_classic(&mut current, ClassicUpdate { ui_values: BTreeMap::from([("grainSize".into(),"0.8".into())]), ..Default::default() });
+        assert_eq!(current.ffmpeg_directory,"D:/ffmpeg");
+        assert_eq!(current.output_directory,"E:/grain");
+        assert_eq!(current.simulation.ui_values["grainGain"],"2");
+        assert_eq!(current.ui_values["grainSize"],"0.8");
+        assert!(current.last_engine == Engine::Simulation);
+        let round: AppSettings = serde_json::from_str(&serde_json::to_string(&current).unwrap()).unwrap();
+        assert!(round.last_engine == Engine::Simulation);
+        assert_eq!(round.simulation.ui_values["grainGain"],"2");
+    }
+
     #[test]
     fn portable_values_round_trip_and_replace_existing_file() {
         let root = std::env::temp_dir().join(format!("FGG_portable_{}", std::process::id()));

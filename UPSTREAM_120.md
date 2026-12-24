@@ -88,3 +88,36 @@ pixels, preview versus decoded MOV, three overlay modes, simulation 422 HQ
 and 4444; confirm mid-gray mean, seed variation, cancellation and path
 handling. The full-frame layered render is CPU-heavy, so start with 1 second
 at 24 fps before exporting long 4K sequences.
+
+## Phase 3 — dual-engine application shell
+
+Classic and Simulation are now peer engines in one executable. The header
+switch opens/focuses the other native window without discarding the current
+one. Closing either window leaves the other running; an active MOV export
+must finish or be cancelled before its window can close. On next launch only
+the last focused engine is opened. The original Classic generator and
+upstream algorithms remain independently maintained.
+
+The portable `settings.json` retains existing Classic keys for compatibility,
+adds a `simulation` namespace for its parameters and window state, and stores
+`last_engine`. Both Settings pages edit the same FFmpeg/output directories.
+Backend read/merge/write is serialized; only explicitly edited shared fields
+are patched. The other window refreshes clean shared fields on focus.
+The Simulation engine restores validated controls, including seed, workflow,
+output format, canvas and zoom. Uploaded photos/caches are session-local.
+Classic page defaults and Simulation Reset All do not overwrite the other
+engine. The shared window/switch/settings adapter lives in `src/engine-shell.js`
+and `src/engine-shell.css`, outside the upstream snapshot.
+
+Simulation neutral-gray preview/export offers **MOV residual gain** from 1.0×
+(default, previous appearance) to 4.0×, with 0.1× increments. Gain multiplies
+the mean-subtracted 16-bit luma before 10-bit quantization. Grain geometry,
+seed, physical model, photo simulation, Overlay and Classic are unchanged.
+At extreme strength, limited-range saturation can clip residual peaks.
+Gain other than 1.0× is identified in new MOV filenames.
+
+Manual acceptance: launch with existing portable settings (Classic default),
+open both windows, adjust independent parameters and window placement, change
+different shared paths in both windows, close/reopen individual windows,
+restart from Classic and Simulation, verify shared folders and separate
+settings, and compare same-seed 1.0×/2.0×/4.0× neutral preview and decoded MOV.

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Film Grain Generator</title>
+    <title>FGG — Classic</title>
     <style>
         @font-face {
             font-family: 'Inter';
@@ -405,9 +405,13 @@
         }
         .performance-info { pointer-events: none; max-width: calc(100vw - 48px); }
 </style>
+    <link rel="stylesheet" href="/src/engine-shell.css">
 </head>
 <body>
     <div class="controls">
+        <div class="engine-switch">
+            <button type="button" class="current" disabled>Classic</button><button type="button" data-open-engine>Simulation</button>
+        </div>
         <div class="tab-container">
             <button class="tab-button active" data-tab="basic">Basic</button>
             <button class="tab-button" data-tab="advanced">Advanced</button>
@@ -486,7 +490,6 @@
                     </select>
                     <p id="previewBlendHint" style="font-size:12px;color:#aaa">Unavailable In 50% Gray Mode: This View Matches Neutral-Gray MOV. Choose 18% Gray, A Ramp Or Original To Enable. Grain PNG And MOV Exports Are Unchanged.</p>
                 </div>
-                <button class="regenerate-btn" id="openUpstreamLab" type="button">Open Upstream 1.2 Lab</button>
                 <button class="regenerate-btn" id="regenerateBtn">Regenerate Grain</button>
             </div>
 

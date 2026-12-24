@@ -29,22 +29,25 @@ mod app_settings;
 #[path = "../../upstream-120/src-tauri/src/mod.rs"]
 mod upstream_engine;
 
-#[tauri::command]
-async fn open_upstream_lab(app: tauri::AppHandle) -> Result<(), String> {
+fn engine_window(app: &tauri::AppHandle, engine: app_settings::Engine) -> Result<(), String> {
     use tauri::Manager;
-    if let Some(window) = app.get_webview_window("upstream-lab") {
+    let (label, page, title) = match engine {
+        app_settings::Engine::Classic => ("main", "index.html", "Film Grain Generator — Classic"),
+        app_settings::Engine::Simulation => ("upstream-lab", "upstream-120/index.html", "Film Grain Generator — Simulation"),
+    };
+    if let Some(window) = app.get_webview_window(label) {
         window.show().map_err(|e| e.to_string())?;
+        if window.is_minimized().map_err(|e| e.to_string())? { window.unminimize().map_err(|e| e.to_string())?; }
         return window.set_focus().map_err(|e| e.to_string());
     }
-    tauri::WebviewWindowBuilder::new(
-        &app, "upstream-lab",
-        tauri::WebviewUrl::App("upstream-120/index.html".into()),
-    )
-    .title("FGG - Upstream 1.2 Lab")
-    .inner_size(1400.0, 900.0)
-    .build()
-    .map_err(|e| e.to_string())?;
+    tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(page.into()))
+        .title(title).inner_size(1400.0, 900.0).visible(false).build().map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+async fn open_engine(app: tauri::AppHandle, engine: app_settings::Engine) -> Result<(), String> {
+    engine_window(&app, engine)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2402,13 +2405,28 @@ fn parse_comprehensive_film_stock(name: &str, data: &serde_json::Value) -> Resul
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 fn main() {
     tauri::Builder::default()
+        .setup(|app| {
+            let engine = app_settings::get_app_settings().map(|s| s.last_engine).unwrap_or_default();
+            engine_window(app.handle(), engine).map_err(std::io::Error::other)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Focused(true)) {
+                let engine = match window.label() {
+                    "main" => app_settings::Engine::Classic,
+                    "upstream-lab" => app_settings::Engine::Simulation,
+                    _ => return,
+                };
+                if let Err(e) = app_settings::remember_engine(engine) { eprintln!("Cannot remember engine: {e}"); }
+            }
+        })
         .manage(mov_export::ExportState::default())
         .manage(AppState::default())
         .manage(upstream_engine::AppState::default())
         .manage(upstream_engine::studio::Studio::default())
         .manage(upstream_engine::mov::MovState::default())
         .plugin(tauri_plugin_shell::init())
-        .invoke_handler(tauri::generate_handler![generate_grain, save_grain_image, get_categorized_film_stocks, get_film_info, save_composite_image, mov_export::save_grain_mov, mov_export::cancel_grain_mov, app_settings::get_app_settings, app_settings::save_app_settings, app_settings::choose_settings_directory, open_upstream_lab,
+        .invoke_handler(tauri::generate_handler![generate_grain, save_grain_image, get_categorized_film_stocks, get_film_info, save_composite_image, mov_export::save_grain_mov, mov_export::cancel_grain_mov, app_settings::get_app_settings, app_settings::save_app_settings, app_settings::choose_settings_directory, app_settings::save_simulation_settings, open_engine,
             upstream_engine::upstream_generate_grain,
             upstream_engine::upstream_save_grain_image,
             upstream_engine::upstream_get_categorized_film_stocks,

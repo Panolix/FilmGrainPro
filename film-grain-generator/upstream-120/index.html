@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FGG · Upstream 1.2 Lab</title>
+    <title>FGG — Simulation</title>
     <style>
         @font-face {
             font-family: 'Inter';
@@ -448,12 +448,17 @@
         .control-group input:focus-visible { outline:1px solid #e8c492; }
         .controls-footer button {font-size:12px !important; padding:10px 4px !important;}
     </style>
+    <link rel="stylesheet" href="/src/engine-shell.css">
 </head>
 <body>
     <div class="controls">
+        <div class="engine-switch simulation-switch">
+            <button type="button" data-open-engine>Classic</button><button type="button" class="current" disabled>Simulation</button>
+        </div>
         <div class="tab-container">
             <button class="tab-button active" data-tab="basic">Basic</button>
             <button class="tab-button" data-tab="advanced">Advanced</button>
+            <button class="tab-button" data-tab="settings">Settings</button>
             <button class="tab-button" data-tab="output">Output</button>
         </div>
         
@@ -615,13 +620,27 @@
                 </div>
             </div>
 
+            <div class="tab-panel" id="settings-tab">
+                <div class="control-group"><label for="ffmpegDirectory">FFmpeg directory</label>
+                    <input id="ffmpegDirectory" type="text" style="width:100%;background:#222;color:white;border:1px solid #444;padding:8px">
+                    <button class="regenerate-btn" id="browseFfmpegBtn" type="button">Browse…</button>
+                    <p class="helper">Leave blank to search beside FGG or in PATH.</p>
+                </div>
+                <div class="control-group"><label for="outputDirectory">Output directory</label>
+                    <input id="outputDirectory" type="text" style="width:100%;background:#222;color:white;border:1px solid #444;padding:8px">
+                    <button class="regenerate-btn" id="browseOutputBtn" type="button">Browse…</button>
+                    <p class="helper">Leave blank for Downloads. Shared with Classic.</p>
+                </div>
+                <button class="save-btn" id="saveSettingsBtn" type="button">Save Settings</button>
+                <p id="settingsStatus" class="helper" role="status"></p>
+            </div>
             <!-- Output Tab -->
             <div class="tab-panel" id="output-tab">
                 <input type="file" id="imageUpload" accept="image/png,image/tiff,.tif,.tiff,image/jpeg,image/webp,image/gif,image/bmp" hidden>
                 <button class="regenerate-btn" id="openOutput">Open photograph…</button>
                 <div class="control-group" data-film><label for="format">Simulation output</label><select id="format"><option value="png8">PNG · 8-bit</option><option value="png16" selected>PNG · 16-bit</option><option value="tiff16">TIFF · 16-bit</option></select></div>
-                <p class="helper" data-film>Saves the finished image to the output directory in legacy Settings. In comparisons, the right side is saved. Zoom and the divider only affect the preview. Assumes sRGB.</p>
-                <p class="helper" data-plate>Save the grain on its own as a transparent 8-bit PNG. Blending only affects the combined image. Files go to the output directory in legacy Settings.</p>
+                <p class="helper" data-film>Saves the finished image to the output directory in shared Settings. In comparisons, the right side is saved. Zoom and the divider only affect the preview. Assumes sRGB.</p>
+                <p class="helper" data-plate>Save the grain on its own as a transparent 8-bit PNG. Blending only affects the combined image. Files go to the output directory in shared Settings.</p>
                 <button class="save-btn" id="saveBtn" data-plate disabled>Save transparent PNG</button>
                 <button class="save-btn" id="saveCompositeBtn" disabled>Save simulation</button>
                 <div class="control-group">
@@ -638,6 +657,12 @@
                         <option value="neutral_gray_4444">Neutral Gray · ProRes 4444</option>
                         <option value="transparent">Transparent · ProRes 4444 Alpha</option>
                     </select>
+                    <div data-film class="control-group" style="margin-top:12px">
+                        <label for="grainGain">MOV residual gain</label>
+                        <input type="range" id="grainGain" min="1" max="4" step="0.1" value="1">
+                        <div class="value-display" id="grainGainValue">1×</div>
+                        <p class="helper">Amplifies only the signed residual for neutral-gray MOV and its preview.</p>
+                    </div>
                     <label for="movFps">Frame Rate</label>
                     <select id="movFps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select>
                     <label for="movSeconds">Duration (Seconds)</label>

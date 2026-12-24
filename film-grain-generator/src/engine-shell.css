@@ -1,0 +1,6 @@
+.engine-switch { display:flex; gap:4px; padding:8px; flex-shrink:0; background:#151515; border-bottom:1px solid #333; }
+.engine-switch button { flex:1; border:1px solid #393939; border-radius:5px; padding:9px 4px; background:#222; color:#bbb; font:600 12px Inter,sans-serif; cursor:pointer; }
+.engine-switch button:hover:not(:disabled) { background:#303030; color:white; }
+.engine-switch button.current { color:#e7e7e7; border-color:#8d9fb4; background:#344150; cursor:default; }
+.engine-switch button:disabled:not(.current) { opacity:.6; }
+.simulation-switch button.current { color:#f2d5a9; border-color:#937548; background:#3b3023; }

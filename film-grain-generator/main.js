@@ -1,5 +1,6 @@
 import { computeCanvasSize, parseGrainResponse, buildSaveFilename, isSupportedImageFile } from './src/utils.js';
 import { invoke } from '@tauri-apps/api/core';
+import { bindEngineSwitch, SharedPaths } from './src/engine-shell.js';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, availableMonitors, PhysicalPosition, LogicalSize } from '@tauri-apps/api/window';
 
@@ -104,6 +105,7 @@ class FilmGrainGenerator {
     async initialize() {
         this.restoringSettings = true;
         this.saveQueue = Promise.resolve();
+        this.sharedPaths = new SharedPaths();
         await this.initializeControls();
         this.pageDefaults = {};
         document.querySelectorAll('.tab-panel').forEach(panel => {
@@ -118,6 +120,10 @@ class FilmGrainGenerator {
             panel.appendChild(button);
         });
         await this.loadAppSettings();
+        bindEngineSwitch('simulation', () => this.persistSettings());
+        window.addEventListener('focus', () => this.sharedPaths.refresh().catch(error => {
+            document.getElementById('settingsStatus').textContent = String(error);
+        }));
         try {
             await this.restoreWindowState();
         } catch (error) {
@@ -134,6 +140,7 @@ class FilmGrainGenerator {
         await getCurrentWindow().onCloseRequested(async event => {
             event.preventDefault();
             if (this.closing) return;
+            if (this.exportingMov) { alert('Finish or cancel MOV export before closing.'); return; }
             this.closing = true;
             try {
                 // Blur commits an in-place numeric editor before taking the snapshot.
@@ -267,7 +274,14 @@ class FilmGrainGenerator {
 
     persistSettings() {
         const settings = this.settingsSnapshot();
-        this.saveQueue = this.saveQueue.catch(() => {}).then(() => invoke('save_app_settings', { settings }));
+        const { ffmpeg_directory, output_directory, ...classic } = settings;
+        const patch = this.sharedPaths?.begin({ffmpeg_directory,output_directory});
+        this.saveQueue = this.saveQueue.catch(() => {}).then(async () => {
+            if (!this.sharedPaths) return invoke('save_app_settings', { settings });
+            let success=false;
+            try { await invoke('save_app_settings', { settings: {...classic,...patch} }); success=true; }
+            finally { this.sharedPaths.finish(patch,success); }
+        });
         return this.saveQueue;
     }
 
@@ -892,8 +906,7 @@ class FilmGrainGenerator {
     async loadAppSettings() {
         try {
             const settings = await invoke('get_app_settings');
-            document.getElementById('ffmpegDirectory').value = settings.ffmpeg_directory;
-            document.getElementById('outputDirectory').value = settings.output_directory;
+            this.sharedPaths.load(settings);
             this.applyValues(settings.ui_values || {});
             this.windowState = settings.window_state;
         } catch (error) {
@@ -965,6 +978,7 @@ class FilmGrainGenerator {
                 status.textContent = payload.frame === payload.total
                     ? 'Finalizing MOV…' : `Generating Frame ${payload.frame} / ${payload.total}`;
             });
+            await this.persistSettings();
             const path = await invoke('save_grain_mov', { params, options });
             status.textContent = 'Saved: ' + path;
         } catch (error) {
@@ -982,6 +996,7 @@ class FilmGrainGenerator {
         const frame = this.currentFrame;
         if (!frame) { alert('No grain image to save'); return; }
         try {
+            await this.persistSettings();
             const filename = buildSaveFilename('grain', frame.filmStock);
             const saved = await invoke('save_grain_image', { frameId: frame.frameId, path: filename });
             alert(`Grain image saved as ${saved}!`);
@@ -996,6 +1011,7 @@ class FilmGrainGenerator {
             alert('Please upload an image and generate grain first'); return;
         }
         try {
+            await this.persistSettings();
             const filename = buildSaveFilename('composite', frame.filmStock);
             const backgroundResponse = document.getElementById('previewMode').value === 'original'
                 && document.getElementById('previewBlend').value === 'luminance';
@@ -1011,9 +1027,5 @@ class FilmGrainGenerator {
 
 // Initialize the application when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('openUpstreamLab').addEventListener('click', async () => {
-        try { await invoke('open_upstream_lab'); }
-        catch (error) { alert('Cannot open Upstream 1.2 Lab: ' + error); }
-    });
     new FilmGrainGenerator();
 });

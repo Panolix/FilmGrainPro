@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { bindEngineSwitch, SharedPaths, restoreWindow, captureWindow, captureFields, restoreFields } from '../src/engine-shell.js';
 import {
     alphaMatteBytes,
     CANVAS_MAX_PIXELS,
@@ -85,6 +87,7 @@ function sliderText(input) {
             return `${n > 0 ? '+' : ''}${n}`;
         case 'contrast':
             return `${n}%`;
+        case 'grainGain':
         case 'grainSize':
         case 'halo':
             return `${n}×`;
@@ -171,7 +174,7 @@ export class FilmGrainGenerator {
         this.view = new ProofView(el('grainCanvas'));
         this.sliders = [...document.querySelectorAll('.controls input[type=range]')];
         this.request = 0;
-        this.initialize().catch((error) => this.fail(error));
+        this.initialize().catch((error) => { this.fail(error); getCurrentWindow().show().catch(console.error); });
     }
 
     async loadStocks() {
@@ -247,6 +250,17 @@ export class FilmGrainGenerator {
 
     async initialize() {
         await this.loadStocks();
+        this.sharedPaths = new SharedPaths();
+        this.saveQueue = Promise.resolve();
+        this.fields = [...document.querySelectorAll('.controls input[id]:not([type=file]):not([type=text]), .controls select[id], .hero-container select[id], #split')];
+        this.defaults = captureFields(this.fields);
+        try {
+            const saved = await invoke('get_app_settings');
+            this.sharedPaths.load(saved);
+            restoreFields(this.fields,saved.simulation?.ui_values);
+            this.windowState = await restoreWindow(saved.simulation?.window_state);
+        } catch (error) { text('settingsStatus',String(error)); }
+        await getCurrentWindow().show();
         this.sliders.forEach((input) => configureSlider(input, (delay) => this.edit(delay)));
         document.querySelectorAll('.tab-button').forEach((button) => {
             button.onclick = () => {
@@ -310,8 +324,66 @@ export class FilmGrainGenerator {
             el('movProgress').max = payload.total; el('movProgress').value = payload.frame;
             text('movStatus', `${payload.frame} / ${payload.total} frames`);
         }).catch(error => console.error('MOV progress listener:',error));
+        bindEngineSwitch('classic', () => this.persistSettings());
+        for (const [field,button] of [['ffmpegDirectory','browseFfmpegBtn'],['outputDirectory','browseOutputBtn']]) {
+            el(button).onclick = async () => {
+                el(button).disabled=true;
+                try {
+                    const chosen=await invoke('choose_settings_directory',{initial:value(field)});
+                    if (chosen!==null) { el(field).value=chosen; this.scheduleSettingsSave(); }
+                } catch (error) {text('settingsStatus',String(error));}
+                finally {el(button).disabled=false;}
+            };
+        }
+        el('saveSettingsBtn').onclick = () => this.persistSettings().then(()=>text('settingsStatus','Settings saved.')).catch(e=>text('settingsStatus',String(e)));
+        document.addEventListener('change', () => this.scheduleSettingsSave());
+        document.addEventListener('input', () => this.scheduleSettingsSave());
+        window.addEventListener('focus', () => this.sharedPaths.refresh().catch(e=>text('settingsStatus',String(e))));
+        const win=getCurrentWindow();
+        const moved=()=>{clearTimeout(this.windowTimer);this.windowTimer=setTimeout(async()=>{
+            if (this.closing) return;
+            try { this.windowState=await captureWindow(this.windowState); this.scheduleSettingsSave(); }
+            catch(e){text('settingsStatus',String(e));}
+        },200);};
+        try {
+            this.windowState=await captureWindow(this.windowState);
+            await win.onMoved(moved); await win.onResized(moved);
+            await win.onCloseRequested(async event=>{
+                event.preventDefault();
+                if(this.closing) return;
+                if(this.exporting){alert('Finish or cancel MOV export before closing.');return;}
+                this.closing=true;
+                try {
+                    document.activeElement?.blur();
+                    clearTimeout(this.windowTimer); clearTimeout(this.settingsTimer);
+                    this.windowState=await captureWindow(this.windowState);
+                    await this.persistSettings(); await win.destroy();
+                } catch(e){this.closing=false;alert('Cannot save settings: '+e);}
+            });
+        } catch(e){text('settingsStatus',String(e));}
+        this.ready=true;
         this.updateFilmInfo();
         this.schedule();
+    }
+
+    scheduleSettingsSave() {
+        if (!this.ready || this.closing) return;
+        clearTimeout(this.settingsTimer);
+        this.settingsTimer=setTimeout(()=>this.persistSettings().catch(e=>text('settingsStatus',String(e))),400);
+    }
+
+    persistSettings() {
+        const ui_values=captureFields(this.fields);
+        // Uploaded images are session-local; the next launch uses a test target.
+        if(ui_values.previewMode==='image') ui_values.previewMode='chart';
+        const settings={ui_values,window_state:this.windowState||null};
+        const shared=this.sharedPaths.begin(this.sharedPaths.snapshot());
+        this.saveQueue=this.saveQueue.catch(()=>{}).then(async()=>{
+            let success=false;
+            try { await invoke('save_simulation_settings',{settings,shared}); success=true; }
+            finally { this.sharedPaths.finish(shared,success); }
+        });
+        return this.saveQueue;
     }
 
     open(input) {
@@ -332,14 +404,7 @@ export class FilmGrainGenerator {
     reset() {
         this.file = this.source = this.lastSized = null;
         this.view.center = { x: 0.5, y: 0.5 };
-        for (const input of document.querySelectorAll('input')) {
-            if (input.type === 'checkbox') input.checked = input.defaultChecked;
-            else input.value = input.defaultValue;
-        }
-        for (const select of document.querySelectorAll('select')) {
-            select.value =
-                Array.from(select.options).find((o) => o.defaultSelected)?.value ?? select.options[0].value;
-        }
+        restoreFields(this.fields,this.defaults);
         el('filmStock').value = this.defaultStock;
         el('compareStock').value = 'CineStill BwXX';
         el('previewMode').querySelector('[value=image]').disabled = true;
@@ -362,7 +427,7 @@ export class FilmGrainGenerator {
         const plate = value('workflow') === 'plate';
         el('movMode').querySelector('[value=transparent]').disabled = !plate;
         if (!plate && value('movMode') === 'transparent') el('movMode').value = 'neutral_gray';
-        text('movHint', plate ? 'Uses the original overlay RGBA or its mean-centred dark luma. FFmpeg and destination follow the legacy Settings.' :
+        text('movHint', plate ? 'Uses the original overlay RGBA or its mean-centred dark luma. FFmpeg and destination follow shared Settings.' :
             'Extracts signed luma residuals from a uniform 18% gray simulation (no scene content or halation). Neutral gray only. FFmpeg and destination follow legacy Settings.');
         const compare = el('comparison');
         if (this.isolated() || (plate && compare.value === 'stock')) compare.value = 'off';
@@ -419,6 +484,7 @@ export class FilmGrainGenerator {
         this.previewReady = false;
         this.buttons();
         this.sync();
+        this.scheduleSettingsSave();
         text('activeModel', '');
         this.timer = setTimeout(() => this.render(id), delay);
     }
@@ -471,7 +537,7 @@ export class FilmGrainGenerator {
             if (id !== this.request) return;
             const params = settings();
             if (mode === 'gray50') {
-                const gray = parseGrainResponse(await invoke('upstream_neutral_preview', { params, scan: scanSettings(), engine: engine() }));
+                const gray = parseGrainResponse(await invoke('upstream_neutral_preview', { params, scan: scanSettings(), engine: engine(), gain: number('grainGain') }));
                 if (id !== this.request) return;
                 this.result = { stock: params.film_stock };
                 await this.view.show({width:gray.width,height:gray.height,local:isolatedPlate(gray,mode)});
@@ -542,7 +608,7 @@ export class FilmGrainGenerator {
     async saveMov() {
         if (this.exporting) return;
         const params = settings();
-        const options = { fps: number('movFps'), seconds: number('movSeconds'), mode: value('movMode') };
+        const options = { fps: number('movFps'), seconds: number('movSeconds'), mode: value('movMode'), gain: number('grainGain') };
         if (!Number.isInteger(options.seconds) || options.seconds < 1 || options.seconds > 60 ||
             params.width < 512 || params.height < 512 || params.width % 2 || params.height % 2) {
             text('movStatus', 'Choose even canvas dimensions ≥512 and whole seconds from 1–60.'); return;
@@ -552,6 +618,7 @@ export class FilmGrainGenerator {
         el('movProgress').max = options.fps * options.seconds; el('movProgress').value = 0;
         text('movStatus','Starting FFmpeg…');
         try {
+            await this.persistSettings();
             const saved = await invoke('upstream_save_mov',{params,scan:scanSettings(),engine:engine(),options});
             text('movStatus', `Saved: ${saved}`);
         } catch (e) { text('movStatus', String(e)); }
@@ -564,6 +631,7 @@ export class FilmGrainGenerator {
         this.saving = true;
         this.buttons();
         try {
+            await this.persistSettings();
             const path = buildSaveFilename(grainOnly ? 'grain' : 'composite', result.stock);
             const saved = grainOnly
                 ? await invoke('upstream_save_grain_image', { frameId: result.plate.frameId, path })
