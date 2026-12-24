@@ -23,25 +23,8 @@ const text = (id, content) => {
 };
 
 function randomize() {
-    el('seed').value = crypto.getRandomValues(new Uint32Array(1))[0];
-}
-
-function modelSection(title, info) {
-    const section = document.createElement('section');
-    const heading = document.createElement('strong');
-    heading.textContent = title;
-    section.append(heading);
-    for (const [key, label] of [['strength', 'Strength'], ['texture', 'Texture'], ['colour', 'Color']]) {
-        const line = document.createElement('div');
-        const field = document.createElement('span');
-        field.textContent = `${label}: `;
-        line.append(field, info[key]);
-        section.append(line);
-    }
-    const note = document.createElement('small');
-    note.textContent = info.conditions;
-    section.append(note);
-    return section;
+    // Keep random seeds short and readable while still allowing full u32 manual input.
+    el('seed').value = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 99999);
 }
 
 function settings() {
@@ -59,6 +42,21 @@ function settings() {
     };
 }
 
+function updateSliderTrack(input) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const val = Number(input.value);
+    const span = max - min;
+    const pct = span > 0 ? Math.max(0, Math.min(100, ((val - min) / span) * 100)) : 0;
+    if (input.classList.contains('is-bipolar')) {
+        const zeroPct = span > 0 ? Math.max(0, Math.min(100, ((0 - min) / span) * 100)) : 50;
+        input.style.setProperty('--bi-lo', `${Math.min(zeroPct, pct)}%`);
+        input.style.setProperty('--bi-hi', `${Math.max(zeroPct, pct)}%`);
+    } else {
+        input.style.setProperty('--pct', `${pct}%`);
+    }
+}
+
 function sliderText(input) {
     const n = Number(input.value);
     switch (input.id) {
@@ -71,7 +69,12 @@ function sliderText(input) {
             return `${n}%`;
         case 'grainSize':
         case 'halo':
-            return `${n}×`;
+            return `${n.toFixed(1)}×`;
+        case 'softness':
+            return `${n.toFixed(1)} µm`;
+        case 'canvasWidth':
+        case 'canvasHeight':
+            return `${Math.round(n)} px`;
         case 'filmAge':
             return n ? `${n}y` : 'Fresh';
         default:
@@ -83,6 +86,7 @@ function configureSlider(input, changed) {
     const label = el(`${input.id}Value`);
     const update = () => {
         label.textContent = sliderText(input);
+        updateSliderTrack(input);
     };
     update();
     input.oninput = () => {
@@ -101,7 +105,10 @@ function configureSlider(input, changed) {
     label.setAttribute('role', 'button');
     label.setAttribute('aria-label', `Edit ${input.labels[0].textContent}`);
     label.onkeydown = (event) => {
-        if (event.key === 'Enter') label.click();
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            label.click();
+        }
     };
     label.onclick = () => {
         if (input.disabled || label.firstElementChild) return;
@@ -112,7 +119,6 @@ function configureSlider(input, changed) {
         field.max = density ? 5 : input.max;
         field.step = density ? 0.01 : input.step;
         field.value = density ? densityFromSlider(input.value) : input.value;
-        field.style.width = '68px';
         field.setAttribute('aria-label', input.labels[0].textContent);
         field.onkeydown = (e) => {
             if (e.key === 'Escape') field.value = '';
@@ -181,66 +187,119 @@ export class FilmGrainGenerator {
         el('compareStock').value = 'CineStill BwXX';
     }
 
+    showToast(message, isError = false) {
+        const toast = el('toast');
+        clearTimeout(this.toastTimer);
+        toast.textContent = message;
+        toast.classList.toggle('is-error', isError);
+        toast.hidden = false;
+        this.toastTimer = setTimeout(() => {
+            toast.hidden = true;
+        }, isError ? 4200 : 2800);
+    }
+
+    setInfoOpen(open) {
+        el('filmInfoPopover').hidden = !open;
+        el('filmInfoBtn').setAttribute('aria-expanded', String(open));
+        if (open) el('filmInfoPopover').scrollTop = 0;
+    }
+
     async updateFilmInfo() {
         const stock = value('filmStock');
+        const category = el('filmStock').selectedOptions[0]?.parentElement?.label || '';
         text('filmInfoTitle', stock);
-        el('filmInfoDetails').style.display = 'none';
+        text('filmInfoMeta', category);
+        el('filmInfoDetails').hidden = true;
+        el('filmInfoPopover').scrollTop = 0;
         try {
             const info = await invoke('get_film_info', { filmName: stock });
             if (value('filmStock') !== stock) return;
-            el('filmCoverage').replaceChildren(...info.coverage.flatMap(([name, detail]) => {
-                const term = document.createElement('dt');
-                const description = document.createElement('dd');
-                term.textContent = name;
-                description.textContent = detail;
-                return [term, description];
-            }));
-            const fields = {
-                Description: 'description',
-                Uses: 'primary_uses',
+            const metaParts = [info.iso ? `ISO ${info.iso}` : null, category].filter(Boolean);
+            text('filmInfoMeta', metaParts.join(' · '));
+            text('filmInfoDescription', info.description || '');
+            el('filmInfoDescription').hidden = !info.description;
+            const cards = {
+                Graininess: 'graininess',
+                Push: 'push_range',
+                Era: 'era',
+                Price: 'price_category'
+            };
+            for (const [suffix, key] of Object.entries(cards)) {
+                text(`filmInfo${suffix}`, info[key] || '—');
+            }
+            const sections = {
                 Characteristics: 'characteristics',
                 Users: 'famous_users',
-                Era: 'era',
-                Price: 'price_category',
-                Iso: 'iso',
-                Quality: 'data_quality',
-                Graininess: 'graininess',
-                Index: 'relative_index',
                 Morphology: 'morphology',
                 GrainSize: 'grain_size_um',
-                Clustering: 'clustering',
-                Push: 'push_range',
-                Resolving: 'resolving_power',
-                MeasuredProfile: 'measured_profile',
-                MeasuredCurves: 'measured_curves',
-                MeasuredDevelopment: 'measured_development',
-                DeveloperStudy: 'developer_study'
+                Resolving: 'resolving_power'
             };
-            for (const [suffix, key] of Object.entries(fields)) {
+            for (const [suffix, key] of Object.entries(sections)) {
                 const field = el(`filmInfo${suffix}`);
                 const item = Array.isArray(info[key]) ? info[key].join(', ') : info[key];
-                field.textContent = item || '—';
-                if (field.parentElement.classList.contains('info-section'))
-                    field.parentElement.hidden = !item;
+                field.textContent = item || '';
+                field.parentElement.hidden = !item;
             }
-            el('filmInfoDetails').style.display = 'block';
+            const uses = Array.isArray(info.primary_uses) ? info.primary_uses.filter(Boolean) : [];
+            const usesWrap = el('filmInfoUses');
+            usesWrap.replaceChildren(
+                ...uses.map((use) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'film-use-chip';
+                    chip.textContent = use;
+                    return chip;
+                })
+            );
+            usesWrap.hidden = uses.length === 0;
+            el('filmInfoDetails').hidden = false;
         } catch (error) {
-            if (stock === value('filmStock'))
+            if (stock === value('filmStock')) {
                 text('filmInfoDescription', `Film information unavailable: ${error}`);
+                el('filmInfoDescription').hidden = false;
+            }
         }
     }
 
     async initialize() {
         await this.loadStocks();
         this.sliders.forEach((input) => configureSlider(input, (delay) => this.edit(delay)));
-        document.querySelectorAll('.tab-button').forEach((button) => {
-            button.onclick = () => {
-                document
-                    .querySelectorAll('.tab-button, .tab-panel')
-                    .forEach((node) => node.classList.remove('active'));
-                button.classList.add('active');
-                el(`${button.dataset.tab}-tab`).classList.add('active');
+        const tabs = [...document.querySelectorAll('.tab-button')];
+        const activateTab = (button) => {
+            tabs.forEach((node) => {
+                const active = node === button;
+                node.classList.toggle('active', active);
+                node.setAttribute('aria-selected', String(active));
+            });
+            document.querySelectorAll('.tab-panel').forEach((panel) => {
+                panel.classList.toggle('active', panel.id === `${button.dataset.tab}-tab`);
+            });
+        };
+        tabs.forEach((button, index) => {
+            button.onclick = () => activateTab(button);
+            button.onkeydown = (event) => {
+                if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                event.preventDefault();
+                const dir = event.key === 'ArrowRight' ? 1 : -1;
+                const next = tabs[(index + dir + tabs.length) % tabs.length];
+                activateTab(next);
+                next.focus();
             };
+        });
+        el('filmInfoBtn').onclick = (event) => {
+            event.stopPropagation();
+            this.setInfoOpen(el('filmInfoPopover').hidden);
+        };
+        el('filmInfoClose').onclick = () => this.setInfoOpen(false);
+        document.addEventListener('click', (event) => {
+            const pop = el('filmInfoPopover');
+            if (!pop.hidden && !pop.contains(event.target) && !el('filmInfoBtn').contains(event.target)) {
+                this.setInfoOpen(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !el('filmInfoPopover').hidden) {
+                this.setInfoOpen(false);
+            }
         });
         el('filmStock').onchange = () => {
             this.updateFilmInfo();
@@ -260,7 +319,7 @@ export class FilmGrainGenerator {
             el('seed').value = Math.min(4294967295, Math.max(0, Math.round(number('seed'))));
             this.schedule();
         };
-        el('uploadBtn').onclick = el('openOutput').onclick = () => el('imageUpload').click();
+        el('uploadBtn').onclick = () => el('imageUpload').click();
         el('imageUpload').onchange = (event) => this.open(event.target);
         el('resetAllBtn').onclick = () => this.reset();
         el('regenerateBtn').onclick = () => {
@@ -278,13 +337,14 @@ export class FilmGrainGenerator {
         input.value = '';
         if (!file) return;
         if (!isSupportedImageFile(file) || file.size > 192 * 1024 * 1024) {
-            alert('Choose a PNG, TIFF, JPEG, WebP, GIF or BMP up to 192 MiB.');
+            this.showToast('Choose a PNG, TIFF, JPEG, WebP, GIF or BMP up to 192 MiB.', true);
             return;
         }
         this.file = file;
         el('previewMode').querySelector('[value=image]').disabled = false;
         el('previewMode').value = 'image';
         text('uploadBtn', file.name);
+        el('uploadBtn').title = file.name;
         this.schedule();
     }
 
@@ -303,6 +363,8 @@ export class FilmGrainGenerator {
         el('compareStock').value = 'CineStill BwXX';
         el('previewMode').querySelector('[value=image]').disabled = true;
         text('uploadBtn', 'Open photograph…');
+        el('uploadBtn').title = '';
+        el('split').style.setProperty('--pct', '50%');
         this.updateFilmInfo();
         this.schedule();
     }
@@ -318,7 +380,7 @@ export class FilmGrainGenerator {
         if (this.isolated() || (plate && compare.value === 'stock')) compare.value = 'off';
         compare.disabled = this.isolated();
         compare.querySelector('[value=stock]').disabled = plate;
-        el('compareStock').hidden = compare.value !== 'stock';
+        el('compareStockWrap').hidden = compare.value !== 'stock';
         const stocks = compare.value === 'stock' ? ['filmStock', 'compareStock'] : ['filmStock'];
         const { supported, enabled } = developerOptions(stocks.map(value), value('grainBasis'), number('grainIntensity'));
         el('developerControl').hidden = plate || !supported.length;
@@ -353,7 +415,10 @@ export class FilmGrainGenerator {
         );
         el('saveCompositeBtn').hidden = this.isolated();
         text('saveCompositeBtn', image ? 'Save photograph + grain' : 'Save test target + grain');
-        this.sliders.forEach((input) => text(`${input.id}Value`, sliderText(input)));
+        this.sliders.forEach((input) => {
+            text(`${input.id}Value`, sliderText(input));
+            updateSliderTrack(input);
+        });
     }
 
     edit(delay = 0) {
@@ -369,7 +434,6 @@ export class FilmGrainGenerator {
         this.previewReady = false;
         this.buttons();
         this.sync();
-        text('activeModel', '');
         this.timer = setTimeout(() => this.render(id), delay);
     }
 
@@ -390,7 +454,7 @@ export class FilmGrainGenerator {
         this.source = null;
         const [sourceId, w, h] = await invoke('load_source', new Uint8Array(bytes));
         if (id !== this.request) return;
-        if (['image', 'reference'].includes(mode) && this.lastSized !== key) {
+        if (mode === 'image' && this.lastSized !== key) {
             this.lastSized = key;
             const size = computeCanvasSize(w, h);
             el('canvasWidth').value = size.width;
@@ -403,7 +467,7 @@ export class FilmGrainGenerator {
     }
 
     async render(id) {
-        el('loadingBar').style.display = 'block';
+        el('loadingBar').style.display = 'flex';
         el('loadingBar').style.opacity = 1;
         el('loadingProgress').style.width = '45%';
         const mode = value('previewMode');
@@ -431,9 +495,8 @@ export class FilmGrainGenerator {
                 if (id !== this.request) return;
                 text(
                     'performanceInfo',
-                    `${plate.grainCount.toLocaleString()} grains · ${plate.generationTimeMs} ms`
+                    `· ${plate.grainCount.toLocaleString()} grains · ${plate.generationTimeMs} ms`
                 );
-                text('activeModel', 'Grain Overlay · 8-bit transparent PNG');
             } else {
                 const compare = value('comparison');
                 const recipe = {
@@ -459,14 +522,7 @@ export class FilmGrainGenerator {
                 const left = proof.comparison ? 'comparison' : compare === 'source' ? 'source' : null;
                 await this.view.show({ ...source, id: proof.id, left });
                 if (id !== this.request) return;
-                text('performanceInfo', `${stock} · ${proof.ms} ms · Seed ${params.seed}`);
-                const panel = el('activeModel');
-                if (proof.provenance) {
-                    panel.replaceChildren(modelSection(proof.comparison ? `Right · ${el('rightName').textContent}` : 'Active model', proof.provenance));
-                    if (proof.comparison) panel.append(modelSection(`Left · ${el('leftName').textContent}`, proof.comparison));
-                } else {
-                    panel.textContent = 'Grain Overlay · 8-bit composite';
-                }
+                text('performanceInfo', `· ${stock} · ${proof.ms} ms · Seed ${params.seed}`);
             }
             this.previewReady = true;
             this.buttons();
@@ -499,9 +555,9 @@ export class FilmGrainGenerator {
                       path,
                       format: result.plate ? 'png8' : value('format')
                   });
-            alert(`Saved to Downloads: ${saved}`);
+            this.showToast(`Saved to Downloads: ${saved}`);
         } catch (error) {
-            alert(`Save failed: ${error}`);
+            this.showToast(`Save failed: ${error}`, true);
         } finally {
             this.saving = false;
             this.buttons();

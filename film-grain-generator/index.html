@@ -13,77 +13,532 @@
             src: url('/fonts/InterVariable.woff2') format('woff2');
         }
 
+        :root {
+            color-scheme: dark;
+            accent-color: #ffb366;
+            --bg-app: #111113;
+            --bg-topbar: #0d0e11;
+            --bg-sidebar: #0b0c0f;
+            --bg-footer: #090a0c;
+            --bg-control: #101113;
+            --bg-control-hover: #1f2023;
+            --bg-tabs: #101113;
+            --bg-tab-active: #23252c;
+            --bg-popover: rgba(22, 22, 24, 0.96);
+            --border-subtle: #242428;
+            --border-control: #343538;
+            --border-strong: #4a4a4a;
+            --text-primary: #f5f5f4;
+            --text-secondary: #d4d4d8;
+            --text-muted: #b1b1b5;
+            --text-subtle: #8e919a;
+            --accent: #ffb366;
+            --accent-hover: #ffc080;
+            --accent-soft: rgba(255, 179, 102, 0.14);
+            --accent-border: rgba(255, 179, 102, 0.45);
+            --danger: #f87171;
+            --danger-bg: rgba(248, 113, 113, 0.10);
+            --danger-bg-hover: rgba(248, 113, 113, 0.20);
+            --danger-border: rgba(248, 113, 113, 0.35);
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 10px;
+            --sidebar-width: 304px;
+        }
+
         * { box-sizing: border-box; }
         button, input, select { font-family: inherit; }
-
         html, body { height: 100%; }
+        [hidden] { display: none !important; }
 
         body {
             margin: 0;
-            padding: 12px;
             display: grid;
-            grid-template-columns: 300px minmax(0, 1fr) 300px;
+            grid-template-columns: minmax(0, 1fr) var(--sidebar-width);
             grid-template-rows: minmax(0, 1fr);
-            gap: 12px;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
-            background: #111;
-            color: white;
+            background: var(--bg-app);
+            color: var(--text-primary);
             overflow: hidden;
         }
 
+        /* Darkroom scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+
+        /* Main Preview Column */
+        .hero-container {
+            grid-column: 1;
+            grid-row: 1;
+            min-width: 0;
+            min-height: 0;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            overflow: hidden;
+            background: var(--bg-app);
+        }
+
+        .proof-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .top-bar {
+            padding: 10px 16px;
+            background: var(--bg-topbar);
+            border-bottom: 1px solid var(--border-subtle);
+            min-height: 50px;
+        }
+
+        .top-bar strong {
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            margin-right: auto;
+            white-space: nowrap;
+        }
+
+        .compare-stock-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .compare-label {
+            font-size: 11px;
+            color: var(--text-subtle);
+        }
+
+        .proof-bar select,
+        #seed {
+            color: var(--text-primary);
+            background: var(--bg-control);
+            border: 1px solid var(--border-control);
+            padding: 6px 10px;
+            font-size: 12px;
+            line-height: 1.3;
+            border-radius: var(--radius-sm);
+            min-width: 0;
+            max-width: 100%;
+            transition: background 130ms ease, border-color 130ms ease;
+        }
+
+        .proof-bar select {
+            padding-right: 28px;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239b9ea8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 9px center;
+            background-size: 10px 6px;
+            cursor: pointer;
+        }
+
+        .proof-bar select:hover:not(:disabled),
+        .control-group select:hover:not(:disabled) {
+            background-color: var(--bg-control-hover);
+            border-color: rgba(255, 179, 102, 0.72);
+        }
+
+        .proof-bar select option,
+        .control-group select option {
+            background: #141518;
+            color: var(--text-primary);
+        }
+
+        .control-group select optgroup {
+            background: #1b1d22;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 11px;
+        }
+
+        /* Viewport & Canvas */
+        #previewViewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            padding: 16px;
+            overflow: hidden;
+            display: grid;
+            place-items: center;
+        }
+
+        #previewViewport.native {
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #previewViewport.native.dragging { cursor: grabbing; }
+        #previewViewport.divider-hover { cursor: ew-resize; }
+
+        .grain-canvas {
+            box-sizing: content-box;
+            max-width: none;
+            max-height: none;
+            border: 1px solid var(--border-strong);
+            border-radius: 0;
+            background: #000000;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.62);
+        }
+
+        /* Loading indicator (text no longer clipped!) */
+        .loading-bar {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(260px, calc(100% - 32px));
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            opacity: 0;
+            transition: opacity 160ms ease;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .loading-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(12, 13, 16, 0.9);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border-strong);
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 240ms ease;
+            border-radius: 999px;
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+            background: rgba(12, 13, 16, 0.86);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        /* Toast notification (replaces native alert()) */
+        .toast {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: min(460px, calc(100% - 32px));
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            background: rgba(16, 17, 21, 0.96);
+            border: 1px solid var(--accent-border);
+            color: var(--text-primary);
+            font-size: 12px;
+            line-height: 1.35;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+            z-index: 40;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .toast.is-error {
+            border-color: var(--danger-border);
+            color: #fecaca;
+        }
+
+        /* Viewport Footer: Compare bar + status */
+        .viewport-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 0 16px 12px;
+            min-width: 0;
+        }
+
+        #compareBar {
+            width: 100%;
+            max-width: 640px;
+            justify-content: center;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            flex-wrap: nowrap;
+        }
+
+        #compareBar #leftName { color: var(--text-secondary); font-weight: 500; white-space: nowrap; }
+        #compareBar #rightName { color: var(--accent); font-weight: 500; white-space: nowrap; }
+
+        #split {
+            flex: 1;
+            min-width: 80px;
+            height: 3px;
+            border-radius: 999px;
+            cursor: ew-resize;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(
+                to right,
+                var(--accent) 0%,
+                var(--accent) var(--pct, 50%),
+                rgba(255, 255, 255, 0.16) var(--pct, 50%),
+                rgba(255, 255, 255, 0.16) 100%
+            );
+        }
+
+        #split::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #fafafa;
+            border: 2px solid var(--accent);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+            cursor: ew-resize;
+        }
+
+        #split::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #fafafa;
+            border: 2px solid var(--accent);
+            cursor: ew-resize;
+        }
+
+        .status-line {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            color: var(--text-subtle);
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+        }
+
+        .status-line:empty,
+        #previewInfo:empty,
+        .performance-info:empty { display: none; }
+
+        /* Minimalist Film Info Popover (replaces left sidebar wall) */
+        .film-info-popover {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: min(296px, calc(100% - 28px));
+            max-height: calc(100% - 28px);
+            overflow-y: auto;
+            padding: 14px;
+            background: var(--bg-popover);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+            color: var(--text-primary);
+            font-size: 12px;
+            z-index: 30;
+        }
+
+        .film-info-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .film-info-head h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.25;
+            color: var(--text-primary);
+        }
+
+        .film-info-meta {
+            margin-top: 2px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .modal-head-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .modal-esc {
+            font-family: inherit;
+            font-size: 11px;
+            color: var(--text-subtle);
+            background: #0a0a0b;
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 2px 6px;
+            line-height: 1.2;
+        }
+
+        .film-info-close {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-muted);
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 120ms ease, color 120ms ease;
+        }
+
+        .film-info-close:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+        }
+
+        .film-info-desc {
+            margin: 0 0 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .film-spec-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .film-spec-card {
+            padding: 7px 9px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .film-spec-card strong {
+            display: block;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-subtle);
+            margin-bottom: 2px;
+        }
+
+        .film-spec-card span {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.3;
+            display: block;
+        }
+
+        .info-section {
+            padding: 7px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 11.5px;
+            line-height: 1.45;
+        }
+
+        .info-section strong {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 500;
+            color: var(--text-subtle);
+            margin-bottom: 2px;
+        }
+
+        .info-section span {
+            color: var(--text-secondary);
+        }
+
+        .film-uses {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .film-use-chip {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+        }
+
+        /* Right Sidebar */
         .controls {
-            grid-column: 3;
+            grid-column: 2;
             grid-row: 1;
             display: flex;
             flex-direction: column;
             min-height: 0;
-            background: rgba(0, 0, 0, 0.9);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            padding: 0;
+            background: var(--bg-sidebar);
+            border-left: 1px solid var(--border-subtle);
             overflow: hidden;
-            z-index: 1000;
         }
 
         .tab-container {
             display: flex;
-            margin: 10px 12px 0;
-            background: #101113;
-            border: 1px solid #343538;
-            border-radius: 6px;
-            overflow: hidden;
+            margin: 12px 12px 0;
+            padding: 3px;
+            background: var(--bg-tabs);
+            border: 1px solid var(--border-control);
+            border-radius: var(--radius-md);
             flex-shrink: 0;
         }
 
         .tab-button {
             flex: 1;
-            padding: 7px 4px;
-            background: none;
+            padding: 6px 4px;
+            background: transparent;
             border: none;
-            border-right: 1px solid #343538;
-            color: #b1b1b5;
+            border-radius: 5px;
+            color: var(--text-muted);
             font-size: 12px;
             font-weight: 500;
             cursor: pointer;
             transition: background 140ms ease, color 140ms ease;
         }
 
-        .tab-button:last-child {
-            border-right: none;
-        }
-
         .tab-button.active {
-            color: #ffb366;
-            background: rgba(255, 179, 102, 0.12);
+            color: var(--accent);
+            background: var(--bg-tab-active);
             font-weight: 600;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
         }
 
         .tab-button:hover:not(.active) {
-            color: #f5f5f4;
-            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-primary);
         }
 
         .tab-content {
@@ -93,467 +548,520 @@
             overflow-y: auto;
         }
 
-        .tab-panel {
-            display: none;
-        }
-
-        .tab-panel.active {
-            display: block;
-        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
 
         .control-group {
             margin-bottom: 12px;
         }
 
-        .control-group label {
+        .control-group:last-child { margin-bottom: 0; }
+
+        .control-group > label,
+        .control-group-head label {
             display: block;
-            margin-bottom: 8px;
-            font-size: 14px;
-            font-weight: 300;
-            color: #ccc;
+            margin-bottom: 6px;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--text-muted);
         }
 
-        .density-labels {
+        .control-group-head {
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            margin-top: 5px;
-            font-size: 11px;
-            color: #666;
+            gap: 8px;
+            margin-bottom: 6px;
         }
 
-        .control-group input[type="range"] {
-            width: 100%;
-            margin-bottom: 8px;
-            height: 6px;
-            background: #333;
-            border-radius: 3px;
-            outline: none;
-            -webkit-appearance: none;
+        .control-group-head label { margin-bottom: 0; }
+
+        .stock-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stock-row select {
+            flex: 1;
+            min-width: 0;
+            margin-bottom: 0;
+        }
+
+        .info-icon-btn {
+            width: 34px;
+            height: 32px;
+            flex-shrink: 0;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-control);
+            background: var(--bg-control);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
+        }
+
+        .info-icon-btn:hover,
+        .info-icon-btn[aria-expanded="true"] {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .section-divider {
+            height: 1px;
+            margin: 14px 0;
+            background: var(--border-subtle);
         }
 
         .control-group select {
             width: 100%;
-            margin-bottom: 8px;
+            background: var(--bg-control);
+            border: 1px solid var(--border-control);
+            color: var(--text-primary);
+            padding: 7px 30px 7px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 12.5px;
+            min-height: 32px;
+            line-height: 1.35;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239b9ea8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 10px 6px;
+            cursor: pointer;
+            transition: background 130ms ease, border-color 130ms ease;
+        }
+
+        /* Range sliders with unified amber progress fill */
+        .control-group:has(input[type="range"]) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            row-gap: 6px;
+            column-gap: 8px;
+        }
+
+        .control-group:has(input[type="range"]) > label {
+            margin-bottom: 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .control-group input[type="range"] {
+            grid-column: 1 / -1;
+            width: 100%;
+            height: 4px;
+            margin: 3px 0 2px;
+            border-radius: 999px;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+            background: linear-gradient(
+                to right,
+                var(--accent) 0%,
+                var(--accent) var(--pct, 50%),
+                rgba(255, 255, 255, 0.14) var(--pct, 50%),
+                rgba(255, 255, 255, 0.14) 100%
+            );
+        }
+
+        .control-group input[type="range"].is-bipolar {
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0.14) 0%,
+                rgba(255, 255, 255, 0.14) var(--bi-lo, 50%),
+                var(--accent) var(--bi-lo, 50%),
+                var(--accent) var(--bi-hi, 50%),
+                rgba(255, 255, 255, 0.14) var(--bi-hi, 50%),
+                rgba(255, 255, 255, 0.14) 100%
+            );
+        }
+
+        .control-group input[type="range"]:disabled {
+            opacity: 0.36;
+            cursor: not-allowed;
         }
 
         .control-group input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 16px;
-            height: 16px;
+            width: 13px;
+            height: 13px;
             border-radius: 50%;
-            background: #fff;
+            background: #fafafa;
+            border: 2px solid var(--accent);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
             cursor: pointer;
-            border: 2px solid #555;
+            transition: transform 120ms ease, box-shadow 120ms ease;
+        }
+
+        .control-group input[type="range"]:not(:disabled)::-webkit-slider-thumb:hover {
+            transform: scale(1.16);
+            box-shadow: 0 0 0 4px rgba(255, 179, 102, 0.16), 0 1px 4px rgba(0, 0, 0, 0.65);
         }
 
         .control-group input[type="range"]::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
+            width: 13px;
+            height: 13px;
             border-radius: 50%;
-            background: #fff;
+            background: #fafafa;
+            border: 2px solid var(--accent);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
             cursor: pointer;
-            border: 2px solid #555;
         }
 
-        .control-group input[type="range"]::-webkit-slider-track {
-            background: #555;
-            height: 6px;
-            border-radius: 3px;
+        .density-labels {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            margin-top: -2px;
+            font-size: 10.5px;
+            color: var(--text-subtle);
+            font-variant-numeric: tabular-nums;
         }
 
-        .control-group input[type="range"]::-moz-range-track {
-            background: #555;
-            height: 6px;
-            border-radius: 3px;
-        }
-
-        .control-group select {
-            background: #101113;
-            border: 1px solid #343538;
-            color: #f5f5f4;
-            padding: 8px 32px 8px 10px;
-            border-radius: 6px;
-            font-size: 13px;
-            height: auto;
-            min-height: 32px;
-            line-height: 1.4;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%239a9a9a' stroke-width='1.5'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            background-size: 12px 8px;
-        }
-
-        .control-group select option {
-            background: #101113;
-            color: #f5f5f4;
-            padding: 4px 8px;
-        }
-
-        .control-group select optgroup {
-            background: #191a1c;
-            color: #b1b1b5;
-            font-weight: 600;
-            font-size: 12px;
+        .helper {
+            grid-column: 1 / -1;
+            margin: 4px 0 0;
+            font-size: 11px;
+            line-height: 1.45;
+            color: var(--text-subtle);
         }
 
         .value-display {
-            font-size: 12px;
-            color: #888;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
             text-align: right;
             cursor: pointer;
-            padding: 2px 4px;
-            border-radius: 3px;
-            transition: all 0.2s ease;
-            display: block;
-            width: fit-content;
-            margin-left: auto;
-            min-width: 40px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            min-width: 34px;
+            transition: background 120ms ease;
         }
 
         .value-display:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
-            transform: scale(1.05);
+            background: var(--accent-soft);
         }
 
-        .regenerate-btn, .save-btn {
+        .value-display input[type="number"] {
+            width: 68px;
+            padding: 1px 5px;
+            font-size: 11.5px;
+            background: var(--bg-control);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        .seed-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        #seed { width: 112px; }
+
+        .seed-lock {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .seed-lock input[type="checkbox"] {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        /* Buttons */
+        .regenerate-btn,
+        .save-btn,
+        .reset-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            gap: 6px;
             width: 100%;
-            background: #161618;
-            border: 1px solid #343538;
-            color: #f5f5f4;
-            padding: 12px;
-            border-radius: 6px;
+            border-radius: var(--radius-sm);
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
+            font-weight: 500;
             line-height: 1.2;
-            margin-top: 10px;
-            transition: background 140ms ease, border-color 140ms ease, filter 140ms ease, transform 120ms ease;
+            transition: background 130ms ease, border-color 130ms ease, transform 120ms ease;
         }
 
-        .regenerate-btn:hover, .save-btn:hover {
-            background: #1f2023;
-            border-color: #4a4a4a;
+        .regenerate-btn {
+            height: 34px;
+            padding: 0 12px;
+            background: var(--bg-control);
+            border: 1px solid var(--border-control);
+            color: var(--text-primary);
+        }
+
+        .regenerate-btn:hover:not(:disabled) {
+            background: var(--bg-control-hover);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        #uploadBtn {
+            margin-top: 8px;
+            background: rgba(255, 179, 102, 0.08);
+            border-color: var(--accent-border);
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #uploadBtn:hover:not(:disabled) {
+            background: var(--accent-soft);
+            border-color: var(--accent);
         }
 
         .save-btn {
-            background: #ffb366;
-            border-color: transparent;
+            height: 38px;
+            padding: 0 16px;
+            margin-top: 10px;
+            background: var(--accent);
+            border: 1px solid transparent;
             color: #0d0e0f;
             font-weight: 600;
         }
 
-        .save-btn:hover {
-            background: #ffc080;
-            border-color: transparent;
+        .save-btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .reset-btn {
+            height: 34px;
+            padding: 0 12px;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger);
+        }
+
+        .reset-btn:hover:not(:disabled),
+        .reset-btn:focus-visible {
+            background: var(--danger-bg-hover);
+            border-color: var(--danger);
         }
 
         .controls-footer {
             display: flex;
             gap: 8px;
             padding: 10px 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            background: rgba(0, 0, 0, 0.35);
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-footer);
+            flex-shrink: 0;
         }
 
-        .controls-footer .regenerate-btn,
-        .controls-footer .reset-btn {
+        .controls-footer button {
             flex: 1;
             width: auto;
             margin: 0;
         }
 
-        .reset-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(248, 113, 113, 0.10);
-            border: 1px solid rgba(248, 113, 113, 0.35);
-            color: #f87171;
-            padding: 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
-            line-height: 1.2;
-            transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+        button:disabled { opacity: 0.42; cursor: default; }
+
+        .regenerate-btn:active:not(:disabled),
+        .save-btn:active:not(:disabled),
+        .reset-btn:active:not(:disabled),
+        .info-icon-btn:active:not(:disabled) {
+            transform: scale(0.98);
         }
 
-        .reset-btn:hover,
-        .reset-btn:focus-visible {
-            background: rgba(248, 113, 113, 0.20);
-            border-color: #f87171;
+        /* Focus visibility */
+        button:focus-visible,
+        input:not([type="range"]):not([type="checkbox"]):focus-visible,
+        select:focus-visible {
+            outline: none;
+            border-color: var(--accent);
         }
 
-        .hero-container {
-            grid-column: 2;
-            grid-row: 1;
-            min-width: 0;
-            min-height: 0;
-            display: grid;
-            place-items: center;
-            position: relative;
-            overflow: hidden;
+        .tab-button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
         }
 
-        #previewViewport {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            display: grid;
-            place-items: center;
+        .save-btn:focus-visible {
+            background: var(--accent-hover);
+            box-shadow: 0 0 0 2px var(--bg-sidebar), 0 0 0 4px var(--accent);
         }
 
-        #previewViewport.native { display: block; cursor: grab; touch-action: none; user-select: none; }
-        #previewViewport.native.dragging { cursor: grabbing; }
-
-        .grain-canvas {
-            box-sizing: content-box;
-            max-width: none;
-            max-height: none;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-            background: #000000;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        input[type="range"]:focus-visible,
+        input[type="checkbox"]:focus-visible,
+        .value-display:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
         }
 
-        .loading-bar {
-            position: absolute;
-            top: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: min(300px, calc(100% - 32px));
-            height: 6px;
-            background: rgba(0, 0, 0, 0.9);
-            border-radius: 3px;
-            overflow: hidden;
-            display: none;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            opacity: 0;
-            transition: opacity 0.2s ease;
-            z-index: 1001;
-        }
-
-        .loading-progress {
-            height: 100%;
-            background: #ffb366;
-            width: 0%;
-            transition: width 0.3s ease;
-            border-radius: 3px;
-        }
-
-        .loading-text {
-            position: absolute;
-            top: 10px;
-            left: 50%;
-            transform: translateX(-50%);
-            color: #ccc;
-            font-size: 11px;
-            white-space: nowrap;
-        }
-
-        .performance-info {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.8);
-            padding: 4px 8px;
-            border-radius: 5px;
-            font-size: 11.5px;
-            color: #888;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            width: 300px;
-            text-align: center;
-        }
-
-        .film-info-panel {
-            grid-column: 1;
-            grid-row: 1;
-            align-self: start;
-            max-height: 100%;
-            min-height: 0;
-            background: rgba(0, 0, 0, 0.9);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-            padding: 12px;
-            overflow-y: auto;
-            color: white;
-            font-size: 12px;
-            z-index: 1000;
-        }
-
-        .film-info-panel h3 {
-            margin: 0 0 6px 0;
-            color: #fff;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .film-info-panel p {
-            margin: 0 0 8px 0;
-            color: #ccc;
-            line-height: 1.3;
-            font-size: 11px;
-        }
-
-        .info-section {
-            margin-bottom: 6px;
-            font-size: 11px;
-        }
-
-        .info-section strong {
-            color: #fff;
-            display: inline-block;
-            min-width: 80px;
-        }
-
-        .info-section span {
-            color: #ccc;
-        }
-        /* Narrower windows: shrink the side columns instead of overlapping the preview. */
-        @media (max-width: 1240px) {
-            body { grid-template-columns: 240px minmax(0, 1fr) 260px; }
-        }
-
-        /* Small windows: move the film info under the preview, keep controls on the right. */
         @media (max-width: 980px) {
-            body {
-                grid-template-columns: minmax(0, 1fr) 240px;
-                grid-template-rows: minmax(0, 1fr) auto;
-            }
-            .hero-container { grid-column: 1; grid-row: 1; }
-            .film-info-panel { grid-column: 1; grid-row: 2; max-height: 32vh; }
-            .controls { grid-column: 2; grid-row: 1 / span 2; }
+            :root { --sidebar-width: 276px; }
+            .top-bar { padding: 8px 12px; }
+            #previewViewport { padding: 10px; }
         }
-        :root { color-scheme: dark; accent-color: #ffb366; }
-        .hero-container { grid-template-rows: auto minmax(0,1fr) auto auto; gap: 10px; }
-        .proof-bar { display:flex; align-items:center; gap:8px; width:100%; flex-wrap:wrap; font-size:12px; color:#bebebe; }
-        .proof-bar select, #seed, .proof-bar button { color:#f5f5f4; background:#101113; border:1px solid #343538; padding:7px 10px; font:inherit; border-radius:6px; min-width:0; max-width:100%; transition:background 140ms ease, border-color 140ms ease, transform 120ms ease; }
-        .proof-bar select {
-            padding-right: 30px;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%239a9a9a' stroke-width='1.5'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 10px center;
-            background-size: 11px 7px;
-        }
-        .proof-bar select option { background:#101113; color:#f5f5f4; }
-        .proof-bar button { background:#161618; cursor:pointer; }
-        .proof-bar button:hover { background:#1f2023; border-color:#4a4a4a; }
-        .proof-bar strong { color:#ffb366; letter-spacing:normal; font-size:12px; font-weight:600; margin-right:auto; }
-        #split { flex:1; min-width:60px; cursor:ew-resize; }
-        .proof-bar[hidden], [hidden] { display:none !important; }
-        .performance-info { position:static; transform:none; width:100%; white-space:normal; background:transparent; color:#aaa; border:0; }
-        #previewViewport { min-height:0; min-width:0; }
-        #previewViewport.native { display:grid; }
-        #workflowHint, .helper, #activeModel { font-size:12px; color:#aaa; line-height:1.5; margin:0 0 10px; }
-        #activeModel { color:#ffb366; }
-        #activeModel section { margin-top:10px; color:#ddd; }
-        #activeModel strong { display:block; color:#ffb366; font-weight:500; margin-bottom:3px; }
-        #activeModel span, #activeModel small { color:#aaa; font-size:inherit; }
-        #activeModel small { display:block; margin-top:3px; }
-        #filmEvidence summary { cursor:pointer; color:#ffb366; }
-        #filmEvidence dl { margin:6px 0; }
-        #filmEvidence dt { margin-top:6px; color:#aaa; font-weight:500; }
-        #filmEvidence dd { margin:0; color:#ddd; }
-        #seed { width:123px; }
-        .control-group label { font-weight:400; }
-        .control-group:has(input[type=range]) { display:grid; grid-template-columns:1fr auto; align-items:baseline; }
-        .control-group input[type=range] {grid-column:1/-1; grid-row:2;}
-        .control-group .density-labels, .control-group .helper {grid-column:1/-1;}
-        .value-display { color:#ffb366; font-variant-numeric:tabular-nums; }
-        .tab-button:focus-visible { outline:none; background:rgba(255, 179, 102, 0.16); color:#ffb366; }
-        #uploadBtn { background:rgba(255, 179, 102, 0.08); border-color:rgba(255, 179, 102, 0.45); overflow-wrap:anywhere; }
-        #uploadBtn:hover { background:rgba(255, 179, 102, 0.16); border-color:#ffb366; }
-        .film-info-panel { align-self:stretch; }
-        .film-info-panel h3 {font-size:18px;}
-        .film-info-panel p, .info-section {font-size:12px; line-height:1.5;}
-        .info-section { padding:7px 0; border-top:1px solid #282828; }
-        .info-section strong { display:block; color:#999; font-weight:500; }
-        button:disabled { opacity:.45; cursor:default; }
-        .regenerate-btn:active:not(:disabled), .save-btn:active:not(:disabled), .reset-btn:active:not(:disabled), .proof-bar button:active:not(:disabled) { transform:scale(0.98); }
-        button:focus-visible, input:not([type="range"]):not([type="checkbox"]):focus-visible, select:focus-visible { outline:none; border-color:#ffb366; }
-        .save-btn:focus-visible { outline:none; border-color:transparent; background:#ffc080; }
-        input[type="range"]:focus-visible, input[type="checkbox"]:focus-visible { outline:2px solid #ffb366; outline-offset:2px; }
-        .save-btn { height:38px; padding:0 18px; }
-        .controls-footer button { font-size:13px !important; height:34px; padding:0 8px !important; }
     </style>
 </head>
 <body>
-    <div class="controls">
-        <div class="tab-container">
-            <button class="tab-button active" data-tab="basic">Basic</button>
-            <button class="tab-button" data-tab="advanced">Advanced</button>
-            <button class="tab-button" data-tab="output">Output</button>
+    <main class="hero-container">
+        <div class="proof-bar top-bar">
+            <strong>35 MM / 24 × 36</strong>
+            <span class="compare-stock-wrap" id="compareStockWrap" hidden>
+                <span class="compare-label">Left:</span>
+                <select id="compareStock" aria-label="Film on left"></select>
+            </span>
+            <select id="comparison" aria-label="Compare image">
+                <option value="off">Single view</option>
+                <option value="source">Before / after</option>
+                <option value="stock">Compare stocks</option>
+            </select>
+            <select id="previewZoom" aria-label="Zoom">
+                <option value="fit">Fit</option>
+                <option value="native">100%</option>
+                <option value="double">200%</option>
+            </select>
         </div>
-        
+
+        <div id="previewViewport">
+            <canvas id="grainCanvas" class="grain-canvas" width="1536" height="1024"></canvas>
+
+            <div class="loading-bar" id="loadingBar">
+                <div class="loading-track">
+                    <div class="loading-progress" id="loadingProgress"></div>
+                </div>
+                <div class="loading-text" id="loadingText">Generating grain…</div>
+            </div>
+
+            <section class="film-info-popover" id="filmInfoPopover" role="dialog" aria-label="Film information" hidden>
+                <div class="film-info-head">
+                    <div>
+                        <h3 id="filmInfoTitle">Select a film stock</h3>
+                        <div class="film-info-meta" id="filmInfoMeta"></div>
+                    </div>
+                    <div class="modal-head-actions">
+                        <kbd class="modal-esc" aria-hidden="true">Esc</kbd>
+                        <button type="button" class="film-info-close" id="filmInfoClose" aria-label="Close" title="Close (Esc)">
+                            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.2 3.2l9.6 9.6M12.8 3.2L3.2 12.8"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <p class="film-info-desc" id="filmInfoDescription">Choose a film stock to see its characteristics.</p>
+                <div id="filmInfoDetails" hidden>
+                    <div class="film-spec-grid">
+                        <div class="film-spec-card"><strong>Grain</strong><span id="filmInfoGraininess"></span></div>
+                        <div class="film-spec-card"><strong>Push Range</strong><span id="filmInfoPush"></span></div>
+                        <div class="film-spec-card"><strong>Era</strong><span id="filmInfoEra"></span></div>
+                        <div class="film-spec-card"><strong>Price</strong><span id="filmInfoPrice"></span></div>
+                    </div>
+                    <div class="info-section"><strong>Characteristics</strong><span id="filmInfoCharacteristics"></span></div>
+                    <div class="info-section"><strong>Famous Users</strong><span id="filmInfoUsers"></span></div>
+                    <div class="info-section"><strong>Grain Structure</strong><span id="filmInfoMorphology"></span></div>
+                    <div class="info-section"><strong>Grain Size</strong><span id="filmInfoGrainSize"></span></div>
+                    <div class="info-section"><strong>Resolving Power</strong><span id="filmInfoResolving"></span></div>
+                    <div class="film-uses" id="filmInfoUses"></div>
+                </div>
+            </section>
+
+            <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="viewport-footer">
+            <div id="compareBar" class="proof-bar" hidden>
+                <span id="leftName"></span>
+                <input type="range" id="split" min="0" max="100" value="50" aria-label="Comparison divider">
+                <span id="rightName"></span>
+            </div>
+            <div class="status-line">
+                <span id="previewInfo" role="status"></span>
+                <span class="performance-info" id="performanceInfo"></span>
+            </div>
+        </div>
+    </main>
+
+    <aside class="controls" aria-label="Grain controls">
+        <div class="tab-container" role="tablist" aria-label="Control sections">
+            <button type="button" class="tab-button active" role="tab" id="tab-basic" aria-selected="true" aria-controls="basic-tab" data-tab="basic">Basic</button>
+            <button type="button" class="tab-button" role="tab" id="tab-advanced" aria-selected="false" aria-controls="advanced-tab" data-tab="advanced">Advanced</button>
+            <button type="button" class="tab-button" role="tab" id="tab-output" aria-selected="false" aria-controls="output-tab" data-tab="output">Output</button>
+        </div>
+
         <div class="tab-content">
             <!-- Basic Tab -->
-            <div class="tab-panel active" id="basic-tab">
+            <div class="tab-panel active" role="tabpanel" id="basic-tab" aria-labelledby="tab-basic">
                 <div class="control-group">
                     <label for="workflow">Workflow</label>
                     <select id="workflow" aria-describedby="workflowHint">
                         <option value="layered" selected>Film Simulation</option>
                         <option value="plate">Grain Overlay</option>
                     </select>
-                    <p id="workflowHint"></p>
-                </div>
-                <div class="control-group">
-                    <label for="filmStock">Film Stock</label>
-                    <select id="filmStock">
-                        <option value="Kodak Tri-X 400">Kodak Tri-X 400</option>
-                        <option value="Ilford HP5 Plus">Ilford HP5 Plus</option>
-                        <option value="Kodak T-Max 400">Kodak T-Max 400</option>
-                        <option value="Kodak T-Max 100">Kodak T-Max 100</option>
-                        <option value="Kodak Portra 400">Kodak Portra 400</option>
-                        <option value="Kodak Portra 800">Kodak Portra 800</option>
-                        <option value="Kodak Ektar 100">Kodak Ektar 100</option>
-                        <option value="Fuji Pro 400H">Fuji Pro 400H</option>
-                        <option value="CineStill 800T">CineStill 800T</option>
-                    </select>
+                    <p class="helper" id="workflowHint"></p>
                 </div>
 
                 <div class="control-group">
+                    <div class="control-group-head">
+                        <label for="filmStock">Film Stock</label>
+                    </div>
+                    <div class="stock-row">
+                        <select id="filmStock"></select>
+                        <button type="button" class="info-icon-btn" id="filmInfoBtn" aria-label="Film information" aria-expanded="false" aria-controls="filmInfoPopover" title="Film information">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9.5"/>
+                                <path d="M12 16v-4.5"/>
+                                <circle cx="12" cy="8.2" r="0.65" fill="currentColor" stroke="none"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="control-group">
                     <label for="grainIntensity">Development · push/pull</label>
-                    <input type="range" id="grainIntensity" min="-2" max="2" step="0.5" value="0" aria-describedby="developmentHint">
-                    <div class="value-display" id="grainIntensityValue">0</div>
+                    <div class="value-display" id="grainIntensityValue" title="Click to edit, double-click slider to reset">0</div>
+                    <input type="range" class="is-bipolar" id="grainIntensity" min="-2" max="2" step="0.5" value="0" aria-describedby="developmentHint">
                     <p class="helper" id="developmentHint">0 is normal development. Push (+) or pull (−) in stops to change grain without changing exposure.</p>
                 </div>
+
                 <div class="control-group">
                     <label for="grainDensity">Grain density</label>
+                    <div class="value-display" id="grainDensityValue" title="Click to edit, double-click slider to reset">1.00×</div>
                     <input type="range" id="grainDensity" min="0" max="100" value="25" step="0.5">
-                    <div class="value-display" id="grainDensityValue">1.0x</div>
                     <div class="density-labels">
-                        <span>0.5x</span>
-                        <span>1.0x</span>
-                        <span>2.0x</span>
-                        <span>3.0x</span>
-                        <span>5.0x</span>
+                        <span>0.5×</span>
+                        <span>1.0×</span>
+                        <span>2.0×</span>
+                        <span>3.0×</span>
+                        <span>5.0×</span>
                     </div>
                 </div>
 
                 <div class="control-group">
                     <label for="grainSize">Grain size</label>
+                    <div class="value-display" id="grainSizeValue" title="Click to edit, double-click slider to reset">1.0×</div>
                     <input type="range" id="grainSize" min="0.2" max="5.0" step="0.1" value="1.0">
-                    <div class="value-display" id="grainSizeValue">1.0x</div>
                 </div>
 
                 <div class="control-group">
                     <label for="contrast">Grain strength</label>
+                    <div class="value-display" id="contrastValue" title="Click to edit, double-click slider to reset">100%</div>
                     <input type="range" id="contrast" min="20" max="100" value="100">
-                    <div class="value-display" id="contrastValue">100%</div>
                 </div>
+
+                <div class="section-divider"></div>
 
                 <div class="control-group">
                     <label for="previewMode">Preview Background</label>
@@ -568,9 +1076,10 @@
                         <option value="alpha">Alpha · Grain Overlay only</option>
                         <option value="image" disabled>My photograph</option>
                     </select>
-                    <button class="regenerate-btn" id="uploadBtn">Open photograph…</button>
+                    <button type="button" class="regenerate-btn" id="uploadBtn">Open photograph…</button>
                 </div>
-                <div class="control-group" data-plate>
+
+                <div class="control-group" data-plate hidden>
                     <label for="previewBlend">Overlay blending</label>
                     <select id="previewBlend">
                         <option value="flat">Normal</option>
@@ -578,14 +1087,18 @@
                     </select>
                     <p class="helper">Blending affects the combined image. The transparent PNG stays the same.</p>
                 </div>
+
                 <div class="control-group">
                     <label for="seed">Pattern seed</label>
-                    <div class="proof-bar"><input type="number" id="seed" min="0" max="4294967295" value="35"><label><input type="checkbox" id="lockSeed" checked> Lock on edits</label></div>
+                    <div class="seed-row">
+                        <input type="number" id="seed" min="0" max="4294967295" value="35">
+                        <label class="seed-lock"><input type="checkbox" id="lockSeed" checked> Lock on edits</label>
+                    </div>
                 </div>
             </div>
 
             <!-- Advanced Tab -->
-            <div class="tab-panel" id="advanced-tab">
+            <div class="tab-panel" role="tabpanel" id="advanced-tab" aria-labelledby="tab-advanced">
                 <div class="control-group" data-film>
                     <label for="grainBasis">Grain strength reference</label>
                     <select id="grainBasis">
@@ -594,6 +1107,7 @@
                     </select>
                     <p class="helper">RMS uses published values or VISION3 curves with calculated dye overlap. Relative uses estimated color mixing. Scan profiles take priority.</p>
                 </div>
+
                 <div class="control-group" id="developerControl" hidden>
                     <label for="developer">B&amp;W developer reference</label>
                     <select id="developer" aria-describedby="developerHint">
@@ -604,6 +1118,7 @@
                     </select>
                     <p class="helper" id="developerHint"></p>
                 </div>
+
                 <div class="control-group" id="cloudControl" hidden>
                     <label for="colorTexture">Color negative texture</label>
                     <select id="colorTexture">
@@ -612,13 +1127,19 @@
                     </select>
                     <p class="helper">Choose one or two grain sizes per layer. Both options use estimated sizes and keep the selected strength reference.</p>
                 </div>
+
+                <div class="section-divider" data-film></div>
+
                 <div class="control-group" data-film>
-                    <label for="exposure">Exposure (EV)</label><input id="exposure" type="range" min="-2" max="2" step="0.1" value="0"><div class="value-display" id="exposureValue">0</div>
+                    <label for="exposure">Exposure (EV)</label>
+                    <div class="value-display" id="exposureValue" title="Click to edit, double-click slider to reset">0</div>
+                    <input class="is-bipolar" id="exposure" type="range" min="-2" max="2" step="0.1" value="0">
                 </div>
+
                 <div class="control-group">
                     <label for="filmAge">Aged Film Look (years)</label>
+                    <div class="value-display" id="filmAgeValue" title="Click to edit, double-click slider to reset">Fresh</div>
                     <input type="range" id="filmAge" min="0" max="10" value="0" step="0.5">
-                    <div class="value-display" id="filmAgeValue">Fresh</div>
                 </div>
 
                 <div class="control-group">
@@ -629,155 +1150,69 @@
                     </select>
                 </div>
 
+                <div class="section-divider" data-film></div>
+
                 <div class="control-group" data-film>
                     <label for="dpi">Scanner sampling</label>
-                    <select id="dpi"><option value="2000">2000 dpi · soft</option><option value="4000" selected>4000 dpi · reference</option></select>
+                    <select id="dpi">
+                        <option value="2000">2000 dpi · soft</option>
+                        <option value="4000" selected>4000 dpi · reference</option>
+                    </select>
                     <p class="helper">Simulated optics. Your photo keeps its original dimensions. Profiles were measured at 4000 dpi.</p>
                 </div>
+
                 <div class="control-group" data-film>
-                    <label for="softness">Extra scan softness (µm)</label><input id="softness" type="range" min="0" max="8" step="0.1" value="0"><div class="value-display" id="softnessValue">0</div>
+                    <label for="softness">Extra scan softness (µm)</label>
+                    <div class="value-display" id="softnessValue" title="Click to edit, double-click slider to reset">0.0 µm</div>
+                    <input id="softness" type="range" min="0" max="8" step="0.1" value="0">
                 </div>
+
                 <div class="control-group" data-film>
-                    <label for="halo">Halation · CineStill color</label><input id="halo" type="range" min="0" max="2" step="0.05" value="1"><div class="value-display" id="haloValue">1</div>
+                    <label for="halo">Halation · CineStill color</label>
+                    <div class="value-display" id="haloValue" title="Click to edit, double-click slider to reset">1.0×</div>
+                    <input id="halo" type="range" min="0" max="2" step="0.05" value="1">
                 </div>
-                <p class="helper">Canvas size controls test targets and grain overlays. Photos always use native resolution.</p>
+
+                <div class="section-divider"></div>
+
+                <p class="helper" style="margin: 0 0 10px;">Canvas size controls test targets and grain overlays. Photos always use native resolution.</p>
 
                 <div class="control-group">
                     <label for="canvasWidth">Canvas Width</label>
+                    <div class="value-display" id="canvasWidthValue" title="Click to edit, double-click slider to reset">1536 px</div>
                     <input type="range" id="canvasWidth" min="16" max="2048" step="1" value="1536">
-                    <div class="value-display" id="canvasWidthValue">1536</div>
                 </div>
 
                 <div class="control-group">
                     <label for="canvasHeight">Canvas Height</label>
+                    <div class="value-display" id="canvasHeightValue" title="Click to edit, double-click slider to reset">1024 px</div>
                     <input type="range" id="canvasHeight" min="16" max="2048" step="1" value="1024">
-                    <div class="value-display" id="canvasHeightValue">1024</div>
                 </div>
             </div>
 
             <!-- Output Tab -->
-            <div class="tab-panel" id="output-tab">
+            <div class="tab-panel" role="tabpanel" id="output-tab" aria-labelledby="tab-output">
                 <input type="file" id="imageUpload" accept="image/png,image/tiff,.tif,.tiff,image/jpeg,image/webp,image/gif,image/bmp" hidden>
-                <button class="regenerate-btn" id="openOutput">Open photograph…</button>
-                <div class="control-group" data-film><label for="format">Simulation output</label><select id="format"><option value="png8">PNG · 8-bit</option><option value="png16" selected>PNG · 16-bit</option><option value="tiff16">TIFF · 16-bit</option></select></div>
+                <div class="control-group" data-film>
+                    <label for="format">Simulation output</label>
+                    <select id="format">
+                        <option value="png8">PNG · 8-bit</option>
+                        <option value="png16" selected>PNG · 16-bit</option>
+                        <option value="tiff16">TIFF · 16-bit</option>
+                    </select>
+                </div>
                 <p class="helper" data-film>Saves the finished image to Downloads. In comparisons, the right side is saved. Zoom and the divider only affect the preview. Assumes sRGB.</p>
-                <p class="helper" data-plate>Save the grain on its own as a transparent 8-bit PNG. Blending only affects the combined image. Files go to Downloads.</p>
-                <button class="save-btn" id="saveBtn" data-plate disabled>Save transparent PNG</button>
-                <button class="save-btn" id="saveCompositeBtn" disabled>Save simulation</button>
+                <p class="helper" data-plate hidden>Save the grain on its own as a transparent 8-bit PNG. Blending only affects the combined image. Files go to Downloads.</p>
+                <button type="button" class="save-btn" id="saveBtn" data-plate hidden disabled>Save transparent PNG</button>
+                <button type="button" class="save-btn" id="saveCompositeBtn" disabled>Save simulation</button>
             </div>
         </div>
 
         <div class="controls-footer">
-            <button class="regenerate-btn" id="regenerateBtn">New pattern</button>
-            <button class="reset-btn" id="resetAllBtn">Reset All</button>
+            <button type="button" class="regenerate-btn" id="regenerateBtn">New pattern</button>
+            <button type="button" class="reset-btn" id="resetAllBtn">Reset All</button>
         </div>
-    </div>
-
-    <div class="hero-container">
-        <div class="proof-bar">
-            <strong>35 MM / 24 × 36</strong>
-            <select id="comparison" aria-label="Compare image">
-                <option value="off">Single view</option>
-                <option value="source">Before / after</option>
-                <option value="stock">Compare stocks</option>
-            </select>
-            <select id="compareStock" aria-label="Film on left" hidden></select>
-            <select id="previewZoom" aria-label="Zoom"><option value="fit">Fit</option><option value="native">100%</option><option value="double">200%</option></select>
-        </div>
-        <div id="previewViewport">
-            <canvas id="grainCanvas" class="grain-canvas" width="1024" height="1024"></canvas>
-            <div class="loading-bar" id="loadingBar">
-                <div class="loading-progress" id="loadingProgress"></div>
-                <div class="loading-text" id="loadingText">Generating grain...</div>
-            </div>
-        </div>
-        <div id="compareBar" class="proof-bar" hidden><span id="leftName"></span><input type="range" id="split" min="0" max="100" value="50" aria-label="Comparison divider"><span id="rightName"></span></div>
-        <div><div class="proof-bar" id="previewInfo" role="status"></div><div class="performance-info" id="performanceInfo"></div></div>
-    </div>
-
-    <div class="film-info-panel" id="filmInfoPanel">
-        <h3 id="filmInfoTitle">Select a film stock</h3>
-        <p id="filmInfoDescription">Choose a film stock to see its characteristics and grain simulation.</p>
-        <div id="activeModel"></div>
-        <div class="film-info-details" id="filmInfoDetails" style="display: none;">
-            <details class="info-section" id="filmEvidence">
-                <summary>What’s measured and estimated</summary>
-                <dl id="filmCoverage"></dl>
-            </details>
-            <div class="info-section">
-                <strong>Stock catalogue:</strong>
-                <span id="filmInfoQuality"></span>
-            </div>
-            <div class="info-section">
-                <strong>Primary Uses:</strong>
-                <span id="filmInfoUses"></span>
-            </div>
-            <div class="info-section">
-                <strong>Characteristics:</strong>
-                <span id="filmInfoCharacteristics"></span>
-            </div>
-            <div class="info-section">
-                <strong>Famous Users:</strong>
-                <span id="filmInfoUsers"></span>
-            </div>
-            <div class="info-section">
-                <strong>Era:</strong>
-                <span id="filmInfoEra"></span>
-            </div>
-            <div class="info-section">
-                <strong>Price:</strong>
-                <span id="filmInfoPrice"></span>
-            </div>
-            <div class="info-section">
-                <strong>ISO:</strong>
-                <span id="filmInfoIso"></span>
-            </div>
-            <div class="info-section">
-                <strong>Graininess:</strong>
-                <span id="filmInfoGraininess"></span>
-            </div>
-            <div class="info-section">
-                <strong>Relative Index:</strong>
-                <span id="filmInfoIndex"></span>
-            </div>
-            <div class="info-section">
-                <strong>Grain Structure:</strong>
-                <span id="filmInfoMorphology"></span>
-            </div>
-            <div class="info-section">
-                <strong>Grain Size:</strong>
-                <span id="filmInfoGrainSize"></span>
-            </div>
-            <div class="info-section">
-                <strong>Clustering:</strong>
-                <span id="filmInfoClustering"></span>
-            </div>
-            <div class="info-section">
-                <strong>Push Range:</strong>
-                <span id="filmInfoPush"></span>
-            </div>
-            <div class="info-section">
-                <strong>Resolving Power:</strong>
-                <span id="filmInfoResolving"></span>
-            </div>
-            <div class="info-section">
-                <strong>Available scan reference (see active model above):</strong>
-                <span id="filmInfoMeasuredProfile"></span>
-            </div>
-            <div class="info-section">
-                <strong>Granularity Curves:</strong>
-                <span id="filmInfoMeasuredCurves"></span>
-            </div>
-            <div class="info-section">
-                <strong>Measured Development Series:</strong>
-                <span id="filmInfoMeasuredDevelopment"></span>
-            </div>
-            <div class="info-section">
-                <strong>Measured Developer Fits:</strong>
-                <span id="filmInfoDeveloperStudy"></span>
-            </div>
-        </div>
-    </div>
+    </aside>
 
     <script type="module" src="/main.js"></script>
 </body>

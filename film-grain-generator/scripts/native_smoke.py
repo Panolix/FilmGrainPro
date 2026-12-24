@@ -38,7 +38,7 @@ const until = async (test, ms = 30000, label = '') => {
         try { if (test()) return; } catch (e) {}
         await wait(25);
     }
-    throw Error('timeout ' + label + ' ' + el('previewInfo').textContent + ' | ' + el('activeModel').textContent);
+    throw Error('timeout ' + label + ' ' + el('previewInfo').textContent);
 };
 const idle = () => {
     const save = el('saveCompositeBtn');
@@ -75,7 +75,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (el('preset')) throw Error('preset selector unexpectedly present');
 
         // Loading-bar overlay must stay inside the preview viewport and clear of all controls.
-        el('loadingBar').style.display = 'block';
+        el('loadingBar').style.display = 'flex';
         el('loadingBar').style.opacity = 1;
         el('loadingProgress').style.width = '45%';
         await wait(120);
@@ -84,7 +84,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         out.loadingBar = bar;
         if (!(bar.x >= viewport.x && bar.y >= viewport.y && bar.x + bar.w <= viewport.x + viewport.w &&
               bar.y + bar.h <= viewport.y + viewport.h)) throw Error('loading bar leaves preview viewport');
-        for (const sel of ['.hero-container > .proof-bar:not(#compareBar)', '.controls', '#filmInfoPanel']) {
+        for (const sel of ['.top-bar', '.controls']) {
             if (overlap(bar, rect(document.querySelector(sel)))) throw Error('loading bar overlaps ' + sel);
         }
         for (const node of document.querySelectorAll('button,select,input,textarea,summary')) {
@@ -138,40 +138,17 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (stocks.length !== 57 || !stocks.includes('Kodak Aerocolor IV 2460') || !stocks.includes('Agfacolor Vista 200') || !stocks.includes('Fuji Sensia 400') || !stocks.includes('Kodak Ektachrome E200')) {
             throw Error('catalogue count/entries: ' + stocks.length);
         }
-        await change('filmStock', 'Kodak Aerocolor IV 2460');
-        const devText = el('filmInfoMeasuredDevelopment').textContent;
-        if (!devText.includes('8.5 at normal') || !devText.includes('13.0 at +0.32 stops') || !devText.includes('15.5 at +0.64 stops')) {
-            throw Error('Aerocolor film panel series: ' + devText);
-        }
-        await change('grainIntensity', '0.5');
-        if (!el('activeModel').textContent.includes('measured extended-development series')) {
-            throw Error('Aerocolor push provenance: ' + el('activeModel').textContent);
-        }
-        out.aerocolor = { dev: devText.slice(0, 120), push: el('activeModel').textContent.slice(0, 180) };
-        el('grainIntensity').dispatchEvent(new Event('dblclick'));
+        // Film info popover toggles cleanly via circled (i) icon button.
         await change('filmStock', 'Kodak T-Max P3200');
+        el('filmInfoBtn').click();
+        await wait(80);
+        if (el('filmInfoPopover').hidden) throw Error('film info popover did not open');
         if (!el('filmInfoPush').textContent.includes('EI 800 - 6400') || !el('filmInfoResolving').textContent.startsWith('40 / 125')) {
             throw Error('T-Max P3200 metadata: ' + el('filmInfoPush').textContent + ' / ' + el('filmInfoResolving').textContent);
         }
-
-        // BwXX/HP5 reference switches are explained in the active-model panel.
-        await change('filmStock', 'CineStill BwXX');
-        await change('grainIntensity', '0.5');
-        if (!el('activeModel').textContent.includes('No scan profile at this setting; estimated response.')) {
-            throw Error('BwXX estimated provenance: ' + el('activeModel').textContent);
-        }
-        await change('grainIntensity', '0');
-        if (!el('activeModel').textContent.includes('Measured · Double-X EI 250')) throw Error('BwXX measured provenance');
-        await change('grainIntensity', '-2');
-        if (!el('activeModel').textContent.includes('No scan profile at this setting; estimated response.')) {
-            throw Error('BwXX pull provenance: ' + el('activeModel').textContent);
-        }
-        el('grainIntensity').dispatchEvent(new Event('dblclick'));
-        await change('filmStock', 'Ilford HP5 Plus');
-        await change('grainIntensity', '1.5');
-        if (!el('activeModel').textContent.includes('No scan profile at this setting; estimated response.')) throw Error('HP5 estimated provenance');
-        await change('grainIntensity', '2');
-        if (!el('activeModel').textContent.includes('Measured · HP5 Plus EI 1600 (+2)')) throw Error('HP5 measured provenance');
+        el('filmInfoClose').click();
+        await wait(60);
+        if (!el('filmInfoPopover').hidden) throw Error('film info popover did not close');
         el('resetAllBtn').click();
         await wait(100);
         await until(idle, 30000, 'reset');
@@ -209,21 +186,20 @@ window.addEventListener('DOMContentLoaded', async () => {
         out.nativeZoom = el('previewInfo').textContent;
         await change('previewZoom', 'fit');
         const save = async (id) => {
-            const msg = await new Promise((resolve) => {
-                window.alert = resolve;
-                el(id).click();
-            });
+            el(id).click();
+            await until(() => !el('toast').hidden && el('toast').textContent.length > 0, 15000, 'save toast');
+            const msg = el('toast').textContent;
             if (!String(msg).startsWith('Saved to Downloads: ')) throw Error('save failed: ' + msg);
         };
         await save('saveCompositeBtn');
         await change('comparison', 'stock');
         await change('compareStock', 'CineStill BwXX');
-        if (!el('activeModel').textContent.includes('Right · Kodak Vision3 500T') || !el('activeModel').textContent.includes('Left · CineStill BwXX')) {
+        if (el('leftName').textContent !== 'CineStill BwXX' || el('rightName').textContent !== 'Kodak Vision3 500T') {
             throw Error('comparison labels');
         }
         await change('comparison', 'off');
         await change('workflow', 'plate');
-        if (!el('activeModel').textContent.includes('Grain Overlay')) throw Error('plate workflow');
+        if (el('saveBtn').hidden) throw Error('plate workflow save button');
         await save('saveBtn');
         await save('saveCompositeBtn');
         el('resetAllBtn').click();

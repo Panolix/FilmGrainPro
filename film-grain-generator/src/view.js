@@ -22,36 +22,68 @@ export class ProofView {
         this.canvas = canvas;
         this.viewport = canvas.parentElement;
         this.split = document.getElementById('split');
+        this.compareBar = document.getElementById('compareBar');
         this.zoom = document.getElementById('previewZoom');
         this.center = { x: 0.5, y: 0.5 };
         this.revision = 0;
-        this.split.oninput = () => this.draw();
+        this.panQueued = false;
+        const updateSplitTrack = () => {
+            if (!this.split) return;
+            const lo = Number(this.split.min || 0);
+            const hi = Number(this.split.max || 100);
+            const pct = ((Number(this.split.value) - lo) / (hi - lo)) * 100;
+            this.split.style.setProperty('--pct', `${Math.max(0, Math.min(100, pct))}%`);
+        };
+        updateSplitTrack();
+        this.split.oninput = () => {
+            updateSplitTrack();
+            this.draw();
+        };
         this.zoom.onchange = () => this.refresh();
         new ResizeObserver(() => this.refresh()).observe(this.viewport);
+        const nearDivider = (e) => {
+            if (!this.left) return false;
+            const bounds = canvas.getBoundingClientRect();
+            return Math.abs(e.clientX - bounds.left - (bounds.width * this.split.value) / 100) < 15 &&
+                e.clientY >= bounds.top && e.clientY <= bounds.bottom;
+        };
         this.viewport.onpointerdown = (e) => {
             if (!this.proof || !this.rect || e.button !== 0) return;
             const bounds = canvas.getBoundingClientRect();
-            const divider =
-                this.left && Math.abs(e.clientX - bounds.left - (bounds.width * this.split.value) / 100) < 15;
-            if (!divider && this.rect.fit) return;
+            const divider = nearDivider(e);
+            if (!divider && !this.canPan) return;
             this.drag = { divider, x: e.clientX, y: e.clientY, bounds, rect: this.rect };
             this.viewport.setPointerCapture(e.pointerId);
             this.viewport.classList.add('dragging');
             e.preventDefault();
         };
         this.viewport.onpointermove = (e) => {
-            if (!this.drag || !this.proof) return;
+            if (!this.drag) {
+                this.viewport.classList.toggle('divider-hover', nearDivider(e));
+                return;
+            }
+            if (!this.proof) return;
             const { divider, bounds, x, y, rect } = this.drag;
             if (divider) {
                 this.split.value = (100 * (e.clientX - bounds.left)) / bounds.width;
+                updateSplitTrack();
                 this.draw();
             } else {
                 this.center = {
                     x: (rect.x + rect.width * (0.5 + (x - e.clientX) / bounds.width)) / this.proof.width,
                     y: (rect.y + rect.height * (0.5 + (y - e.clientY) / bounds.height)) / this.proof.height
                 };
-                this.refresh();
+                if (!this.panQueued) {
+                    this.panQueued = true;
+                    requestAnimationFrame(() => {
+                        this.panQueued = false;
+                        this.refresh();
+                    });
+                }
             }
+        };
+        this.viewport.onpointerleave = () => {
+            if (!this.drag) this.viewport.classList.remove('divider-hover');
         };
         this.viewport.onlostpointercapture = () => {
             this.drag = null;
@@ -88,11 +120,16 @@ export class ProofView {
         try {
             const { width: w, height: h, id, left, local } = this.proof;
             const ratio = window.devicePixelRatio || 1;
+            const styles = getComputedStyle(this.viewport);
+            const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+            const padY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
+            const innerW = Math.max(1, this.viewport.clientWidth - padX - 2);
+            const innerH = Math.max(1, this.viewport.clientHeight - padY - 2);
             const rect = viewRect(
                 w,
                 h,
-                (this.viewport.clientWidth - 2) * ratio,
-                (this.viewport.clientHeight - 2) * ratio,
+                innerW * ratio,
+                innerH * ratio,
                 this.zoom.value,
                 this.center
             );
@@ -125,14 +162,23 @@ export class ProofView {
             this.right = a;
             this.left = b;
             const scale = this.zoom.value === 'double' ? 2 : 1;
+            const fitScale = fit ? Math.min(innerW / width, innerH / height) : scale / ratio;
+            const cssWidth = Math.max(1, Math.round(width * fitScale));
+            const cssHeight = Math.max(1, Math.round(height * fitScale));
+            const canPan = !fit && (width < w || height < h);
+            this.canPan = canPan;
             this.canvas.width = width;
             this.canvas.height = height;
-            this.canvas.style.width = `${(width * scale) / ratio}px`;
-            this.canvas.style.height = `${(height * scale) / ratio}px`;
+            this.canvas.style.width = `${cssWidth}px`;
+            this.canvas.style.height = `${cssHeight}px`;
             this.canvas.style.imageRendering = scale === 2 ? 'pixelated' : 'auto';
-            this.viewport.classList.toggle('native', !fit);
+            if (this.compareBar) {
+                this.compareBar.style.maxWidth = `${Math.max(180, cssWidth)}px`;
+            }
+            this.viewport.classList.toggle('native', canPan);
+            const fitPct = Math.round(((cssWidth * ratio) / w) * 100);
             document.getElementById('previewInfo').textContent =
-                `${w} × ${h} · ${fit ? `${Math.round((width / w) * 100)}% · Fit` : `${scale * 100}% · Drag to pan`}`;
+                `${w} × ${h} · ${fit ? `${fitPct}% · Fit` : `${scale * 100}%${canPan ? ' · Drag to pan' : ''}`}`;
             this.draw();
         } catch (err) {
             if (revision === this.revision) {
