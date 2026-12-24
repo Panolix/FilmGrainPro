@@ -19,7 +19,7 @@ audits are archived in [`docs/HISTORY.md`](../../docs/HISTORY.md).
 sigma ×0.95, cubic ×1.0); tabular class data comes from Kodak's T-Grain paper
 (~2.3 µm diameter × 0.12 µm thickness; product aspect 3:1-5:1), cubic reference
 grains ~1-1.4 µm. Values are sampled log-normally (σ = 0.35) and span roughly
-0.16-3.56 µm across the 50 stocks. All per-film grain-size values are marked
+0.16-3.56 µm across the 57 stocks. All per-film grain-size values are marked
 `estimated`.
 
 **Clustering** - retained from the unverified `fixed.json`/`more.json` baseline
@@ -41,9 +41,9 @@ film class; all other stocks have halation disabled (`assumed`).
 
 - Keep model assumptions marked `estimated` or `unverified` until supported
   by measurements under documented conditions.
-- Graininess uses manufacturer-published values for 35/50 stocks; the remaining
+- Graininess uses manufacturer-published values for 42/57 stocks; the remaining
   15 are `derived`, curve-estimated or `estimated` (see `DATA_REQUIREMENTS.md`).
-- Push / EI data is available for 20/50 stocks; the rest use documented
+- Push / EI data is available for 22/57 stocks; the rest use documented
   class fallbacks and are marked as such in `grain_model.json`.
 - Treat published scan statistics as specific to the stock, exposure, processing
   and scan setup. The bundled data require no user calibration.

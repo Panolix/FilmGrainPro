@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::OnceLock};
 
+mod gpu;
 mod halation;
 mod layers;
 
@@ -88,14 +89,16 @@ pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'s
     let bw = model.film_type.as_deref() == Some("bw_neg");
     let dye = dye_profile(name).is_some();
     let spatial = match name {
-        "Ilford HP5 Plus" => "Measured scan spectra at EI 1600 only. Other settings estimated.",
+        "Ilford HP5 Plus" => {
+            "Measured scan spectra at EI 1600 only. Other settings use measured spatial-width prior with estimated amplitude."
+        }
         "CineStill BwXX" => {
-            "Measured Double-X spectra at EI 250 and 1000. Other settings estimated."
+            "Measured Double-X spectra at EI 250 and 1000. Other settings use measured spatial-width prior with estimated amplitude."
         }
         _ => "Estimated size and clustering. No stock-specific scan spectrum.",
     };
     let tone = if layers::chart(name).is_some() {
-        "Digitized Kodak C-41 density curves guide layer balance. PGI sets relative strength."
+        "Kodak C-41 curves guide layer balance and estimated grain response. PGI sets relative strength."
     } else if dye && h1_stock(name) != name {
         "VISION3 ECN-2 proxy. C-41 response unmeasured."
     } else if dye {
@@ -103,9 +106,9 @@ pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'s
     } else if bw && matches!(name, "Ilford HP5 Plus" | "CineStill BwXX") {
         "Density bins at the measured scan settings. Otherwise modelled."
     } else if model.film_type.as_deref() == Some("color_rev") {
-        "Modelled reversal response and grain polarity."
+        "Modelled reversal: fine highlights, coarser shadows and reduced variation near maximum density."
     } else {
-        "Modelled density response."
+        "Class H&D slope fallback for a negative without digitized curve; estimated tone response."
     };
     let mut rows = vec![("Tone", tone), ("Texture", spatial)];
     if !bw {
@@ -130,6 +133,8 @@ pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'s
         "Development",
         if model.development_series.is_some() {
             "Measured C-41 push series for 48 µm RMS at fixed density; spatial change with push unmeasured."
+        } else if study_default(name, model).is_some() {
+            "D-76 microscope fit anchors default Film Simulation RMS. Push and pull are estimated."
         } else if developer_study().films.contains_key(name) {
             "Optional microscope RMS fits at one density. Push response modelled."
         } else if model.push.is_some() || model.ei_range.is_some() {
@@ -194,10 +199,20 @@ fn provenance(
         (basis.into(), reference)
     } else if let Some(r) = target {
         if let Some(developer) = r.developer {
-            (
-                format!("{developer} · 48 µm equivalent RMS {:.1}", r.rms),
-                "Schmidt microscope fit · D=1 assumed gross. Modelled tone response.".into(),
-            )
+            let label = if r.default_study {
+                format!(
+                    "{developer} study baseline · 48 µm equivalent RMS {:.1}",
+                    r.rms
+                )
+            } else {
+                format!("{developer} · 48 µm equivalent RMS {:.1}", r.rms)
+            };
+            let conditions = if r.default_study {
+                "Schmidt microscope fit · D=1 assumed gross. Stock default replaces the estimated Film Simulation RMS anchor; push/pull and tone response remain modelled."
+            } else {
+                "Schmidt microscope fit · D=1 assumed gross. Modelled tone response."
+            };
+            (label, conditions.into())
         } else {
             let source = if name == "CineStill BwXX" {
                 "Derived from Double-X in D-96"
@@ -239,6 +254,17 @@ fn provenance(
     // where the reference switches.
     if matches!(name, "Ilford HP5 Plus" | "CineStill BwXX") {
         conditions.push_str(" No scan profile at this setting; estimated response.");
+        if spatial_prior_width(name, profile.is_some()).is_some() {
+            conditions.push_str(
+                " Spatial width prior from measured scan profile; amplitude and development estimated.",
+            );
+        }
+    }
+    if matches!(model.film_type.as_deref(), Some("bw_neg" | "color_neg"))
+        && layers::chart(name).is_none()
+        && resolve_h1_curve(name).is_none()
+    {
+        conditions.push_str(" No digitized H&D curve; class-level tone slope estimated.");
     }
     Provenance {
         strength,
@@ -549,6 +575,7 @@ struct RmsReference {
     density: f32,
     rms: f32,
     developer: Option<&'static str>,
+    default_study: bool,
 }
 
 #[derive(Deserialize)]
@@ -563,6 +590,79 @@ fn developer_study() -> &'static DeveloperStudy {
         serde_json::from_str(include_str!("../../developer_rms.json"))
             .expect("compiled developer references")
     })
+}
+
+// Use a single named process instead of averaging incompatible developers.
+// Only replace catalogue estimates; the stock data retains its original status.
+fn study_default(name: &str, model: &GrainModel) -> Option<f32> {
+    if model.film_type.as_deref() == Some("bw_neg")
+        && model.graininess.as_ref()?.confidence.as_deref() == Some("estimated")
+    {
+        developer_study().films.get(name)?.get("D-76").copied()
+    } else {
+        None
+    }
+}
+
+// Expose the study fits and when their D-76 value replaces an estimate in the
+// renderer. This does not change the catalogue's own confidence label.
+pub(super) fn developer_study_summary(name: &str, model: &GrainModel) -> Option<String> {
+    let fits = developer_study().films.get(name)?;
+    let values = ["D-76", "XTOL", "Rodinal"]
+        .map(|developer| {
+            fits.get(developer)
+                .map(|rms| format!("{developer} {rms:.1}"))
+        })
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    let scope = if study_default(name, model).is_some() {
+        "D-76 is the default Film Simulation RMS baseline for this estimated stock; push/pull and tone response remain modelled."
+    } else {
+        "Optional references at development 0 only; the stock default is unchanged."
+    };
+    Some(format!(
+        "48 µm equivalent RMS at D=1 (assumed gross): {values}. {scope}"
+    ))
+}
+
+// D at the manufacturer/parent reference for stocks that have a directly
+// calibrated 48 µm RMS target. This is independent of the RMS/Relative UI
+// switch so tone-shape normalization stays stable between those modes.
+fn model_rms_density(name: &str, model: &GrainModel) -> Option<f32> {
+    let g = model.graininess.as_ref()?;
+    let parent = name == "CineStill BwXX" && g.confidence.as_deref() == Some("derived");
+    if g.metric.as_deref() != Some("rms_diffuse")
+        || g.aperture_um != Some(48.)
+        || (!parent && g.confidence.as_deref() != Some("datasheet"))
+    {
+        return None;
+    }
+    Some(
+        g.at_density?
+            + match g.density_basis.as_deref()? {
+                "gross" => 0.,
+                "net" => negative_density(0.),
+                _ => return None,
+            },
+    )
+}
+
+// Class-level H&D slope shape for negatives without digitized curves: the
+// logistic gamma is proportional to y(1-y) with y = D / class range. The
+// previous flat visibility curve is replaced only in the variance-preserving
+// blend below, normalized at the stock's reference density.
+fn class_hd_ratio(film_type: &str, density: f32, anchor: f32) -> f32 {
+    // Colour-negative range 3.4 is fitted against the six digitized Kodak C-41
+    // curves at their typical D≈1 reference. B&W range 2.6 is fitted across the
+    // published Kodak D-76 curves for T-Max 100/400 and Tri-X (normal-ish times).
+    let range = if film_type == "bw_neg" { 2.6 } else { 3.4 };
+    let shape = |d: f32| {
+        let y = (d / range).clamp(0.01, 0.99);
+        y * (1. - y)
+    };
+    (shape(density) / shape(anchor).max(1e-4)).clamp(0.15, 1.5)
 }
 
 fn rms_reference(p: &GrainParams, scan: &Scan) -> Option<RmsReference> {
@@ -583,31 +683,27 @@ fn rms_reference(p: &GrainParams, scan: &Scan) -> Option<RmsReference> {
                 density: developer_study().optical_density,
                 rms,
                 developer: Some(developer),
+                default_study: false,
             });
         }
     }
-    let g = grain_models()
-        .ok()?
-        .get(&p.film_stock)?
-        .graininess
-        .as_ref()?;
-    let parent = p.film_stock == "CineStill BwXX" && g.confidence.as_deref() == Some("derived");
-    if g.metric.as_deref() != Some("rms_diffuse")
-        || g.aperture_um != Some(48.)
-        || (!parent && g.confidence.as_deref() != Some("datasheet"))
-    {
-        return None;
+    let model = grain_models().ok()?.get(&p.film_stock)?;
+    if scan.layered {
+        if let Some(rms) = study_default(&p.film_stock, model) {
+            return Some(RmsReference {
+                density: developer_study().optical_density,
+                rms,
+                developer: Some("D-76"),
+                default_study: true,
+            });
+        }
     }
-    let density = g.at_density?
-        + match g.density_basis.as_deref()? {
-            "gross" => 0.,
-            "net" => negative_density(0.),
-            _ => return None,
-        };
+    let g = model.graininess.as_ref()?;
     Some(RmsReference {
-        density,
+        density: model_rms_density(&p.film_stock, model)?,
         rms: g.value? as f32,
         developer: None,
+        default_study: false,
     })
 }
 
@@ -642,6 +738,65 @@ fn aperture_gain(taps: &[f32; N], pitch: f32) -> f32 {
         }
     }
     combined.iter().map(|v| v * v).sum::<f32>().sqrt() / area
+}
+
+// Effective spatial width of the measured scan kernels at interior densities.
+// This is used only as a spatial-shape prior for the same stock outside its
+// measured settings; measured profile amplitudes and development stay separate.
+fn measured_spatial_width(id: &str) -> Option<f32> {
+    let bins = profiles().get(id)?;
+    let mut widths: Vec<f32> = bins
+        .iter()
+        .filter_map(|bin| {
+            if !(0.25..=2.25).contains(&bin.d) {
+                return None;
+            }
+            let (mut x, mut y, mut norm) = (0., 0., 0.);
+            for row in 0..SIDE {
+                for col in 0..SIDE {
+                    let i = row * SIDE + col;
+                    let value = bin.taps[i];
+                    norm += value * value;
+                    if col > 0 {
+                        x += value * bin.taps[i - 1];
+                    }
+                    if row > 0 {
+                        y += value * bin.taps[i - SIDE];
+                    }
+                }
+            }
+            if norm <= 0. {
+                return None;
+            }
+            let corr = (x + y) / (2. * norm);
+            if !(0. < corr && corr < 1.) {
+                return None;
+            }
+            let width = 1. / (2. * (-corr.ln()).sqrt());
+            width.is_finite().then_some(width)
+        })
+        .collect();
+    if widths.is_empty() {
+        return None;
+    }
+    widths.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let mid = widths.len() / 2;
+    Some(if widths.len().is_multiple_of(2) {
+        (widths[mid - 1] + widths[mid]) * 0.5
+    } else {
+        widths[mid]
+    })
+}
+
+fn spatial_prior_width(name: &str, profile_present: bool) -> Option<f32> {
+    if profile_present {
+        return None;
+    }
+    match name {
+        "Ilford HP5 Plus" => measured_spatial_width("hp5-plus-ei1600-1pass"),
+        "CineStill BwXX" => measured_spatial_width("bwxx-1pass"),
+        _ => None,
+    }
 }
 
 // A scalar diffuse visual reading constrains only one projection of a neutral
@@ -810,7 +965,7 @@ fn resample_radius(step: f32) -> i32 {
     (5.0 / step).ceil() as i32 + 2
 }
 
-fn resample_kernel(taps: &[f32; N], step: f32) -> Vec<((i32, i32), f32)> {
+fn resample_dense(taps: &[f32; N], step: f32) -> (i32, Vec<f32>) {
     let radius = resample_radius(step);
     let side = (2 * radius + 1) as usize;
     let pi = std::f32::consts::PI;
@@ -855,6 +1010,12 @@ fn resample_kernel(taps: &[f32; N], step: f32) -> Vec<((i32, i32), f32)> {
     for w in &mut kernel {
         *w /= norm;
     }
+    (radius, kernel)
+}
+
+fn resample_kernel(taps: &[f32; N], step: f32) -> Vec<((i32, i32), f32)> {
+    let (radius, kernel) = resample_dense(taps, step);
+    let side = (2 * radius + 1) as usize;
     let eps = 1e-5 * kernel.iter().fold(0f32, |m, v| m.max(v.abs()));
     kernel
         .iter()
@@ -865,6 +1026,105 @@ fn resample_kernel(taps: &[f32; N], step: f32) -> Vec<((i32, i32), f32)> {
             ((dy as i32 - radius, dx as i32 - radius), w)
         })
         .collect()
+}
+
+// A small dense kernel is decomposed into a few exact-ish separable terms
+// g[y][x] ≈ Σ vertical_r[y] * horizontal_r[x]. Gaussian emulsions are rank 1;
+// dye-cloud kernels need about rank 3 at 5e-5 relative Frobenius residual.
+// Applying each term as two 1D passes replaces the O(side²) per-pixel gather
+// with O(rank · side), keeping the same convolution and output statistics.
+struct RankTerm {
+    vertical: Vec<f32>,
+    horizontal: Vec<f32>,
+}
+
+fn vector_norm(v: &[f32]) -> f32 {
+    v.iter().map(|x| x * x).sum::<f32>().sqrt()
+}
+
+fn normalize_vec(v: &mut [f32]) -> f32 {
+    let norm = vector_norm(v);
+    if norm > 0. {
+        for x in v {
+            *x /= norm;
+        }
+    }
+    norm
+}
+
+fn factor_kernel(kernel: &[f32], side: usize) -> Vec<RankTerm> {
+    const RELATIVE_RESIDUAL: f32 = 5e-5;
+    let norm0 = vector_norm(kernel);
+    if norm0 == 0. {
+        return Vec::new();
+    }
+    let mut residual = kernel.to_vec();
+    let mut terms = Vec::new();
+    let mut u = vec![0f32; side];
+    let mut w = vec![0f32; side];
+    let mut v = vec![0f32; side];
+    for _ in 0..side {
+        // Deterministic seed with components in both symmetric and antisymmetric
+        // directions; power iteration finds the leading singular pair.
+        for (i, value) in v.iter_mut().enumerate() {
+            *value = (i as f32 * 0.73 + 0.19).sin() + 0.37;
+        }
+        normalize_vec(&mut v);
+        for _ in 0..64 {
+            for y in 0..side {
+                let row = &residual[y * side..(y + 1) * side];
+                u[y] = row.iter().zip(&v).map(|(a, b)| a * b).sum();
+            }
+            w.fill(0.);
+            for y in 0..side {
+                let uy = u[y];
+                if uy != 0. {
+                    let row = &residual[y * side..(y + 1) * side];
+                    for x in 0..side {
+                        w[x] += row[x] * uy;
+                    }
+                }
+            }
+            let wn = vector_norm(&w);
+            if wn <= 1e-20 {
+                break;
+            }
+            let mut dot = 0.;
+            for x in 0..side {
+                let next = w[x] / wn;
+                dot += next * v[x];
+                v[x] = next;
+            }
+            if dot.abs() > 1. - 1e-7 {
+                break;
+            }
+        }
+        for y in 0..side {
+            let row = &residual[y * side..(y + 1) * side];
+            u[y] = row.iter().zip(&v).map(|(a, b)| a * b).sum();
+        }
+        let sigma = vector_norm(&u);
+        if sigma <= 1e-12 {
+            break;
+        }
+        let vertical = u.iter().map(|value| value / sigma).collect();
+        let horizontal = v.iter().map(|value| value * sigma).collect();
+        for y in 0..side {
+            let uy = u[y];
+            let row = &mut residual[y * side..(y + 1) * side];
+            for x in 0..side {
+                row[x] -= uy * v[x];
+            }
+        }
+        terms.push(RankTerm {
+            vertical,
+            horizontal,
+        });
+        if vector_norm(&residual) <= norm0 * RELATIVE_RESIDUAL {
+            break;
+        }
+    }
+    terms
 }
 
 // Normal quantile lookup for the pixel-grid samplers. Box-Muller's ln/sqrt/cos
@@ -926,11 +1186,8 @@ fn normal_table() -> &'static [f32; 4096] {
     })
 }
 
-#[inline]
-fn fast_white(x: i32, y: i32, seed: u64) -> f32 {
-    let table = normal_table();
-    let h = cell_seed(x, y, seed ^ 0xa5a5_90c0_b0da_e600);
-    let pos = ((h >> 32) as u32 as f32) * (4096. / 4294967296.);
+#[inline(always)]
+fn lookup_normal(table: &[f32; 4096], pos: f32) -> f32 {
     if pos < 0.5 {
         table[0]
     } else if pos >= 4095.5 {
@@ -955,52 +1212,120 @@ fn pixel_noise<const C: usize>(
     // Every white() call uses absolute pixel coordinates, so blocks with
     // different row origins generate identical overlapping margins.
     let mut noise = Vec::with_capacity(height * stride);
-    for row in 0..height {
-        let py = y as i32 - radius + row as i32;
-        for col in 0..stride {
-            let px = col as i32 - radius;
-            noise.push(std::array::from_fn(|ch| {
-                fast_white(px, py, u64::from(seed) + ch as u64 * 0x100000001)
-            }));
+    let table = normal_table();
+    for ch in 0..C {
+        let layer_seed = u64::from(seed) + ch as u64 * 0x100000001;
+        let mixed_seed = layer_seed ^ 0xa5a5_90c0_b0da_e600;
+        for row in 0..height {
+            let py = y as i32 - radius + row as i32;
+            for col in 0..stride {
+                let px = col as i32 - radius;
+                let h = cell_seed(px, py, mixed_seed);
+                let pos = ((h >> 32) as u32 as f32) * (4096. / 4294967296.);
+                let value = lookup_normal(table, pos);
+                if ch == 0 {
+                    noise.push([value; C]);
+                } else {
+                    noise[row * stride + col][ch] = value;
+                }
+            }
+        }
+    }
+    (noise, stride)
+}
+
+fn pixel_noise_planar<const C: usize>(
+    width: usize,
+    y: usize,
+    rows: usize,
+    radius: i32,
+    seed: u32,
+) -> (Vec<f32>, usize) {
+    let stride = width + 2 * radius as usize;
+    let height = rows + 2 * radius as usize;
+    let mut noise = vec![0f32; C * height * stride];
+    let table = normal_table();
+    for ch in 0..C {
+        let layer_seed = u64::from(seed) + ch as u64 * 0x100000001;
+        let mixed_seed = layer_seed ^ 0xa5a5_90c0_b0da_e600;
+        let plane = ch * height * stride;
+        for row in 0..height {
+            let py = y as i32 - radius + row as i32;
+            let offset = plane + row * stride;
+            for col in 0..stride {
+                let px = col as i32 - radius;
+                let h = cell_seed(px, py, mixed_seed);
+                let pos = ((h >> 32) as u32 as f32) * (4096. / 4294967296.);
+                noise[offset + col] = lookup_normal(table, pos);
+            }
         }
     }
     (noise, stride)
 }
 
 struct Resampled<const C: usize> {
-    noise: Vec<[f32; C]>,
-    stride: usize,
+    field: Vec<f32>,
+    width: usize,
+    rows: usize,
     y0: usize,
-    kernel: Vec<(i32, f32)>,
 }
 
 impl<const C: usize> Resampled<C> {
     fn new(width: usize, y: usize, rows: usize, step: f32, seed: u32, taps: &[f32; N]) -> Self {
-        let radius = resample_radius(step);
-        let (noise, stride) = pixel_noise(width, y, rows, radius, seed);
-        let kernel: Vec<(i32, f32)> = resample_kernel(taps, step)
-            .into_iter()
-            .map(|((dy, dx), weight)| ((dy + radius) * stride as i32 + (dx + radius), weight))
-            .collect();
+        let (radius, kernel) = resample_dense(taps, step);
+        let terms = factor_kernel(&kernel, (2 * radius + 1) as usize);
+        let r = radius as usize;
+        let height = rows + 2 * r;
+        let (noise, stride) = pixel_noise_planar::<C>(width, y, rows, radius, seed);
+        let plane = width * rows;
+        let mut field = vec![0f32; C * plane];
+        let mut horizontal = vec![0f32; C * height * width];
+        for term in &terms {
+            for ch in 0..C {
+                let input_plane = ch * height * stride;
+                let horizontal_plane = ch * height * width;
+                for iy in 0..height {
+                    let src = &noise[input_plane + iy * stride..input_plane + (iy + 1) * stride];
+                    let dst = &mut horizontal
+                        [horizontal_plane + iy * width..horizontal_plane + (iy + 1) * width];
+                    dst.fill(0.);
+                    for (k, &weight) in term.horizontal.iter().enumerate() {
+                        let values = &src[k..k + width];
+                        for (out, value) in dst.iter_mut().zip(values) {
+                            *out += value * weight;
+                        }
+                    }
+                }
+            }
+            for ch in 0..C {
+                let horizontal_plane = ch * height * width;
+                let output_plane = ch * plane;
+                for oy in 0..rows {
+                    let dst =
+                        &mut field[output_plane + oy * width..output_plane + (oy + 1) * width];
+                    for (k, &weight) in term.vertical.iter().enumerate() {
+                        let values = &horizontal[horizontal_plane + (oy + k) * width
+                            ..horizontal_plane + (oy + k + 1) * width];
+                        for (out, value) in dst.iter_mut().zip(values) {
+                            *out += value * weight;
+                        }
+                    }
+                }
+            }
+        }
         Self {
-            noise,
-            stride,
+            field,
+            width,
+            rows,
             y0: y,
-            kernel,
         }
     }
 
     #[inline]
     fn sample(&self, x: usize, y: usize) -> [f32; C] {
-        let base = ((y - self.y0) * self.stride + x) as isize;
-        let mut out = [0f32; C];
-        for &(offset, weight) in &self.kernel {
-            let cell = self.noise[(base + offset as isize) as usize];
-            for ch in 0..C {
-                out[ch] += cell[ch] * weight;
-            }
-        }
-        out
+        let index = (y - self.y0) * self.width + x;
+        let plane = self.width * self.rows;
+        std::array::from_fn(|ch| self.field[ch * plane + index])
     }
 }
 
@@ -1210,9 +1535,15 @@ pub(super) fn render_proof(
             &fallback,
             stock,
             &p.film_stock,
-            clouds,
-            reversal,
-            (target.is_some() || dye_table.is_some()).then_some(reference_pitch),
+            layers::ModelOptions {
+                clouds,
+                reversal,
+                family: model.morphology.as_ref().and_then(|m| m.family.as_deref()),
+                size_sigma: model.grain_size_um.as_ref().and_then(|s| s.sigma),
+                spatial_width: spatial_prior_width(&p.film_stock, profile.is_some()),
+                reference_pitch: (target.is_some() || dye_table.is_some())
+                    .then_some(reference_pitch),
+            },
             prepare,
         )
     });
@@ -1221,6 +1552,14 @@ pub(super) fn render_proof(
     } else {
         calibration * prepare(&mut fallback)
     };
+    let chart = layers.as_ref().and_then(|_| layers::chart(&p.film_stock));
+    let slide_anchor = target.as_ref().map_or(1., |r| r.density) - negative_density(0.);
+    let class_anchor = target
+        .as_ref()
+        .map(|r| r.density)
+        .or_else(|| study_default(&p.film_stock, model).map(|_| developer_study().optical_density))
+        .or_else(|| model_rms_density(&p.film_stock, model))
+        .unwrap_or_else(|| negative_density(srgb(0.18)));
     let table: Vec<_> = (0..=1024)
         .map(|i| {
             let tone = i as f32 / 1024.;
@@ -1236,6 +1575,36 @@ pub(super) fn render_proof(
                 } else {
                     r.amplitude = relative_amplitude(model, stock, &p.film_stock, d)
                         .map(|v| v * fallback_gain);
+                    if let Some(chart) = chart {
+                        // Mean H&D slope is only a proxy. Blend equal variances
+                        // with the baseline and scale the whole output row.
+                        for (a, ratio) in r.amplitude.iter_mut().zip(chart.gamma_ratio(tone)) {
+                            *a *= ((1. + ratio * ratio) * 0.5).sqrt();
+                        }
+                    } else if reversal && layers.is_some() {
+                        // Estimated finite dye supply. Replace generic visibility,
+                        // retaining the stock's gross/net reference point.
+                        let net = d - negative_density(0.);
+                        let variance = |x: f32| x * (1. - 0.7 * (x / 2.57).powi(2));
+                        let factor = (variance(net) / variance(slide_anchor)).sqrt();
+                        r.amplitude = fallback.amplitude.map(|a| a * fallback_gain * factor);
+                    } else if layers.is_some()
+                        && dye_table.is_none()
+                        && resolve_h1_curve(&p.film_stock).is_none()
+                    {
+                        // No digitized curve for this negative: use the class
+                        // H&D slope estimate, equal-variance blended and
+                        // normalized at the stock reference density.
+                        let ratio = class_hd_ratio(
+                            model.film_type.as_deref().unwrap_or(""),
+                            d,
+                            class_anchor,
+                        );
+                        let blend = ((1. + ratio * ratio) * 0.5).sqrt();
+                        for a in &mut r.amplitude {
+                            *a *= blend;
+                        }
+                    }
                     for (ch, row) in r.colour.iter_mut().enumerate() {
                         row[0] = COMMON;
                         row[ch + 1] = INDEPENDENT;
@@ -1282,7 +1651,32 @@ pub(super) fn render_proof(
     // use the same stationary pixel-grid sampler without a tone table.
     let classic_kernel =
         (layers.is_none() && profile.is_none() && step < 1.).then(|| table[0].clone());
-    const ROWS: usize = 32;
+    // Large Layered renders can offload the three convolved fields to the
+    // platform compute backend (DX12/Vulkan/Metal). Any failure leaves the
+    // precomputed option empty and uses the exact CPU low-rank path.
+    let gpu_eligible = scan.layered
+        && layers.is_some()
+        && profile.is_none()
+        && step < 1.
+        && (gpu::MIN_PIXELS..=gpu::MAX_PIXELS).contains(&width.saturating_mul(h as usize));
+    let gpu_mono = (gpu_eligible && !color)
+        .then(|| {
+            layers
+                .as_ref()
+                .and_then(|m| gpu::render_fields::<1>(m.filters(), step, width, h as usize, p.seed))
+        })
+        .flatten();
+    let gpu_color = (gpu_eligible && color)
+        .then(|| {
+            layers
+                .as_ref()
+                .and_then(|m| gpu::render_fields::<4>(m.filters(), step, width, h as usize, p.seed))
+        })
+        .flatten();
+    if cancel() {
+        return Err("Generation superseded".into());
+    }
+    const ROWS: usize = 64;
     result
         .as_mut()
         .par_chunks_mut(4 * width * ROWS)
@@ -1300,10 +1694,12 @@ pub(super) fn render_proof(
             } else {
                 classic_kernel.as_ref().map(FieldSource::Classic)
             };
-            let mono =
-                (!color).then(|| layers::Fields::<1>::new(width, y0, rows, step, p.seed, source));
-            let dyes =
-                color.then(|| layers::Fields::<4>::new(width, y0, rows, step, p.seed, source));
+            let mono = (!color).then(|| {
+                layers::Fields::<1>::new(width, y0, rows, step, p.seed, source, gpu_mono.as_ref())
+            });
+            let dyes = color.then(|| {
+                layers::Fields::<4>::new(width, y0, rows, step, p.seed, source, gpu_color.as_ref())
+            });
             for (idx, out) in buf.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 let (x, y) = (idx % width, y0 + idx / width);
                 let src = base.get_pixel(x as u32, y as u32);
@@ -1378,6 +1774,10 @@ pub(super) fn render_proof(
         }
     }
     Ok((result, info))
+}
+
+pub(super) fn warm_gpu() {
+    gpu::warm();
 }
 
 #[cfg(test)]
@@ -1455,30 +1855,151 @@ mod tests {
         let mid = (tone * 65535.).round() as u16;
         let slope = 1.45 / 2.57 * tone.powf(0.45 / 1.45);
         let mut count = 0;
-        for (name, choices) in &developer_study().films {
-            let size = grain_models().unwrap()[name]
-                .grain_size_um
-                .as_ref()
-                .unwrap()
-                .mean;
-            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
-            let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
-            let (p, mut scan) = recipe(name, 0.);
-            for (developer, &expected) in choices {
-                scan.developer = Some(developer.clone());
-                let (out, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
-                assert!(info.strength.starts_with(developer));
-                assert!(info.conditions.contains("assumed gross"));
-                let rms = read_granularity(&out, mid, slope, |v| v[1] as f64);
-                println!("{name} · {developer} RMS {rms:.3}, target {expected}");
-                assert!(
-                    (rms / expected as f64 - 1.).abs() < 0.04,
-                    "{name} {developer}"
-                );
-                count += 1;
+        for layered in [false, true] {
+            for (name, choices) in &developer_study().films {
+                let size = grain_models().unwrap()[name]
+                    .grain_size_um
+                    .as_ref()
+                    .unwrap()
+                    .mean;
+                let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+                let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                let (p, mut scan) = recipe(name, 0.);
+                scan.layered = layered;
+                for (developer, &expected) in choices {
+                    scan.developer = Some(developer.clone());
+                    let (out, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+                    assert!(info.strength.starts_with(developer));
+                    assert!(!info.strength.contains("study baseline"));
+                    assert!(info.conditions.contains("assumed gross"));
+                    let rms = read_granularity(&out, mid, slope, |v| v[1] as f64);
+                    println!(
+                        "{name} · layered={layered} · {developer} RMS {rms:.3}, target {expected}"
+                    );
+                    assert!(
+                        (rms / expected as f64 - 1.).abs() < 0.04,
+                        "{name} {developer}"
+                    );
+                    count += 1;
+                }
             }
         }
-        assert_eq!(count, 18);
+        assert_eq!(count, 36);
+    }
+
+    #[test]
+    fn layered_bw_estimates_use_d76_study_defaults_and_keep_explicit_choices() {
+        let mut count = 0;
+        for (name, expected) in [
+            ("Ilford Delta 100", 8.7),
+            ("Ilford Delta 400", 9.9),
+            ("Ilford Pan F Plus 50", 8.8),
+        ] {
+            let model = &grain_models().unwrap()[name];
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            let target = rms_reference(&p, &scan).expect("estimated stock default");
+            assert!(target.default_study);
+            assert_eq!(target.developer, Some("D-76"));
+            assert!((target.rms - expected).abs() < 1e-5);
+
+            let info = render_proof(&gray(640, 32), &p, &scan, &|| false)
+                .unwrap()
+                .1;
+            assert!(info.strength.contains("D-76 study baseline"), "{name}");
+            assert!(
+                info.conditions
+                    .contains("Stock default replaces the estimated"),
+                "{name}"
+            );
+            assert!(
+                info.conditions
+                    .contains("push/pull and tone response remain modelled"),
+                "{name}"
+            );
+
+            let tone = ((1.0f64 - 0.03) / 2.57).powf(1.45);
+            let mid = (tone * 65535.).round() as u16;
+            let slope = 1.45 / 2.57 * tone.powf(0.45 / 1.45);
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+            let (out, _) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            let rms = read_granularity(&out, mid, slope, |v| v[1] as f64);
+            println!("{name} · default D-76 virtual 48 µm RMS {rms:.3}, target {expected}");
+            assert!(
+                (rms / expected as f64 - 1.).abs() < 0.04,
+                "{name}: {rms} vs {expected}"
+            );
+            scan.rms_reference = false;
+            let relative = render(&base, &p, &scan, &|| false).unwrap();
+            let relative_rms = read_granularity(&relative, mid, slope, |v| v[1] as f64);
+            println!("{name} · prior relative fallback virtual 48 µm RMS {relative_rms:.3}");
+            assert_ne!(out, relative, "{name} default should change the render");
+            scan.rms_reference = true;
+
+            let summary = developer_study_summary(name, model).unwrap();
+            assert!(
+                summary.contains("D-76 9.9")
+                    || summary.contains("D-76 8.7")
+                    || summary.contains("D-76 8.8")
+            );
+            assert!(summary.contains("default Film Simulation RMS baseline"));
+            assert!(!summary.contains("Optional references"));
+
+            // An explicit normal-development developer still takes priority.
+            scan.developer = Some("Rodinal".into());
+            let explicit = rms_reference(&p, &scan).unwrap();
+            assert!(!explicit.default_study);
+            assert_eq!(explicit.developer, Some("Rodinal"));
+            let explicit_info = render_proof(&gray(640, 32), &p, &scan, &|| false)
+                .unwrap()
+                .1;
+            assert!(explicit_info.strength.starts_with("Rodinal"));
+
+            // Relative mode and Classic keep their previous fallback path.
+            scan.developer = None;
+            scan.rms_reference = false;
+            assert!(rms_reference(&p, &scan).is_none());
+            scan.rms_reference = true;
+            scan.layered = false;
+            assert!(rms_reference(&p, &scan).is_none());
+
+            // Push/pull is modelled from the normal-development anchor.
+            let (pushed, mut pushed_scan) = recipe(name, 2.);
+            pushed_scan.layered = true;
+            let pushed_target = rms_reference(&pushed, &pushed_scan).unwrap();
+            assert!(pushed_target.default_study);
+            assert!((pushed_target.rms - expected).abs() < 1e-5);
+            let pushed_info = render_proof(&gray(640, 32), &pushed, &pushed_scan, &|| false)
+                .unwrap()
+                .1;
+            assert!(pushed_info
+                .conditions
+                .contains("Modelled development: +2 stops"));
+            count += 1;
+        }
+        assert_eq!(count, 3);
+
+        // Datasheet-anchored B&W and stocks outside the study do not switch.
+        let (p, mut scan) = recipe("Kodak Tri-X 400", 0.);
+        scan.layered = true;
+        let tri_x = rms_reference(&p, &scan).unwrap();
+        assert!(!tri_x.default_study && tri_x.developer.is_none());
+        let summary = developer_study_summary(
+            "Kodak Tri-X 400",
+            &grain_models().unwrap()["Kodak Tri-X 400"],
+        )
+        .unwrap();
+        assert!(summary.contains("Optional references"));
+        assert!(!summary.contains("default Film Simulation RMS baseline"));
+        assert!(developer_study_summary(
+            "Fuji Neopan 400",
+            &grain_models().unwrap()["Fuji Neopan 400"]
+        )
+        .is_none());
+        scan.rms_reference = false;
+        assert!(rms_reference(&p, &scan).is_none());
     }
 
     #[test]
@@ -1527,6 +2048,9 @@ mod tests {
             let Some(target) = rms_reference(&p, &scan) else {
                 continue;
             };
+            if target.developer.is_some() {
+                continue; // Independent study defaults have their own readback test.
+            }
             let size = model.grain_size_um.as_ref().unwrap().mean;
             let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
             let t = ((target.density as f64 - 0.03) / 2.57).powf(1.45);
@@ -1550,7 +2074,7 @@ mod tests {
             );
             checked += 1;
         }
-        assert_eq!(checked, 27);
+        assert_eq!(checked, 34);
     }
 
     fn read_granularity(
@@ -1631,6 +2155,34 @@ mod tests {
     }
 
     #[test]
+    fn slide_shadows_are_coarser_than_highlights_across_catalogue() {
+        let mut count = 0;
+        for (name, model) in grain_models().unwrap() {
+            if model.film_type.as_deref() != Some("color_rev") {
+                continue;
+            }
+            let (p, mut s) = recipe(name, 0.);
+            s.layered = true;
+            let [(dark, shadow_sd), (bright, highlight_sd)] = [0.2, 0.85].map(|t| {
+                let v = (65535. * t) as u16;
+                let patch = Photo::from_pixel(5669, 48, Rgba([v, v, v, 65535]));
+                let out = render(&patch, &p, &s, &|| false).unwrap();
+                (channel_corr(&out, 1, 0, 1, 1), stats(&out, 1).1)
+            });
+            println!(
+                "{name}: adjacent {dark:.3}/{bright:.3}, SD ratio {:.3}",
+                shadow_sd / highlight_sd
+            );
+            assert!(
+                dark > bright + 0.02 && shadow_sd > highlight_sd && highlight_sd > 0.,
+                "{name}"
+            );
+            count += 1;
+        }
+        assert_eq!(count, 12);
+    }
+
+    #[test]
     fn layered_tone_controls_spatial_scale_and_non_gaussian_shape() {
         for name in [
             "Kodak Vision3 500T",
@@ -1655,11 +2207,7 @@ mod tests {
             });
             let [(dark, low), (bright, high)] = samples;
             println!("{name} · adjacent ρ / skew for dark and bright patches {samples:.3?}");
-            if name == "Fuji Velvia 50" {
-                assert!(bright > dark + 0.02);
-            } else {
-                assert!(dark > bright + 0.02);
-            }
+            assert!(dark > bright + 0.02, "{name}: {samples:?}");
             assert!(low > 0.02 && high < -0.02, "{name} skew {low}, {high}");
         }
     }
@@ -2060,9 +2608,14 @@ mod tests {
             &fallback,
             stock,
             name,
-            clouds,
-            reversal,
-            (target.is_some() || dye.is_some()).then_some(reference_pitch),
+            layers::ModelOptions {
+                clouds,
+                reversal,
+                family: model.morphology.as_ref().and_then(|m| m.family.as_deref()),
+                size_sigma: model.grain_size_um.as_ref().and_then(|s| s.sigma),
+                spatial_width: spatial_prior_width(name, profile_id(&p).is_some()),
+                reference_pitch: (target.is_some() || dye.is_some()).then_some(reference_pitch),
+            },
             prepare,
         )
     }
@@ -2090,6 +2643,7 @@ mod tests {
                     step,
                     9001,
                     Some(FieldSource::Model(&model)),
+                    None,
                 );
                 let block = layers::Fields::<4>::new(
                     width,
@@ -2098,6 +2652,7 @@ mod tests {
                     step,
                     9001,
                     Some(FieldSource::Model(&model)),
+                    None,
                 );
                 for y in y0..y0 + rows {
                     for x in [0, 1, 7, 64, width - 1] {
@@ -2135,6 +2690,7 @@ mod tests {
             step,
             4242,
             Some(FieldSource::Profiles(&kernels)),
+            None,
         );
         let block = layers::Fields::<1>::new(
             width,
@@ -2143,6 +2699,7 @@ mod tests {
             step,
             4242,
             Some(FieldSource::Profiles(&kernels)),
+            None,
         );
         for y in y0..y0 + rows {
             for x in [0, 1, 9, 71, width - 1] {
@@ -2451,6 +3008,190 @@ mod tests {
     }
 
     #[test]
+    fn class_hd_slope_is_normalized_bounded_and_nonmonotonic_at_extremes() {
+        for (kind, anchor) in [("bw_neg", 1.03f32), ("color_neg", 1.0)] {
+            assert!((class_hd_ratio(kind, anchor, anchor) - 1.).abs() < 1e-5);
+            assert!(class_hd_ratio(kind, 0.15, anchor) < 0.8);
+            assert!(class_hd_ratio(kind, anchor, anchor) > class_hd_ratio(kind, 0.15, anchor));
+            assert!(class_hd_ratio(kind, 2.6, anchor) < 0.95);
+            assert!((0.15..=1.5).contains(&class_hd_ratio(kind, 0., anchor)));
+            assert!((0.15..=1.5).contains(&class_hd_ratio(kind, 3., anchor)));
+        }
+    }
+
+    #[test]
+    fn morphology_and_class_tone_provenance_are_visible() {
+        let base = gray(5669, 64);
+        let render_info = |name: &str| {
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            let (out, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            (out, info)
+        };
+        let (tmax, tmax_info) = render_info("Kodak T-Max 400");
+        let (delta, delta_info) = render_info("Ilford Delta 400");
+        let tmax_corr = channel_corr(&tmax, 1, 0, 1, 1);
+        let delta_corr = channel_corr(&delta, 1, 0, 1, 1);
+        println!(
+            "morphology neighbour correlation: T-Max {tmax_corr:.4}, Delta 400 {delta_corr:.4}"
+        );
+        assert!(tmax_corr > 0. && delta_corr > 0.);
+        assert_ne!(tmax, delta);
+        assert!(
+            delta_corr > tmax_corr + 0.005,
+            "core-shell spread should exceed tabular: {delta_corr} vs {tmax_corr}"
+        );
+        assert!(tmax_info
+            .conditions
+            .contains("No digitized H&D curve; class-level tone slope estimated."));
+        assert!(delta_info
+            .conditions
+            .contains("No digitized H&D curve; class-level tone slope estimated."));
+        for name in [
+            "Kodak Portra 400",
+            "Kodak Vision3 500T",
+            "Kodak Ektachrome E100",
+        ] {
+            let (_, info) = render_info(name);
+            assert!(
+                !info
+                    .conditions
+                    .contains("No digitized H&D curve; class-level tone slope estimated."),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn separable_fields_match_direct_resampled_kernel() {
+        for (name, mut taps) in [
+            ("dye clouds", cloud_spectrum(1., 1.)),
+            ("dye clouds fine", cloud_spectrum(0.56 / 0.72, 0.68)),
+            ("silver grain", gaussian(0.72)),
+            ("fine silver grain", gaussian(0.56 * 0.68)),
+        ] {
+            normalize(&mut taps);
+            for step in [0.9998f32, 0.95, 0.8, 0.5] {
+                let (radius, dense) = resample_dense(&taps, step);
+                let side = (2 * radius + 1) as usize;
+                let terms = factor_kernel(&dense, side);
+                if name == "silver grain" || name == "fine silver grain" {
+                    assert_eq!(terms.len(), 1, "{name} step {step}");
+                }
+                let reconstructed: Vec<f32> = (0..side * side)
+                    .map(|i| {
+                        let (y, x) = (i / side, i % side);
+                        terms.iter().map(|t| t.vertical[y] * t.horizontal[x]).sum()
+                    })
+                    .collect();
+                let err = dense
+                    .iter()
+                    .zip(&reconstructed)
+                    .map(|(a, b)| (a - b) * (a - b))
+                    .sum::<f32>()
+                    .sqrt();
+                assert!(err < 5e-5, "{name} step {step}: kernel residual {err}");
+
+                let (width, rows, y0, seed) = (48usize, 24usize, 12usize, 91u32);
+                let field = Resampled::<1>::new(width, y0, rows, step, seed, &taps);
+                let (noise, stride) = pixel_noise::<1>(width, y0, rows, radius, seed);
+                let kernel = resample_kernel(&taps, step);
+                let (mut max_error, mut squares, mut count) = (0f32, 0f32, 0usize);
+                for y in 0..rows {
+                    for x in 0..width {
+                        let base = y * stride + x;
+                        let direct: f32 = kernel
+                            .iter()
+                            .map(|&((dy, dx), w)| {
+                                noise[(base as isize
+                                    + ((dy + radius) as isize * stride as isize
+                                        + (dx + radius) as isize))
+                                    as usize][0]
+                                    * w
+                            })
+                            .sum();
+                        let error = (field.sample(x, y0 + y)[0] - direct).abs();
+                        max_error = max_error.max(error);
+                        squares += error * error;
+                        count += 1;
+                    }
+                }
+                let rms = (squares / count as f32).sqrt();
+                assert!(
+                    max_error < 2e-4 && rms < 5e-5,
+                    "{name} step {step}: max {max_error:.6} rms {rms:.6}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn gpu_fields_match_cpu_low_rank() {
+        let mut taps = cloud_spectrum(1., 1.);
+        normalize(&mut taps);
+        let filters: [Response; 3] = std::array::from_fn(|i| {
+            let mut t = taps;
+            if i != 1 {
+                t = cloud_spectrum(0.72 / 0.72, [1.5, 1., 0.68][i]);
+                normalize(&mut t);
+            }
+            Response {
+                taps: t,
+                adjacent: adjacent(&t),
+                amplitude: [0.; 3],
+                colour: [[0.; 4]; 3],
+                skew: 0.,
+                tail: 0.,
+            }
+        });
+        let (width, height, step, seed) = (48usize, 24usize, 0.95f32, 91u32);
+        let Some(fields) = gpu::render_fields::<1>(&filters, step, width, height, seed) else {
+            eprintln!("GPU unavailable; skipping optional GPU comparison");
+            return;
+        };
+        let seeds = [seed ^ 0x9e37_79b9, seed, seed ^ 0x85eb_ca6b];
+        let (mut max_error, mut squares, mut count) = (0f32, 0f32, 0usize);
+        for layer in 0..3 {
+            let cpu =
+                Resampled::<1>::new(width, 0, height, step, seeds[layer], &filters[layer].taps);
+            for y in 0..height {
+                for x in 0..width {
+                    let gpu_value = fields.layers[layer][y * width + x];
+                    let cpu_value = cpu.sample(x, y)[0];
+                    let error = (gpu_value - cpu_value).abs();
+                    max_error = max_error.max(error);
+                    squares += error * error;
+                    count += 1;
+                }
+            }
+        }
+        let rms = (squares / count as f32).sqrt();
+        println!("GPU vs CPU low-rank fields: max {max_error:.6}, rms {rms:.6}");
+        assert!(max_error < 5e-4, "GPU field max error {max_error}");
+        assert!(rms < 1e-4, "GPU field rms error {rms}");
+
+        let (w4, h4) = (20usize, 14usize);
+        let Some(color_fields) = gpu::render_fields::<4>(&filters, step, w4, h4, seed) else {
+            eprintln!("GPU unavailable for four-channel comparison");
+            return;
+        };
+        let mut color_max = 0f32;
+        for layer in 0..3 {
+            let cpu = Resampled::<4>::new(w4, 0, h4, step, seeds[layer], &filters[layer].taps);
+            for y in 0..h4 {
+                for x in 0..w4 {
+                    let cpu_value = cpu.sample(x, y);
+                    for ch in 0..4 {
+                        let gpu_value = color_fields.layers[layer][ch * w4 * h4 + y * w4 + x];
+                        color_max = color_max.max((gpu_value - cpu_value[ch]).abs());
+                    }
+                }
+            }
+        }
+        assert!(color_max < 5e-4, "GPU colour field max error {color_max}");
+    }
+
+    #[test]
     fn resampled_layers_are_stationary_across_phases() {
         // Pixel-grid synthesis must give the same variance and neighbour
         // covariance at every fractional cell phase, unlike bilinear blending
@@ -2564,6 +3305,23 @@ mod tests {
     }
 
     #[test]
+    fn measured_spatial_prior_is_within_measured_profile_range() {
+        let hp5 = measured_spatial_width("hp5-plus-ei1600-1pass").unwrap();
+        let bwxx = measured_spatial_width("bwxx-1pass").unwrap();
+        let bwxx_push = measured_spatial_width("bwxx-push2").unwrap();
+        assert!((0.45..=0.65).contains(&hp5), "HP5 width {hp5}");
+        assert!((0.45..=0.65).contains(&bwxx), "BwXX width {bwxx}");
+        assert!(
+            (0.50..=0.75).contains(&bwxx_push),
+            "BwXX push width {bwxx_push}"
+        );
+        assert!(spatial_prior_width("Ilford HP5 Plus", false).is_some());
+        assert!(spatial_prior_width("CineStill BwXX", false).is_some());
+        assert!(spatial_prior_width("Ilford HP5 Plus", true).is_none());
+        assert!(spatial_prior_width("Kodak Tri-X 400", false).is_none());
+    }
+
+    #[test]
     fn scan_profile_reference_switches_are_explained() {
         let base = gray(64, 32);
         for (name, push, measured, detail) in [
@@ -2615,6 +3373,9 @@ mod tests {
                 assert!(info
                     .conditions
                     .contains("No scan profile at this setting; estimated response."));
+                assert!(info
+                    .conditions
+                    .contains("Spatial width prior from measured scan profile; amplitude and development estimated."));
             }
         }
     }
@@ -2837,8 +3598,96 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "manual full-catalogue diagnostic matrix"]
+    fn diagnostic_matrix_all_stocks() {
+        let dir = std::env::temp_dir().join("filmgrain-diagnostic");
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut names: Vec<String> = grain_models()
+            .unwrap()
+            .iter()
+            .filter(|(_, m)| m.film_type.is_some())
+            .map(|(n, _)| n.clone())
+            .collect();
+        names.sort();
+        let (width, height) = (6000u32, 720u32);
+        let tones = [31u16, 115, 204]; // sRGB ~0.12, 0.45, 0.80
+        let rows = names.len().div_ceil(5) as u32;
+        let mut csv = String::from(
+            "stock,type,morphology,iso,tone,mean_green,sd8_green,corr_x,corr_y,skew\n",
+        );
+        for (tone_index, v8) in tones.into_iter().enumerate() {
+            let v16 = v8 * 257;
+            let base = Photo::from_pixel(width, height, Rgba([v16, v16, v16, 65535]));
+            let sheet_w: u32 = 5 * 512;
+            let sheet_h: u32 = rows * 128;
+            let mut sheet = vec![0u8; (sheet_w * sheet_h * 4) as usize];
+            for (stock_index, name) in names.iter().enumerate() {
+                let (p, mut scan) = recipe(name, 0.);
+                scan.layered = true;
+                scan.rms_reference = true;
+                scan.dye_clouds = true;
+                let out = render(&base, &p, &scan, &|| false).unwrap();
+                let (mean, sd) = stats(&out, 1);
+                let corr_x = channel_corr(&out, 1, 0, 1, 1);
+                let corr_y = channel_corr(&out, 0, 1, 1, 1);
+                let skew = out
+                    .pixels()
+                    .map(|p| ((p[1] as f64 - mean) / sd).powi(3))
+                    .sum::<f64>()
+                    / out.pixels().len() as f64;
+                let model = &grain_models().unwrap()[name];
+                csv.push_str(&format!(
+                    "{name},{},{},{},{},{:.3},{:.4},{:.4},{:.4},{:.4}\n",
+                    model.film_type.as_deref().unwrap_or(""),
+                    model
+                        .morphology
+                        .as_ref()
+                        .and_then(|m| m.family.as_deref())
+                        .unwrap_or(""),
+                    model.iso.unwrap_or(0),
+                    v8,
+                    mean / 257.,
+                    sd / 257.,
+                    corr_x,
+                    corr_y,
+                    skew
+                ));
+                // A 1:1 centre crop for visual inspection of the native grain.
+                let (cx0, cy0) = (width / 2 - 256, height / 2 - 64);
+                let (col, row) = (stock_index % 5, stock_index / 5);
+                for cy in 0..128 {
+                    for cx in 0..512 {
+                        let px = out.get_pixel(cx0 + cx, cy0 + cy);
+                        let o = ((((row as u32 * 128) + cy) * sheet_w + (col as u32 * 512) + cx)
+                            * 4) as usize;
+                        sheet[o] = (px[0] >> 8) as u8;
+                        sheet[o + 1] = (px[1] >> 8) as u8;
+                        sheet[o + 2] = (px[2] >> 8) as u8;
+                        sheet[o + 3] = 255;
+                    }
+                }
+            }
+            image::save_buffer(
+                dir.join(format!("tone-{tone_index}.png")),
+                &sheet,
+                sheet_w,
+                sheet_h,
+                image::ColorType::Rgba8,
+            )
+            .unwrap();
+        }
+        std::fs::write(dir.join("matrix.csv"), csv).unwrap();
+        println!(
+            "wrote {}-stock diagnostic matrix to {}",
+            names.len(),
+            dir.display()
+        );
+    }
+
+    #[test]
     #[ignore = "manual performance benchmark"]
     fn benchmark_35mm() {
+        gpu::warm();
         let base = gray(6000, 4000);
         for (stock, push, layered) in [
             ("Ilford HP5 Plus", 2., false),
@@ -2846,6 +3695,7 @@ mod tests {
             ("Kodak Portra 400", 0., true),
             ("CineStill 800T", 0., false),
             ("CineStill 800T", 0., true),
+            ("Kodak Tri-X 400", 0., true),
         ] {
             let (p, mut s) = recipe(stock, push);
             s.layered = layered;

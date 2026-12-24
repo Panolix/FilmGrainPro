@@ -373,6 +373,37 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "manual performance benchmark"]
+    fn benchmark_fit_preview() {
+        let photo: Photo = Photo::from_pixel(6000, 4000, image::Rgba([32768, 32768, 32768, 65535]));
+        let view = View {
+            x: 0,
+            y: 0,
+            width: 1500,
+            height: 1000,
+            fit: true,
+            layer: "primary".into(),
+        };
+        for _ in 0..3 {
+            let start = std::time::Instant::now();
+            let resized = imageops::resize(&photo, 1500, 1000, imageops::FilterType::Triangle);
+            let resize = start.elapsed();
+            let start = std::time::Instant::now();
+            let preview = to_preview(&resized);
+            let convert = start.elapsed();
+            let start = std::time::Instant::now();
+            let raw = tile(&photo, &view).unwrap();
+            let total = start.elapsed();
+            println!(
+                "24 MP -> 1500×1000 Fit: resize {resize:?}, convert {convert:?}, tile total {total:?}, bytes {}",
+                raw.len()
+            );
+            assert_eq!(raw.len(), 1500 * 1000 * 4);
+            assert_eq!(preview.dimensions(), (1500, 1000));
+        }
+    }
+
+    #[test]
     fn crop_and_16_bit_exports_share_the_same_pixels() {
         let dir = std::env::temp_dir().join(format!("filmgrain-35mm-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

@@ -1,6 +1,6 @@
 # Grain data sources
 
-Sources for 50 stocks. See `DATA_REQUIREMENTS.md` for catalogue confidence and `SIMULATION_MODEL.md` for scan profiles, optional developer fits and colour models.
+Sources for 57 stocks. See `DATA_REQUIREMENTS.md` for catalogue confidence and `SIMULATION_MODEL.md` for scan profiles, optional developer fits and colour models.
 
 ## kodak_e4000
 - **KODAK PROFESSIONAL EKTACHROME Film E100 - Technical Data E-4000 (rev. 8-18)**
@@ -280,5 +280,15 @@ Sources for 50 stocks. See `DATA_REQUIREMENTS.md` for catalogue confidence and `
 ## fuji_af3_207u
 - **Fujifilm Professional Film Data Guide AF3-207U**
 - https://asset.fujifilm.com/www/us/files/2020-03/3ab271f46f8d71c7e4c91bcedb7de050/ProfessionalFilmDataGuide.pdf
-- Provides: Diffuse RMS granularity at D-min + 1.0 (48 um aperture, 12x): Fujichrome Provia 400F 13 (same value reported for Sensia 400).
+- Provides: Technical data pp. 48-69 (48 um aperture, 12x, density 1.0 above minimum): confirms Velvia 50 9; Velvia 100 / 100F 8; Provia 100F 8; Astia 100F 7; Provia 400F and Sensia 400 13; Pro 160S / 160C 3; NPL 160 4; Pro 400H 4; Pro 800Z 5; Superia 100 4; Superia 200 4; Superia X-TRA 400 4; True Definition 400 5; Superia X-TRA 800 5; Superia 1600 7, plus resolving power. pp. 72-78: Neopan 400/1600 exposure-index ranges.
+
+## kodak_e163
+- **KODAK PROFESSIONAL EKTACHROME Film E100VS - Technical Data E-163 (September 2005)**
+- https://125px.com/docs/film/kodak/e163-Ektachrome_E100VS.pdf
+- Provides: Diffuse rms granularity 11 (gross diffuse visual D=1.0, 48 um aperture, 12x); T-GRAIN emulsion; vivid VS palette; no reciprocity correction 1/10,000-10 s.
+
+## kodak_e28
+- **KODAK PROFESSIONAL EKTACHROME Film E200 - Technical Data E-28 (September 2005)**
+- https://125px.com/docs/film/kodak/e28-Ektachrome_E200.pdf
+- Provides: Diffuse rms granularity 12 (gross diffuse visual D=1.0, 48 um aperture, 12x); T-GRAIN emulsion; push-processing table to EI 800 (EI 320/640/800 at push 1/2/3); no reciprocity correction 1/10,000-10 s.
 

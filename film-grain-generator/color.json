@@ -648,5 +648,96 @@
       "b": 10
     },
     "color_notes": "Unmasked aerial colour, neutral with slight cyan cast"
+  },
+  "Fuji Sensia 400": {
+    "base_grain_color": {
+      "r": 180,
+      "g": 182,
+      "b": 188
+    },
+    "color_variation": {
+      "r": 8,
+      "g": 8,
+      "b": 10
+    },
+    "color_notes": "Neutral-cool transparency tint"
+  },
+  "Fuji Astia 100F": {
+    "base_grain_color": {
+      "r": 184,
+      "g": 184,
+      "b": 186
+    },
+    "color_variation": {
+      "r": 6,
+      "g": 6,
+      "b": 7
+    },
+    "color_notes": "Neutral, gentle slide palette"
+  },
+  "Fuji Superia 1600": {
+    "base_grain_color": {
+      "r": 168,
+      "g": 180,
+      "b": 170
+    },
+    "color_variation": {
+      "r": 16,
+      "g": 20,
+      "b": 16
+    },
+    "color_notes": "High-speed Fuji negative with green-biased palette; shares published RMS 7 with Natura 1600"
+  },
+  "Fuji Superia 200": {
+    "base_grain_color": {
+      "r": 174,
+      "g": 184,
+      "b": 174
+    },
+    "color_variation": {
+      "r": 11,
+      "g": 14,
+      "b": 11
+    },
+    "color_notes": "Fuji consumer green bias"
+  },
+  "Fuji Pro 800Z": {
+    "base_grain_color": {
+      "r": 174,
+      "g": 184,
+      "b": 176
+    },
+    "color_variation": {
+      "r": 10,
+      "g": 14,
+      "b": 10
+    },
+    "color_notes": "Neutral Fuji professional palette with slight green bias"
+  },
+  "Kodak Ektachrome E100VS": {
+    "base_grain_color": {
+      "r": 188,
+      "g": 184,
+      "b": 178
+    },
+    "color_variation": {
+      "r": 8,
+      "g": 8,
+      "b": 9
+    },
+    "color_notes": "Warm-leaning neutral slide tint, vivid colour"
+  },
+  "Kodak Ektachrome E200": {
+    "base_grain_color": {
+      "r": 186,
+      "g": 185,
+      "b": 187
+    },
+    "color_variation": {
+      "r": 7,
+      "g": 7,
+      "b": 8
+    },
+    "color_notes": "Neutral slide tint, moderate saturation"
   }
 }

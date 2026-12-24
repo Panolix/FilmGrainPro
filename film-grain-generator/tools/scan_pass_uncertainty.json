@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "https://github.com/grainifier/grainifier",
+    "revision": "671c52f5c674bd7bfe19473f1dfe1f1f37292e91",
+    "dataset_doi": "10.5281/zenodo.22170495",
+    "software_doi": "10.5281/zenodo.22171275",
+    "license": "CC BY 4.0",
+    "author": "Pontus Fyhr"
+  },
+  "density_reference": "per-roll summary at D~1.0; profile sigma_grain_common interpolated to D=1.0",
+  "profiles": {
+    "hp5-plus-ei1600-1pass": {
+      "stock": "Ilford HP5 Plus",
+      "exposure_index": "1600",
+      "developer": "lab, push +2",
+      "n_frames": 114,
+      "n_rolls": 3,
+      "scan_software": [
+        "VueScan 9 a64 (9.8.46)"
+      ],
+      "per_roll_sigma_d_at_1_0": {
+        "n": 3,
+        "min": 0.111916,
+        "median": 0.119782,
+        "max": 0.123617
+      },
+      "per_roll_sigma_sqrt_area_at_1_0": {
+        "n": 3,
+        "min": 0.184056,
+        "median": 0.185274,
+        "max": 0.218562
+      },
+      "profile_sigma_grain_common_at_1_0": 0.117971,
+      "source_file": "grainifier/profiles/hp5-plus-ei1600-1pass.json"
+    },
+    "hp5-plus-ei1600": {
+      "stock": "Ilford HP5 Plus",
+      "exposure_index": "1600",
+      "developer": "lab, push +2 (mixed 1- and 3-pass scans)",
+      "n_frames": 494,
+      "n_rolls": 13,
+      "scan_software": [
+        "VueScan 9 a64 (9.8.46)",
+        "VueScan 9 a64 (9.8.49)",
+        "VueScan 9 a64 (9.8.50)",
+        "VueScan 9 a64 (9.8.53)",
+        "VueScan 9 a64 (9.8.54)",
+        "VueScan 9 a64 (9.8.55)",
+        "VueScan 9 a64 (9.8.56)"
+      ],
+      "per_roll_sigma_d_at_1_0": {
+        "n": 13,
+        "min": 0.06679,
+        "median": 0.091156,
+        "max": 0.123617
+      },
+      "per_roll_sigma_sqrt_area_at_1_0": {
+        "n": 13,
+        "min": 0.129009,
+        "median": 0.186811,
+        "max": 0.229791
+      },
+      "profile_sigma_grain_common_at_1_0": 0.090247,
+      "source_file": "grainifier/profiles/hp5-plus-ei1600.json"
+    },
+    "bwxx-1pass": {
+      "stock": "Kodak Double-X 5222",
+      "exposure_index": "250",
+      "developer": "lab, normal",
+      "n_frames": 124,
+      "n_rolls": 4,
+      "scan_software": [
+        "VueScan 9 a64 (9.8.46)"
+      ],
+      "per_roll_sigma_d_at_1_0": {
+        "n": 4,
+        "min": 0.087165,
+        "median": 0.10159,
+        "max": 0.135107
+      },
+      "per_roll_sigma_sqrt_area_at_1_0": {
+        "n": 4,
+        "min": 0.141009,
+        "median": 0.147195,
+        "max": 0.214543
+      },
+      "profile_sigma_grain_common_at_1_0": 0.108284,
+      "source_file": "grainifier/profiles/bwxx-1pass.json"
+    },
+    "bwxx": {
+      "stock": "Kodak Double-X 5222",
+      "exposure_index": "250",
+      "developer": "lab, normal (mixed 1- and 3-pass scans)",
+      "n_frames": 197,
+      "n_rolls": 6,
+      "scan_software": [
+        "VueScan 9 a64 (9.8.46)",
+        "VueScan 9 a64 (9.8.55)",
+        "VueScan 9 a64 (9.8.56)"
+      ],
+      "per_roll_sigma_d_at_1_0": {
+        "n": 6,
+        "min": 0.057068,
+        "median": 0.090686,
+        "max": 0.135107
+      },
+      "per_roll_sigma_sqrt_area_at_1_0": {
+        "n": 6,
+        "min": 0.135007,
+        "median": 0.144116,
+        "max": 0.214543
+      },
+      "profile_sigma_grain_common_at_1_0": 0.080518,
+      "source_file": "grainifier/profiles/bwxx.json"
+    },
+    "bwxx-push2": {
+      "stock": "Kodak Double-X 5222",
+      "exposure_index": "1000",
+      "developer": "lab, push +2 (3-pass scans)",
+      "n_frames": 37,
+      "n_rolls": 1,
+      "scan_software": [
+        "VueScan 9 a64 (9.8.55)"
+      ],
+      "per_roll_sigma_d_at_1_0": {
+        "n": 1,
+        "min": 0.099723,
+        "median": 0.099723,
+        "max": 0.099723
+      },
+      "per_roll_sigma_sqrt_area_at_1_0": {
+        "n": 1,
+        "min": 0.182843,
+        "median": 0.182843,
+        "max": 0.182843
+      },
+      "profile_sigma_grain_common_at_1_0": 0.097528,
+      "source_file": "grainifier/profiles/bwxx-push2.json"
+    }
+  },
+  "comparisons": {
+    "ilford_hp5_plus": {
+      "single_pass_profile": "hp5-plus-ei1600-1pass",
+      "mixed_pass_profile": "hp5-plus-ei1600",
+      "single_pass_sigma_at_1_0": 0.117971,
+      "mixed_pass_sigma_at_1_0": 0.090247,
+      "mixed_over_single_per_pixel_sigma": 0.765,
+      "single_pass_roll_sigma_d_at_1_0": {
+        "n": 3,
+        "min": 0.111916,
+        "median": 0.119782,
+        "max": 0.123617
+      },
+      "single_pass_roll_sigma_sqrt_area_at_1_0": {
+        "n": 3,
+        "min": 0.184056,
+        "median": 0.185274,
+        "max": 0.218562
+      },
+      "added_rolls": 10,
+      "added_roll_sigma_d_at_1_0": {
+        "n": 10,
+        "min": 0.06679,
+        "median": 0.08585,
+        "max": 0.098954
+      },
+      "added_roll_sigma_sqrt_area_at_1_0": {
+        "n": 10,
+        "min": 0.129009,
+        "median": 0.186869,
+        "max": 0.229791
+      },
+      "mixed_over_single_aperture_invariant_median": 1.0083
+    },
+    "cinestill_bwxx": {
+      "single_pass_profile": "bwxx-1pass",
+      "mixed_pass_profile": "bwxx",
+      "single_pass_sigma_at_1_0": 0.108284,
+      "mixed_pass_sigma_at_1_0": 0.080518,
+      "mixed_over_single_per_pixel_sigma": 0.7436,
+      "single_pass_roll_sigma_d_at_1_0": {
+        "n": 4,
+        "min": 0.087165,
+        "median": 0.10159,
+        "max": 0.135107
+      },
+      "single_pass_roll_sigma_sqrt_area_at_1_0": {
+        "n": 4,
+        "min": 0.141009,
+        "median": 0.147195,
+        "max": 0.214543
+      },
+      "added_rolls": 2,
+      "added_roll_sigma_d_at_1_0": {
+        "n": 2,
+        "min": 0.057068,
+        "median": 0.058108,
+        "max": 0.059148
+      },
+      "added_roll_sigma_sqrt_area_at_1_0": {
+        "n": 2,
+        "min": 0.135007,
+        "median": 0.138461,
+        "max": 0.141916
+      },
+      "mixed_over_single_aperture_invariant_median": 0.9791
+    }
+  },
+  "three_pass_registration_blur_um": {
+    "x": 2.7,
+    "y": 3.2,
+    "source": "grainifier docs/research-notes.md (2026-08-29): separable-Gaussian fit of 3-pass vs 1-pass HP5 spectra, sigma 0.42 px (x) and 0.50 px (y) at 6.35 um/px."
+  },
+  "extra_scan_softness_control_um": {
+    "min": 0.0,
+    "max": 8.0,
+    "covers_three_pass_blur": true
+  },
+  "conclusion": "The clean single-pass profiles stay the calibration reference. The combined profiles add 3-pass rolls; their per-pixel sigma is ~25% lower while sigma*sqrt(correlation area) stays within ~3%, consistent with registration blur rather than weaker emulsion grain. The 0-8 um extra scan softness control covers the measured 2.7 x 3.2 um blur."
+}

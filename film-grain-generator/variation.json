@@ -248,5 +248,40 @@
     "size_variation_coeff": 0.5,
     "opacity_variation": 0.55,
     "notes": "RMS 6.0; aerial polyester-base emulsion processed AP 70 / C-41 at 3:17."
+  },
+  "Fuji Sensia 400": {
+    "size_variation_coeff": 0.6,
+    "opacity_variation": 0.7,
+    "notes": "RMS 13; ISO 400 consumer E-6 slide film. Slide dye layers give moderate size/opacity spread[65]."
+  },
+  "Fuji Astia 100F": {
+    "size_variation_coeff": 0.5,
+    "opacity_variation": 0.6,
+    "notes": "RMS 7; Astia's soft-contrast E-6 emulsion keeps grain and dye-cloud variation fine[65]."
+  },
+  "Fuji Superia 1600": {
+    "size_variation_coeff": 0.7,
+    "opacity_variation": 1.0,
+    "notes": "RMS 7; high-speed Sigma-grain colour negative. Dye-cloud variability rises with ISO despite fine published RMS[68]."
+  },
+  "Fuji Superia 200": {
+    "size_variation_coeff": 0.6,
+    "opacity_variation": 0.6,
+    "notes": "RMS 4; consumer FUJICOLOR Superia 200 with conventional/sigma grain gives moderate size and opacity spread[63]."
+  },
+  "Fuji Pro 800Z": {
+    "size_variation_coeff": 0.5,
+    "opacity_variation": 0.6,
+    "notes": "RMS 5; professional ISO 800 negative; moderate grain variation at high speed[64]."
+  },
+  "Kodak Ektachrome E100VS": {
+    "size_variation_coeff": 0.5,
+    "opacity_variation": 0.65,
+    "notes": "Diffuse rms 11 (gross D=1.0, 48 um); T-GRAIN E-6 slide film with fine grain[33]."
+  },
+  "Kodak Ektachrome E200": {
+    "size_variation_coeff": 0.55,
+    "opacity_variation": 0.65,
+    "notes": "Diffuse rms 12 (gross D=1.0, 48 um); ISO 200 T-GRAIN slide film; push processing documented to EI 800[33]."
   }
 }

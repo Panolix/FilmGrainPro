@@ -35,11 +35,12 @@ fn grain_index(model: Option<&GrainModel>, iso: u32) -> f32 {
                 let (lo, hi) = match metric {
                     "pgi" => (24.0, 48.0),
                     _ => match g.scale.as_deref() {
-                        Some("fuji_colneg_rms_48um" | "agfa_colneg_rms_48um") => (3.0, 5.0),
+                        Some("fuji_colneg_rms_48um" | "agfa_colneg_rms_48um") => (3.0, 7.0),
                         // Digitized Kodak VISION3 H-1 green-channel RMS values at
                         // D-min+1.0 span 4.36 (50D) .. 5.97 (250D) .. 7.03 (500T).
-                        Some("kodak_mp_neg_rms_48um") => (4.0, 8.0),
-                        Some("reverse_rms_48um" | "agfa_reverse_rms_48um") => (6.0, 12.0),
+                        // The catalogue also places Aerocolor IV (8.5) here.
+                        Some("kodak_mp_neg_rms_48um") => (4.0, 8.5),
+                        Some("reverse_rms_48um" | "agfa_reverse_rms_48um") => (6.0, 13.0),
                         Some("ilford_bw_rms_48um") => (6.0, 22.0),
                         _ => (6.0, 22.0), // B&W RMS and third-party estimates
                     },
@@ -1380,6 +1381,44 @@ struct FilmInfo {
     measured_profile: Option<String>,
     measured_curves: Option<String>,
     measured_development: Option<String>,
+    developer_study: Option<String>,
+}
+
+fn fmt_pass_uncertainty(u: &PassUncertainty) -> String {
+    let mut parts = Vec::new();
+    if let (Some(rolls), Some(r)) = (u.single_pass_rolls, &u.sigma_d_at_1_0) {
+        let noun = if rolls == 1 { "roll" } else { "rolls" };
+        parts.push(format!(
+            "single-pass roll spread at D≈1.0: σ_D {:.4}–{:.4} ({rolls} {noun}, median {:.4})",
+            r.min, r.max, r.median
+        ));
+    }
+    if let Some(r) = &u.sigma_sqrt_area_at_1_0 {
+        parts.push(format!("σ√A {:.4}–{:.4}", r.min, r.max));
+    }
+    if let Some(b) = &u.three_pass_blur_um {
+        parts.push(format!(
+            "three-pass registration blur σ_x {:.1} / σ_y {:.1} µm",
+            b.x, b.y
+        ));
+    }
+    let mut out = String::new();
+    if !parts.is_empty() {
+        out.push_str(" · ");
+        out.push_str(&parts.join("; "));
+    }
+    if let Some(note) = &u.note {
+        out.push_str(" · ");
+        out.push_str(note);
+    }
+    out
+}
+
+fn corroboration_label(id: &str) -> &str {
+    match id {
+        "fuji_af3_207u" => "Fujifilm Professional Data Guide AF3-207U",
+        other => other,
+    }
 }
 
 fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
@@ -1387,7 +1426,7 @@ fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
     let value = g.get("value")?.as_f64()?;
     let scale = g.get("scale").and_then(|v| v.as_str()).unwrap_or("");
     let conf = g.get("confidence").and_then(|v| v.as_str()).unwrap_or("");
-    let label = if metric == "pgi" {
+    let mut label = if metric == "pgi" {
         let print_size = g
             .get("print_size_in")
             .and_then(|v| v.as_str())
@@ -1443,6 +1482,16 @@ fn fmt_graininess(g: &serde_json::Value) -> Option<String> {
             format!("RMS {} ({}, {})", value, origin, parts.join(", "))
         }
     };
+    if let Some(extra) = g.get("corroborating_sources").and_then(|v| v.as_array()) {
+        let names: Vec<&str> = extra
+            .iter()
+            .filter_map(|v| v.as_str())
+            .map(corroboration_label)
+            .collect();
+        if !names.is_empty() {
+            label.push_str(&format!(" · confirmed by {}", names.join(", ")));
+        }
+    }
     Some(if conf == "datasheet" {
         label
     } else {
@@ -1700,8 +1749,10 @@ async fn get_film_info(film_name: String) -> Result<FilmInfo, String> {
                     .and_then(fmt_resolving),
                 measured_profile: measured_profiles().ok().and_then(|mp| {
                     mp.scan_profiles.get(&film_name).map(|p| {
+                        let uncertainty =
+                            p.pass_uncertainty.as_ref().map(fmt_pass_uncertainty).unwrap_or_default();
                         format!(
-                            "{} EI {} ({}, {} frames / {} flat patches, {} @ {:.0} dpi, peak σ_D {:.4}) — {} · {} · {}",
+                            "{} EI {} ({}, {} frames / {} flat patches, {} @ {:.0} dpi, peak σ_D {:.4}) — {} · {} · {}{}",
                             p.stock,
                             p.exposure_index,
                             p.developer,
@@ -1712,9 +1763,13 @@ async fn get_film_info(film_name: String) -> Result<FilmInfo, String> {
                             p.peak_sigma_grain_d.unwrap_or(0.0),
                             p.license,
                             p.attribution,
-                            p.note
+                            p.note,
+                            uncertainty
                         )
                     })
+                }),
+                developer_study: grain_models().ok().and_then(|models| {
+                    simulation::developer_study_summary(&film_name, models.get(&film_name)?)
                 }),
                 measured_curves: stochastic_grain::resolve_h1_curve(&film_name).and_then(|curve| {
                     let [r, g, b] = simulation::rgb_reference(&film_name)?;
@@ -1740,6 +1795,7 @@ async fn get_film_info(film_name: String) -> Result<FilmInfo, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 fn main() {
+    std::thread::spawn(simulation::warm_gpu);
     tauri::Builder::default()
         .manage(AppState::default())
         .manage(studio::Studio::default())

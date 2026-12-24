@@ -213,7 +213,8 @@ export class FilmGrainGenerator {
                 Resolving: 'resolving_power',
                 MeasuredProfile: 'measured_profile',
                 MeasuredCurves: 'measured_curves',
-                MeasuredDevelopment: 'measured_development'
+                MeasuredDevelopment: 'measured_development',
+                DeveloperStudy: 'developer_study'
             };
             for (const [suffix, key] of Object.entries(fields)) {
                 const field = el(`filmInfo${suffix}`);

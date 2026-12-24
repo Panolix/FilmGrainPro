@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build a sourced grain-characterisation dataset for the 50 film stocks in the app.
+Build a sourced grain-characterisation dataset for the 57 film stocks in the app.
 
 Outputs:
   - tools/grain_data.json : per-film grain model data with a source reference per field
@@ -333,7 +333,17 @@ SOURCES.update({
     'fuji_af3_207u': {
         'title': 'Fujifilm Professional Film Data Guide AF3-207U',
         'url': 'https://asset.fujifilm.com/www/us/files/2020-03/3ab271f46f8d71c7e4c91bcedb7de050/ProfessionalFilmDataGuide.pdf',
-        'provides': 'Diffuse RMS granularity at D-min + 1.0 (48 um aperture, 12x): Fujichrome Provia 400F 13 (same value reported for Sensia 400).',
+        'provides': 'Technical data pp. 48-69 (48 um aperture, 12x, density 1.0 above minimum): confirms Velvia 50 9; Velvia 100 / 100F 8; Provia 100F 8; Astia 100F 7; Provia 400F and Sensia 400 13; Pro 160S / 160C 3; NPL 160 4; Pro 400H 4; Pro 800Z 5; Superia 100 4; Superia 200 4; Superia X-TRA 400 4; True Definition 400 5; Superia X-TRA 800 5; Superia 1600 7, plus resolving power. pp. 72-78: Neopan 400/1600 exposure-index ranges.',
+    },
+    'kodak_e163': {
+        'title': 'KODAK PROFESSIONAL EKTACHROME Film E100VS - Technical Data E-163 (September 2005)',
+        'url': 'https://125px.com/docs/film/kodak/e163-Ektachrome_E100VS.pdf',
+        'provides': 'Diffuse rms granularity 11 (gross diffuse visual D=1.0, 48 um aperture, 12x); T-GRAIN emulsion; vivid VS palette; no reciprocity correction 1/10,000-10 s.',
+    },
+    'kodak_e28': {
+        'title': 'KODAK PROFESSIONAL EKTACHROME Film E200 - Technical Data E-28 (September 2005)',
+        'url': 'https://125px.com/docs/film/kodak/e28-Ektachrome_E200.pdf',
+        'provides': 'Diffuse rms granularity 12 (gross diffuse visual D=1.0, 48 um aperture, 12x); T-GRAIN emulsion; push-processing table to EI 800 (EI 320/640/800 at push 1/2/3); no reciprocity correction 1/10,000-10 s.',
     },
 })
 
@@ -947,6 +957,91 @@ FILMS = [
         "hal": False,
         "note": "Agfa Aviphot Color X100 PE1 technical data (2004-06-15): 48 um diffuse RMS 6.0 at visual diffuse D=1.0, 5500 K daylight, AP 70 / C-41 3:17. Unmasked aerial film on a 0.10 mm polyester base; density basis assumed net.",
     },
+    # ---- Additional datasheet-verified stocks (2026-12) ------------------
+    {
+        "name": "Fuji Sensia 400",
+        "type": "color_rev",
+        "iso": 400,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 13, "reverse_rms_48um", "fuji_af3_207u"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "FUJICHROME Sensia 400 [RH] consumer E-6 slide film; AF3-207U technical data: diffuse RMS 13 at 1.0 above minimum density (48 um, 12x), resolving power 55/135 lines/mm.",
+    },
+    {
+        "name": "Fuji Astia 100F",
+        "type": "color_rev",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 7, "reverse_rms_48um", "fuji_af3_207u"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "low",
+        "hal": False,
+        "note": "FUJICHROME Astia 100F [RAP100F]: subdued colour and softest tone among 100F films; AF3-207U reports RMS 7 (48 um, 1.0 above minimum density), resolving power 60/140 lines/mm, and push processing up to +2 stops.",
+    },
+    {
+        "name": "Fuji Superia 1600",
+        "type": "color_neg",
+        "iso": 1600,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 7, "fuji_colneg_rms_48um", "fuji_af3_207u"),
+        "conf": "datasheet",
+        "cluster": "heavy",
+        "contrast": "medium-high",
+        "hal": False,
+        "note": "FUJICOLOR SUPERIA 1600 [CU] export-market high-speed film; AF3-207U: diffuse RMS 7 at 1.0 above minimum density (48 um, 12x), resolving power 50/125 lines/mm. Same published values as the Japan-market Natura 1600 bulletin; kept as a separate export-catalogue entry.",
+    },
+    {
+        "name": "Fuji Superia 200",
+        "type": "color_neg",
+        "iso": 200,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 4, "fuji_colneg_rms_48um", "fuji_af3_207u"),
+        "conf": "datasheet",
+        "cluster": "light",
+        "contrast": "medium",
+        "hal": False,
+        "note": "FUJICOLOR SUPERIA 200 [CA] consumer colour negative; AF3-207U: diffuse RMS 4 at 1.0 above minimum density (48 um, 12x), resolving power 50/125 lines/mm.",
+    },
+    {
+        "name": "Fuji Pro 800Z",
+        "type": "color_neg",
+        "iso": 800,
+        "morph": "sigma",
+        "grain": ("rms_diffuse", 5, "fuji_colneg_rms_48um", "fuji_af3_207u"),
+        "conf": "datasheet",
+        "cluster": "moderate",
+        "contrast": "medium",
+        "hal": False,
+        "note": "FUJICOLOR PRO 800Z PROFESSIONAL [PRO 800Z]; AF3-207U: diffuse RMS 5 at 1.0 above minimum density (48 um, 12x), resolving power 50/115 lines/mm.",
+    },
+    {
+        "name": "Kodak Ektachrome E100VS",
+        "type": "color_rev",
+        "iso": 100,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 11, "reverse_rms_48um", "kodak_e163"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "high",
+        "hal": False,
+        "note": "KODAK PROFESSIONAL EKTACHROME Film E100VS, E-163 (September 2005): diffuse rms 11 at gross diffuse visual D=1.0 (48 um aperture, 12x); T-GRAIN emulsion; vivid 'VS' palette; no reciprocity correction 1/10,000-10 s.",
+    },
+    {
+        "name": "Kodak Ektachrome E200",
+        "type": "color_rev",
+        "iso": 200,
+        "morph": "tabular",
+        "grain": ("rms_diffuse", 12, "reverse_rms_48um", "kodak_e28"),
+        "conf": "datasheet",
+        "cluster": "none",
+        "contrast": "medium",
+        "hal": False,
+        "note": "KODAK PROFESSIONAL EKTACHROME Film E200, E-28 (September 2005): diffuse rms 12 at gross diffuse visual D=1.0 (48 um aperture, 12x); T-GRAIN emulsion; push table gives EI 320/640/800; no reciprocity correction 1/10,000-10 s.",
+    },
 ]
 
 # ---------------------------------------------------------------------------
@@ -978,6 +1073,18 @@ PUSH = {
         "ei": [400, 800, 1600, 3200],
         "stops": 3,
         "src": "cinestill_400d",
+    },
+    "Fuji Astia 100F": {
+        "rated": 100,
+        "ei": [100, 200, 400],
+        "stops": 2,
+        "src": "fuji_af3_207u",
+    },
+    "Kodak Ektachrome E200": {
+        "rated": 200,
+        "ei": [200, 320, 640, 800],
+        "stops": 2,
+        "src": "kodak_e28",
     },
 }
 EI_RANGE = {
@@ -1035,6 +1142,11 @@ RESOLVING = {
     "Fuji C200": (50, 125),
     "Fuji Natura 1600": (50, 125),
     "Kodak T-Max P3200": (40, 125),
+    "Fuji Sensia 400": (55, 135),
+    "Fuji Astia 100F": (60, 140),
+    "Fuji Superia 1600": (50, 125),
+    "Fuji Superia 200": (50, 125),
+    "Fuji Pro 800Z": (50, 115),
 }
 
 # Long/short-exposure (reciprocity) compensation, where the datasheet is explicit.
@@ -1078,6 +1190,14 @@ RECIPROCITY = {
     "Kodak Vision3 250D": {
         "note": "no adjustment 1/1000-1s",
         "source": "kodak_vision3_250d",
+    },
+    "Kodak Ektachrome E100VS": {
+        "note": "no correction 1/10,000-10 s",
+        "source": "kodak_e163",
+    },
+    "Kodak Ektachrome E200": {
+        "note": "no correction 1/10,000-10 s",
+        "source": "kodak_e28",
     },
 }
 
@@ -1184,6 +1304,23 @@ conditions = {
     'Agfacolor Vista 200': 'Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen',
     'Agfacolor Vista 400': 'Diffuse visual D=1.0, daylight; base subtraction not stated, assumed net; pre-2005 Leverkusen',
     'Agfa Aviphot Color X100 PE1': '5500 K daylight; diffuse visual D=1.0; base subtraction not stated, assumed net; unmasked polyester base, 3:17 AP 70 / C-41',
+    'Fuji Sensia 400': 'AF3-207U: D=1.0 above minimum, 48 µm, 12×, E-6/CR-56; resolving power 55/135',
+    'Fuji Astia 100F': 'AF3-207U: D=1.0 above minimum, 48 µm, 12×, E-6/CR-56; resolving power 60/140',
+    'Fuji Superia 1600': 'AF3-207U: D=1.0 above minimum, 48 µm, 12×, C-41/CN-16; resolving power 50/125',
+    'Fuji Superia 200': 'AF3-207U: D=1.0 above minimum, 48 µm, 12×, C-41/CN-16; resolving power 50/125',
+    'Fuji Pro 800Z': 'AF3-207U: D=1.0 above minimum, 48 µm, 12×, C-41; resolving power 50/115',
+    'Kodak Ektachrome E100VS': 'E-163 (Sept 2005): gross diffuse visual D=1.0, 48 µm, 12×, E-6',
+    'Kodak Ektachrome E200': 'E-28 (Sept 2005): gross diffuse visual D=1.0, 48 µm, 12×, E-6; push to EI 800',
+}
+# Existing stocks whose granularity is independently repeated in AF3-207U.
+CORROBORATION = {
+    'Fuji Velvia 50': ['fuji_af3_207u'],
+    'Fuji Velvia 100': ['fuji_af3_207u'],
+    'Fuji Provia 100F': ['fuji_af3_207u'],
+    'Fuji Pro 160S': ['fuji_af3_207u'],
+    'Fuji Pro 400H': ['fuji_af3_207u'],
+    'Fuji Superia 400': ['fuji_af3_207u'],
+    'Fujicolor Superia X-TRA 800': ['fuji_af3_207u'],
 }
 films = {}
 for f in FILMS:
@@ -1248,7 +1385,10 @@ for f in FILMS:
             measurement['upper_bound_exclusive'] = 25
         if name in LARGER_PRINT_PGI:
             measurement['pgi_8x10'], measurement['pgi_16x20'] = LARGER_PRINT_PGI[name]
-    elif name in ('Kodak Ektachrome E100', 'Fuji Velvia 100'):
+    elif name in (
+        'Kodak Ektachrome E100', 'Fuji Velvia 100',
+        'Kodak Ektachrome E100VS', 'Kodak Ektachrome E200',
+    ):
         measurement.update(at_density=1.0, aperture_um=48, density_basis="gross")
     elif name in (
         'Kodak Tri-X 400', 'Kodak T-Max 100', 'Kodak T-Max 400', 'Kodak T-Max P3200',
@@ -1269,17 +1409,21 @@ for f in FILMS:
     if name in conditions:
         measurement['conditions'] = conditions[name]
 
+    graininess = {
+        "metric": metric,
+        "value": value,
+        "scale": scale,
+        **measurement,
+        "source": src,
+        "confidence": f["conf"],
+    }
+    if name in CORROBORATION:
+        graininess["corroborating_sources"] = CORROBORATION[name]
+
     films[name] = {
         "type": f["type"],
         "iso": f["iso"],
-        "graininess": {
-            "metric": metric,
-            "value": value,
-            "scale": scale,
-            **measurement,
-            "source": src,
-            "confidence": f["conf"],
-        },
+        "graininess": graininess,
         "resolving_power_lines_mm": (
             {
                 "toc_1_6_to_1": rp[0],
@@ -1462,6 +1606,8 @@ def check_source(ref, path):
 
 for name, f in out["films"].items():
     check_source(f["graininess"]["source"], f"{name}.graininess.source")
+    for ref in f["graininess"].get("corroborating_sources", []):
+        check_source(ref, f"{name}.graininess.corroborating_sources")
     if f["resolving_power_lines_mm"]:
         check_source(f["resolving_power_lines_mm"]["source"], f"{name}.resolving_power.source")
     check_source(f["morphology"]["source"], f"{name}.morphology.source")

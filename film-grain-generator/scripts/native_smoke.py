@@ -135,7 +135,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         // Catalogue and measured-series panels.
         const stocks = [...el('filmStock').options].map((o) => o.value);
         out.stockCount = stocks.length;
-        if (stocks.length !== 50 || !stocks.includes('Kodak Aerocolor IV 2460') || !stocks.includes('Agfacolor Vista 200')) {
+        if (stocks.length !== 57 || !stocks.includes('Kodak Aerocolor IV 2460') || !stocks.includes('Agfacolor Vista 200') || !stocks.includes('Fuji Sensia 400') || !stocks.includes('Kodak Ektachrome E200')) {
             throw Error('catalogue count/entries: ' + stocks.length);
         }
         await change('filmStock', 'Kodak Aerocolor IV 2460');

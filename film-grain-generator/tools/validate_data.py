@@ -49,7 +49,7 @@ sets = {
     "imagecolors.json": set(imagecolors),
 }
 base = sets["fixed.json"]
-check(len(base) == 50, f"expected 50 films, found {len(base)} in fixed.json")
+check(len(base) == 57, f"expected 57 films, found {len(base)} in fixed.json")
 for label, names in sets.items():
     check(names == base, f"{label} film keys differ: missing={sorted(base - names)} extra={sorted(names - base)}")
 
@@ -83,6 +83,8 @@ for name, film in grain_data["films"].items():
         refs.append(("development_series", film["development_series"].get("source")))
     if film.get("reciprocity"):
         refs.append(("reciprocity", film["reciprocity"].get("source")))
+    for i, ref in enumerate(film["graininess"].get("corroborating_sources", [])):
+        refs.append((f"graininess.corroborating_sources[{i}]", ref))
     for chart_name, chart in film.get("curves", {}).items():
         refs.append((f"curves.{chart_name}", chart.get("source")))
     for field, ref in refs:
@@ -108,9 +110,18 @@ for name, film in grain_data["films"].items():
         check(graininess.get("aperture_um") is None and graininess.get("at_density") is None,
               f"{name}: motion-picture fact sheet does not specify aperture/density")
     if graininess.get('aperture_um') is not None:
-        basis = 'gross' if name in ('Kodak Ektachrome E100', 'Fuji Velvia 100') else 'net'
+        basis = 'gross' if name in (
+            'Kodak Ektachrome E100', 'Fuji Velvia 100',
+            'Kodak Ektachrome E100VS', 'Kodak Ektachrome E200',
+        ) else 'net'
         check(graininess.get('density_basis') == basis and graininess.get('at_density') == 1.0,
               f'{name}: check 48 µm reference density and basis')
+    if 'corroborating_sources' in graininess:
+        extra = graininess['corroborating_sources']
+        check(isinstance(extra, list) and extra and len(extra) == len(set(extra)),
+              f'{name}: corroborating_sources must be a non-empty unique list')
+        check(graininess.get('source') not in extra,
+              f'{name}: primary source must not repeat as corroboration')
     if name == 'CineStill BwXX':
         check(graininess.get('value') == 14 and g_conf == 'derived' and graininess.get('source') == 'kodak_5222',
               'BwXX must identify its Kodak H-1-5222 parent measurement')
@@ -242,6 +253,72 @@ for profile in [*profiles['scan_profiles'].values(), *profiles['reference_scan_p
         check(abs(b['sigma']-bins[b['d']]['sigma_grain_common']) < 1e-5, f'{name}: amplitude mismatch')
         last = b['d']
     check(len(kernels[name]) >= 20, f'{name}: incomplete density profile')
+
+# Single-pass calibration validation from grainifier per-roll / mixed-pass stats.
+pass_uncertainty = read_json(os.path.join(HERE, 'scan_pass_uncertainty.json'))
+unc_source = pass_uncertainty['source']
+check(pass_uncertainty['schema_version'] == 1
+      and unc_source['dataset_doi'] == '10.5281/zenodo.22170495'
+      and unc_source['license'] == 'CC BY 4.0'
+      and len(unc_source['revision']) == 40,
+      'scan_pass_uncertainty: invalid source metadata')
+blur = pass_uncertainty['three_pass_registration_blur_um']
+softness = pass_uncertainty['extra_scan_softness_control_um']
+check(blur['x'] == 2.7 and blur['y'] == 3.2 and softness['min'] == 0.0
+      and softness['max'] >= blur['y'] and softness['covers_three_pass_blur'],
+      'scan_pass_uncertainty: softness control must cover measured three-pass blur')
+for key in ('ilford_hp5_plus', 'cinestill_bwxx'):
+    cmp = pass_uncertainty['comparisons'][key]
+    check(0.65 <= cmp['mixed_over_single_per_pixel_sigma'] <= 0.85,
+          f'scan_pass_uncertainty.{key}: mixed/single per-pixel sigma out of range')
+    check(0.90 <= cmp['mixed_over_single_aperture_invariant_median'] <= 1.10,
+          f'scan_pass_uncertainty.{key}: aperture-invariant median drifted')
+    check(cmp['added_rolls'] > 0, f'scan_pass_uncertainty.{key}: missing mixed-pass rolls')
+
+
+def check_range_fields(actual, expected, path):
+    check(isinstance(actual, dict) and all(k in actual for k in ('min', 'median', 'max')),
+          f'{path}: missing range fields')
+    if isinstance(actual, dict):
+        for field in ('min', 'median', 'max'):
+            check(abs(actual.get(field, -1) - expected[field]) < 1e-5,
+                  f'{path}.{field}: {actual.get(field)} != {expected[field]}')
+
+
+def check_pass_uncertainty(profile, expected, path, single_pass=True):
+    actual = profile.get('pass_uncertainty')
+    check(isinstance(actual, dict), f'{path}: missing pass_uncertainty')
+    if not isinstance(actual, dict):
+        return
+    check(isinstance(actual.get('note'), str) and len(actual['note']) > 20,
+          f'{path}: missing pass uncertainty note')
+    if not single_pass:
+        check('single_pass_rolls' not in actual and 'sigma_d_at_1_0' not in actual,
+              f'{path}: three-pass reference must not claim single-pass roll statistics')
+        return
+    roll_stat = expected['single_pass_roll_sigma_d_at_1_0']
+    area_stat = expected['single_pass_roll_sigma_sqrt_area_at_1_0']
+    check(actual.get('single_pass_rolls') == roll_stat['n'], f'{path}: roll count mismatch')
+    check_range_fields(actual.get('sigma_d_at_1_0'), roll_stat,
+                       f'{path}.sigma_d_at_1_0')
+    check_range_fields(actual.get('sigma_sqrt_area_at_1_0'), area_stat,
+                       f'{path}.sigma_sqrt_area_at_1_0')
+    check(actual.get('three_pass_blur_um') == {'x': blur['x'], 'y': blur['y']},
+          f'{path}: three-pass blur mismatch')
+
+
+hp5 = pass_uncertainty['comparisons']['ilford_hp5_plus']
+bwxx = pass_uncertainty['comparisons']['cinestill_bwxx']
+check_pass_uncertainty(profiles['scan_profiles']['Ilford HP5 Plus'], hp5,
+                       'scan_profiles.Ilford HP5 Plus')
+check_pass_uncertainty(profiles['scan_profiles']['CineStill BwXX'], bwxx,
+                       'scan_profiles.CineStill BwXX')
+check_pass_uncertainty(profiles['reference_scan_profiles']['Kodak Double-X 5222 (EI 250)'],
+                       bwxx, 'reference_scan_profiles.Kodak Double-X 5222 (EI 250)')
+check_pass_uncertainty(profiles['reference_scan_profiles']['Kodak Double-X 5222 (EI 1000 push +2)'],
+                       pass_uncertainty['profiles']['bwxx-push2'],
+                       'reference_scan_profiles.Kodak Double-X 5222 (EI 1000 push +2)',
+                       single_pass=False)
 dyes = read_json(os.path.join(ROOT, 'dye_response.json'))
 check(dyes == build(), 'Dye coefficients have changed: run python3 tools/build_dye_response.py')
 check(dyes.keys() == profiles['datasheet_granularity_curves'].keys(), 'Missing VISION3 dye response')
