@@ -6,7 +6,7 @@ use super::{class_weight, compute_aging_effects, grain_index, push_response, Gra
 use image::{ImageBuffer, Luma, Rgba};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, sync::OnceLock};
+use std::{cell::RefCell, collections::HashMap, sync::OnceLock};
 
 mod gpu;
 mod halation;
@@ -1234,16 +1234,47 @@ fn pixel_noise<const C: usize>(
     (noise, stride)
 }
 
-fn pixel_noise_planar<const C: usize>(
+#[derive(Default)]
+struct FieldScratch {
+    noise: Vec<f32>,
+    horizontal: Vec<f32>,
+}
+
+thread_local! {
+    // Per-worker reusable scratch for the temporary noise/horizontal planes
+    // (the large allocations that dominated CPU field-setup time).
+    static FIELD_SCRATCH: RefCell<FieldScratch> = const {
+        RefCell::new(FieldScratch {
+            noise: Vec::new(),
+            horizontal: Vec::new(),
+        })
+    };
+    // Per-worker pool for completed layer fields; three buffers cover the
+    // layers live together while a block is sampled.
+    static FIELD_POOL: RefCell<Vec<Vec<f32>>> = const { RefCell::new(Vec::new()) };
+}
+
+#[allow(clippy::uninit_vec)]
+fn resize_uninit(buffer: &mut Vec<f32>, len: usize) {
+    buffer.clear();
+    buffer.reserve(len);
+    // SAFETY: every call site writes all `len` elements of the active region
+    // before reading them (noise is filled by fill_noise_planar, horizontal
+    // and field planes by their convolution passes).
+    unsafe { buffer.set_len(len) };
+}
+
+fn fill_noise_planar<const C: usize>(
+    noise: &mut [f32],
     width: usize,
     y: usize,
     rows: usize,
     radius: i32,
     seed: u32,
-) -> (Vec<f32>, usize) {
+) -> usize {
     let stride = width + 2 * radius as usize;
     let height = rows + 2 * radius as usize;
-    let mut noise = vec![0f32; C * height * stride];
+    debug_assert_eq!(noise.len(), C * height * stride);
     let table = normal_table();
     for ch in 0..C {
         let layer_seed = u64::from(seed) + ch as u64 * 0x100000001;
@@ -1260,7 +1291,161 @@ fn pixel_noise_planar<const C: usize>(
             }
         }
     }
-    (noise, stride)
+    stride
+}
+
+// Separable field convolution kernels. The horizontal pass convolves one
+// noise row into the shared horizontal scratch; the vertical pass convolves
+// one column-row stack into an output field row. On Apple Silicon (and any
+// AArch64 target) the vector loops use NEON FMA directly: the inner tap loop
+// accumulates in registers and stores each output element once instead of
+// reloading it for every tap. The scalar fallback keeps the original loop
+// order and arithmetic on other architectures.
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn horizontal_row(src: &[f32], dst: &mut [f32], weights: &[f32]) {
+    use std::arch::aarch64::*;
+    let n = dst.len();
+    debug_assert!(src.len() + 1 >= n + weights.len());
+    let mut x = 0usize;
+    unsafe {
+        while x + 16 <= n {
+            let mut a0 = vdupq_n_f32(0.);
+            let mut a1 = vdupq_n_f32(0.);
+            let mut a2 = vdupq_n_f32(0.);
+            let mut a3 = vdupq_n_f32(0.);
+            for (k, &weight) in weights.iter().enumerate() {
+                let w = vdupq_n_f32(weight);
+                let p = src.as_ptr().add(x + k);
+                a0 = vfmaq_f32(a0, vld1q_f32(p), w);
+                a1 = vfmaq_f32(a1, vld1q_f32(p.add(4)), w);
+                a2 = vfmaq_f32(a2, vld1q_f32(p.add(8)), w);
+                a3 = vfmaq_f32(a3, vld1q_f32(p.add(12)), w);
+            }
+            let d = dst.as_mut_ptr().add(x);
+            vst1q_f32(d, a0);
+            vst1q_f32(d.add(4), a1);
+            vst1q_f32(d.add(8), a2);
+            vst1q_f32(d.add(12), a3);
+            x += 16;
+        }
+        while x < n {
+            let mut sum = 0f32;
+            for (k, &weight) in weights.iter().enumerate() {
+                sum = (*src.get_unchecked(x + k)).mul_add(weight, sum);
+            }
+            *dst.get_unchecked_mut(x) = sum;
+            x += 1;
+        }
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn vertical_row(rows: &[f32], dst: &mut [f32], weights: &[f32], add: bool) {
+    use std::arch::aarch64::*;
+    let width = dst.len();
+    debug_assert!(rows.len() >= width * weights.len());
+    let mut x = 0usize;
+    unsafe {
+        while x + 16 <= width {
+            let mut a0 = vdupq_n_f32(0.);
+            let mut a1 = vdupq_n_f32(0.);
+            let mut a2 = vdupq_n_f32(0.);
+            let mut a3 = vdupq_n_f32(0.);
+            for (k, &weight) in weights.iter().enumerate() {
+                let w = vdupq_n_f32(weight);
+                let p = rows.as_ptr().add(k * width + x);
+                a0 = vfmaq_f32(a0, vld1q_f32(p), w);
+                a1 = vfmaq_f32(a1, vld1q_f32(p.add(4)), w);
+                a2 = vfmaq_f32(a2, vld1q_f32(p.add(8)), w);
+                a3 = vfmaq_f32(a3, vld1q_f32(p.add(12)), w);
+            }
+            let d = dst.as_mut_ptr().add(x);
+            if add {
+                vst1q_f32(d, vaddq_f32(vld1q_f32(d), a0));
+                vst1q_f32(d.add(4), vaddq_f32(vld1q_f32(d.add(4)), a1));
+                vst1q_f32(d.add(8), vaddq_f32(vld1q_f32(d.add(8)), a2));
+                vst1q_f32(d.add(12), vaddq_f32(vld1q_f32(d.add(12)), a3));
+            } else {
+                vst1q_f32(d, a0);
+                vst1q_f32(d.add(4), a1);
+                vst1q_f32(d.add(8), a2);
+                vst1q_f32(d.add(12), a3);
+            }
+            x += 16;
+        }
+        while x < width {
+            let mut sum = 0f32;
+            for (k, &weight) in weights.iter().enumerate() {
+                sum = (*rows.get_unchecked(k * width + x)).mul_add(weight, sum);
+            }
+            let out = dst.get_unchecked_mut(x);
+            if add {
+                *out += sum;
+            } else {
+                *out = sum;
+            }
+            x += 1;
+        }
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn horizontal_taps(src: &[f32], dst: &mut [f32], weights: &[f32]) {
+    horizontal_row(src, dst, weights);
+}
+
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn vertical_taps(rows: &[f32], dst: &mut [f32], weights: &[f32], add: bool) {
+    vertical_row(rows, dst, weights, add);
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+fn horizontal_taps(src: &[f32], dst: &mut [f32], weights: &[f32]) {
+    let width = dst.len();
+    let mut taps = weights.iter().enumerate();
+    if let Some((k0, &weight0)) = taps.next() {
+        let values = &src[k0..k0 + width];
+        for (out, value) in dst.iter_mut().zip(values) {
+            *out = value * weight0;
+        }
+    }
+    for (k, &weight) in taps {
+        let values = &src[k..k + width];
+        for (out, value) in dst.iter_mut().zip(values) {
+            *out += value * weight;
+        }
+    }
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+fn vertical_taps(rows: &[f32], dst: &mut [f32], weights: &[f32], add: bool) {
+    let width = dst.len();
+    if !add {
+        let mut taps = weights.iter().enumerate();
+        if let Some((k0, &weight0)) = taps.next() {
+            let values = &rows[k0 * width..(k0 + 1) * width];
+            for (out, value) in dst.iter_mut().zip(values) {
+                *out = value * weight0;
+            }
+        }
+        for (k, &weight) in taps {
+            let values = &rows[k * width..(k + 1) * width];
+            for (out, value) in dst.iter_mut().zip(values) {
+                *out += value * weight;
+            }
+        }
+    } else {
+        for (k, &weight) in weights.iter().enumerate() {
+            let values = &rows[k * width..(k + 1) * width];
+            for (out, value) in dst.iter_mut().zip(values) {
+                *out += value * weight;
+            }
+        }
+    }
 }
 
 struct Resampled<const C: usize> {
@@ -1276,43 +1461,58 @@ impl<const C: usize> Resampled<C> {
         let terms = factor_kernel(&kernel, (2 * radius + 1) as usize);
         let r = radius as usize;
         let height = rows + 2 * r;
-        let (noise, stride) = pixel_noise_planar::<C>(width, y, rows, radius, seed);
+        let stride = width + 2 * r;
         let plane = width * rows;
-        let mut field = vec![0f32; C * plane];
-        let mut horizontal = vec![0f32; C * height * width];
-        for term in &terms {
-            for ch in 0..C {
-                let input_plane = ch * height * stride;
-                let horizontal_plane = ch * height * width;
-                for iy in 0..height {
-                    let src = &noise[input_plane + iy * stride..input_plane + (iy + 1) * stride];
-                    let dst = &mut horizontal
-                        [horizontal_plane + iy * width..horizontal_plane + (iy + 1) * width];
-                    dst.fill(0.);
-                    for (k, &weight) in term.horizontal.iter().enumerate() {
-                        let values = &src[k..k + width];
-                        for (out, value) in dst.iter_mut().zip(values) {
-                            *out += value * weight;
-                        }
-                    }
-                }
-            }
-            for ch in 0..C {
-                let horizontal_plane = ch * height * width;
-                let output_plane = ch * plane;
-                for oy in 0..rows {
-                    let dst =
-                        &mut field[output_plane + oy * width..output_plane + (oy + 1) * width];
-                    for (k, &weight) in term.vertical.iter().enumerate() {
-                        let values = &horizontal[horizontal_plane + (oy + k) * width
-                            ..horizontal_plane + (oy + k + 1) * width];
-                        for (out, value) in dst.iter_mut().zip(values) {
-                            *out += value * weight;
-                        }
-                    }
-                }
-            }
+        let noise_len = C * height * stride;
+        let horizontal_len = C * height * width;
+        let field_len = C * plane;
+        let mut field = FIELD_POOL
+            .with(|pool| pool.borrow_mut().pop())
+            .unwrap_or_default();
+        field.clear();
+        field.reserve(field_len);
+        if terms.is_empty() {
+            field.resize(field_len, 0.);
         }
+        // SAFETY: non-empty terms write every field element in their first
+        // vertical pass before anything reads the buffer.
+        #[allow(clippy::uninit_vec)]
+        unsafe {
+            field.set_len(field_len)
+        };
+        FIELD_SCRATCH.with(|scratch| {
+            let scratch = &mut *scratch.borrow_mut();
+            resize_uninit(&mut scratch.noise, noise_len);
+            let stride = fill_noise_planar::<C>(&mut scratch.noise, width, y, rows, radius, seed);
+            resize_uninit(&mut scratch.horizontal, horizontal_len);
+            let FieldScratch {
+                noise, horizontal, ..
+            } = scratch;
+            for (term_index, term) in terms.iter().enumerate() {
+                for ch in 0..C {
+                    let input_plane = ch * height * stride;
+                    let horizontal_plane = ch * height * width;
+                    for iy in 0..height {
+                        let src =
+                            &noise[input_plane + iy * stride..input_plane + (iy + 1) * stride];
+                        let dst = &mut horizontal
+                            [horizontal_plane + iy * width..horizontal_plane + (iy + 1) * width];
+                        horizontal_taps(src, dst, &term.horizontal);
+                    }
+                }
+                for ch in 0..C {
+                    let horizontal_plane = ch * height * width;
+                    let output_plane = ch * plane;
+                    for oy in 0..rows {
+                        let dst =
+                            &mut field[output_plane + oy * width..output_plane + (oy + 1) * width];
+                        let rows = &horizontal[horizontal_plane + oy * width
+                            ..horizontal_plane + (oy + term.vertical.len()) * width];
+                        vertical_taps(rows, dst, &term.vertical, term_index > 0);
+                    }
+                }
+            }
+        });
         Self {
             field,
             width,
@@ -1326,6 +1526,18 @@ impl<const C: usize> Resampled<C> {
         let index = (y - self.y0) * self.width + x;
         let plane = self.width * self.rows;
         std::array::from_fn(|ch| self.field[ch * plane + index])
+    }
+}
+
+impl<const C: usize> Drop for Resampled<C> {
+    fn drop(&mut self) {
+        let field = std::mem::take(&mut self.field);
+        FIELD_POOL.with(|pool| {
+            let mut pool = pool.borrow_mut();
+            if pool.len() < 3 {
+                pool.push(field);
+            }
+        });
     }
 }
 
@@ -1381,8 +1593,56 @@ impl<const C: usize> ToneField<C> {
     #[inline]
     fn sample(&self, x: usize, y: usize, tone: usize, kernels: &ProfileKernels) -> [f32; C] {
         let base = ((y - self.y0) * self.stride + x) as isize;
+        let taps = &kernels.kernels[tone];
+        if C == 1 {
+            // Mono measured profiles are the hot path. Eight independent
+            // accumulators hide FMA latency over the dense scan kernel; the
+            // unchecked pointer loads avoid a bounds check per kernel tap.
+            let mut out = [0f32; C];
+            let mut a0 = 0f32;
+            let mut a1 = 0f32;
+            let mut a2 = 0f32;
+            let mut a3 = 0f32;
+            let mut a4 = 0f32;
+            let mut a5 = 0f32;
+            let mut a6 = 0f32;
+            let mut a7 = 0f32;
+            let mut i = 0usize;
+            // SAFETY: ProfileKernels offsets are built from the same radius
+            // and stride as this block's noise plane, so every base + offset
+            // for x < width and y within rows addresses an element in noise.
+            unsafe {
+                while i + 8 <= taps.len() {
+                    let (o0, w0) = *taps.get_unchecked(i);
+                    let (o1, w1) = *taps.get_unchecked(i + 1);
+                    let (o2, w2) = *taps.get_unchecked(i + 2);
+                    let (o3, w3) = *taps.get_unchecked(i + 3);
+                    let (o4, w4) = *taps.get_unchecked(i + 4);
+                    let (o5, w5) = *taps.get_unchecked(i + 5);
+                    let (o6, w6) = *taps.get_unchecked(i + 6);
+                    let (o7, w7) = *taps.get_unchecked(i + 7);
+                    a0 += (*self.noise.get_unchecked((base + o0 as isize) as usize))[0] * w0;
+                    a1 += (*self.noise.get_unchecked((base + o1 as isize) as usize))[0] * w1;
+                    a2 += (*self.noise.get_unchecked((base + o2 as isize) as usize))[0] * w2;
+                    a3 += (*self.noise.get_unchecked((base + o3 as isize) as usize))[0] * w3;
+                    a4 += (*self.noise.get_unchecked((base + o4 as isize) as usize))[0] * w4;
+                    a5 += (*self.noise.get_unchecked((base + o5 as isize) as usize))[0] * w5;
+                    a6 += (*self.noise.get_unchecked((base + o6 as isize) as usize))[0] * w6;
+                    a7 += (*self.noise.get_unchecked((base + o7 as isize) as usize))[0] * w7;
+                    i += 8;
+                }
+                while i < taps.len() {
+                    let (offset, weight) = *taps.get_unchecked(i);
+                    a0 +=
+                        (*self.noise.get_unchecked((base + offset as isize) as usize))[0] * weight;
+                    i += 1;
+                }
+            }
+            out[0] = ((a0 + a1) + (a2 + a3)) + ((a4 + a5) + (a6 + a7));
+            return out;
+        }
         let mut out = [0f32; C];
-        for &(offset, weight) in &kernels.kernels[tone] {
+        for &(offset, weight) in taps {
             let cell = self.noise[(base + offset as isize) as usize];
             for ch in 0..C {
                 out[ch] += cell[ch] * weight;
@@ -1653,8 +1913,10 @@ pub(super) fn render_proof(
         (layers.is_none() && profile.is_none() && step < 1.).then(|| table[0].clone());
     // Large Layered renders can offload the three convolved fields to the
     // platform compute backend (DX12/Vulkan/Metal). Any failure leaves the
-    // precomputed option empty and uses the exact CPU low-rank path.
-    let gpu_eligible = scan.layered
+    // precomputed option empty and uses the exact CPU low-rank path. On Apple
+    // Silicon the CPU path is selected automatically; FGP_GPU=1 opts into GPU.
+    let gpu_eligible = gpu::auto_enabled()
+        && scan.layered
         && layers.is_some()
         && profile.is_none()
         && step < 1.
@@ -3181,9 +3443,9 @@ mod tests {
             for y in 0..h4 {
                 for x in 0..w4 {
                     let cpu_value = cpu.sample(x, y);
-                    for ch in 0..4 {
+                    for (ch, &expected) in cpu_value.iter().enumerate() {
                         let gpu_value = color_fields.layers[layer][ch * w4 * h4 + y * w4 + x];
-                        color_max = color_max.max((gpu_value - cpu_value[ch]).abs());
+                        color_max = color_max.max((gpu_value - expected).abs());
                     }
                 }
             }

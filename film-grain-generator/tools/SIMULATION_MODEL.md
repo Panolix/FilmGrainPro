@@ -113,6 +113,11 @@ back to the CPU path. The context is warmed on a background thread at app start;
 a render started before warm-up completes waits for it. `WGPU_BACKEND` can force
 a backend for testing. The 40 MP cap protects RAM/VRAM on large uploads.
 
+On Apple Silicon the automatic path uses the CPU renderer because unified-memory
+Metal did not beat the optimized CPU convolution at 24 MP; Metal remains
+available explicitly with `FGP_GPU=1` (and is still exercised directly by the
+GPU field test). On other platforms the automatic GPU path is unchanged.
+
 24 MP mid-grey release benchmark (Windows, RTX 4090 via Vulkan; timings vary):
 
 | Render | Before this performance pass | CPU low-rank fallback | GPU path, warmed |
@@ -122,8 +127,32 @@ a backend for testing. The 40 MP cap protects RAM/VRAM on large uploads.
 | CineStill 800T, Layered | 1.62 s | 0.77 s | 0.43 s |
 | Tri-X 400, Layered | — | — | 0.12 s |
 
+Apple Silicon pass (Apple M1 Pro, 10 cores, 16 GB, macOS arm64, release build,
+24 MP mid-grey `benchmark_35mm`, default automatic path unless noted):
+
+| Render | Before (v1.3.0 default; Metal for Layered) | After (default CPU) | Explicit Metal (`FGP_GPU=1`) |
+|---|---:|---:|---:|
+| Ilford HP5 Plus +2, Classic | 0.85 s | 0.39–0.40 s | — (CPU path) |
+| Portra 400, Classic | 0.20 s | 0.16 s | — (CPU path) |
+| Portra 400, Layered | 0.65 s (CPU 0.52 s) | 0.38–0.40 s | 0.65 s |
+| CineStill 800T, Classic | 0.25 s | 0.20 s | — (CPU path) |
+| CineStill 800T, Layered | 0.62 s (CPU 0.59 s) | 0.45–0.48 s | 0.64–0.65 s |
+| Tri-X 400, Layered | 0.15 s (CPU 0.11 s) | 0.095 s | 0.15 s |
+
+The AArch64 low-rank convolution vectors across output samples with NEON FMA
+and accumulates each output row in registers, reusing per-worker noise,
+horizontal and field scratch across blocks. The mono measured-profile sampler
+uses eight independent accumulators over its dense 2D scan kernel; its output
+is mathematically the same convolution, with only rounding-level summation
+reordering. Field and readback statistics are otherwise unchanged.
+
 The GPU field test compares every sample against CPU `Resampled` at 10⁻⁶
-maximum error. `wgsl_validates_and_translates_to_metal` additionally validates the WGSL through Naga and translates it to Metal Shading Language offline; Apple Silicon hardware runtime measurement is still pending. Both Vulkan and Direct3D 12 were tested on this Windows machine. The Metal backend is compiled through the same `wgpu` feature set and uses the same WGSL shaders, but Apple Silicon hardware was not available for a runtime measurement in this pass. The manual `benchmark_fit_preview` check times a 24 MP → 1500×1000 Fit preview at about 66 ms in release.
+maximum error. Metal runtime was verified on this Apple M1 Pro (the test passes
+with max/RMS printed as 0.000000); `wgsl_validates_and_translates_to_metal`
+validates the WGSL through Naga and translates it to Metal Shading Language.
+Both Vulkan and Direct3D 12 were tested on Windows. The manual
+`benchmark_fit_preview` check times a 24 MP → 1500×1000 Fit preview at about
+66 ms in release on Windows.
 
 ## Validation
 

@@ -6,7 +6,7 @@
 
 **Working branch:** `main` tracking `origin/main`; release tag `v1.3.0`
 
-**State:** v1.3.0 release prepared for commit, push, tag and installer builds. The UI overhaul commits are already on `origin/main`; the remaining uncommitted realism/catalogue/performance work, version bump, patch notes, documentation tidy-up and refreshed screenshots are included in this release. Resume at **Current checkpoint** below; dated v1.2.0 material is historical.
+**State:** v1.3.0 was released on 2026-12-24; the working tree now carries an uncommitted Apple Silicon performance pass (NEON CPU convolution, faster mono profile sampler, automatic CPU backend preference on Apple Silicon). Resume at **Current checkpoint** below; dated v1.2.0 material is historical.
 
 **User constraints:** keep the app local/offline, keep the frame at 35 mm, and do not require the user to scan or measure film.
 
@@ -31,6 +31,18 @@ Pick a stock, vary development and inspect the effect at 100% under the same ton
 **How to resume:** read the current checkpoint, the model notes in `film-grain-generator/tools/SIMULATION_MODEL.md`, and check `git status --short --branch` before editing. The dated material below the current checkpoint is historical. Update this file after each meaningful change with what passed, what failed, what remains uncertain and the next safe step. Temporary files under `$TMPDIR` can disappear.
 
 ## Current checkpoint
+
+### Apple Silicon performance pass · 2026-12-24 (uncommitted)
+
+- **Backend selection:** On macOS/AArch64, `simulation::render_proof` now defaults to the CPU low-rank path because the optimized CPU path is faster than Metal on unified memory at 24 MP. Metal stays available explicitly with `FGP_GPU=1`; `FGP_GPU=0` still disables GPU everywhere; startup GPU warm-up is skipped when the automatic path is CPU. Other platforms keep the automatic GPU path.
+- **CPU low-rank fields:** AArch64 `horizontal_row` / `vertical_row` use NEON FMA in a register-accumulating tap loop (each output written once instead of per tap), with a scalar fallback preserving the existing order on other targets. Per-worker thread-local scratch reuses noise/horizontal planes and up to three completed field buffers across blocks; field/horizontal buffers use initialized-before-read ownership with `clippy::uninit_vec` documented locally.
+- **Measured mono profiles:** `ToneField::sample` for `C == 1` unrolls the dense sparse kernel with eight independent accumulators and unchecked offsets validated by the existing `ProfileKernels` radius/stride construction. This changes only floating-point summation order at rounding level; no model, kernel, calibration, seed or catalogue data changed.
+- **Tests/accuracy:** All 89 standard release tests pass (94 total with ignored diagnostics/benchmarks); `separable_fields_match_direct_resampled_kernel` unchanged, `gpu_fields_match_cpu_low_rank` passes on Metal at max/RMS 0.000000 (6 decimals), `wgsl_validates_and_translates_to_metal` passes, `cargo clippy --locked --all-targets -- -D warnings` and `cargo fmt --check` pass, and frontend `npm test -- --run` is 20/20.
+- **24 MP mid-grey release benchmark, Apple M1 Pro / 10 cores / 16 GB, warmed (vary with load):**
+  - Default automatic path: HP5 +2 Classic **0.39–0.40 s** (was 0.85 s), Portra 400 Classic **0.16 s** (was 0.20 s), Portra 400 Layered **0.38–0.40 s** (was 0.65 s Metal / 0.52 s CPU), CineStill 800T Classic **0.20 s** (was 0.25 s), CineStill 800T Layered **0.45–0.48 s** (was 0.62 s Metal / 0.59 s CPU), Tri-X 400 Layered **0.095 s** (was 0.15 s Metal / 0.11 s CPU).
+  - Explicit Metal (`FGP_GPU=1`): Portra Layered ~0.65 s, 800T Layered ~0.64 s, Tri-X Layered ~0.15 s — verified functional but slower than the new CPU default on this machine.
+- **Docs:** `film-grain-generator/tools/SIMULATION_MODEL.md` performance section updated with the Apple Silicon results and opt-in Metal behaviour.
+- **Pending:** decide whether to commit/push this pass and bump/release notes if requested; no commit made. The earlier release `v1.3.0` (commit `952b594`) and its installers remain untouched.
 
 ### v1.3.0 release preparation · 2026-12-24
 
@@ -151,7 +163,7 @@ The build generated changes in `src-tauri/gen/schemas/*.json`; those generated a
 ### Remaining gaps and next safe steps
 
 1. **Native visual check.** Launch the local app at locked seed and inspect the chart, step wedge, 18% grey, smooth ramps, saturated colour patches and all eight slides before/after; then inspect the three estimated Ilford defaults in Film Simulation RMS, explicit XTOL/Rodinal alternatives, Relative mode, Classic and Grain Overlay. Compare GPU and `FGP_GPU=0` visually and check the Render timing line. No native walkthrough was run on this Windows host.
-2. **Apple Silicon GPU verification.** Build on an Apple Silicon Mac and run the GPU equivalence test / a 24 MP benchmark to verify Metal adapter creation and the WGSL path. The CPU low-rank path already benefits ARM/NEON; if Metal init or memory limits reject the render, the code falls back automatically. Also verify a machine without a discrete GPU and a high-resolution near-40 MP fallback boundary.
+2. **Apple Silicon GPU verification (completed 2026-12-24).** Metal runtime works and matches CPU low-rank fields at max/RMS 0.000000 (6 decimals) on an M1 Pro; the automatic path now chooses the faster CPU renderer on Apple Silicon and Metal is opt-in via `FGP_GPU=1`. Still worth checking a near-40 MP fallback boundary on a low-memory machine.
 3. **B&W spatial differentiation.** The three study-default Ilford stocks that look similar still share estimated spatial parameters. Do not invent per-stock spectra. If new sources appear, look for measured NPS/autocorrelation with reported process, aperture and pitch.
 4. **Independent gaps that remain unresolved:** matched push/pull granularity for pictorial stocks (especially BwXX and HP5 Plus), colour-negative cross-channel covariance, CineStill halation PSF, Fomapan primary-sheet aperture/basis, Scala 200x reversal strength, and stock-specific spatial spectra beyond the three grainifier profiles.
 5. **Catalogue discipline.** If adding another stock or value, first verify a primary source and edition; update `tools/build_grain_data.py`, run it twice, regenerate `data_requirements.py`/`estimation_audit.py`, run `validate_data.py`, Rust tests, frontend tests and the native walkthrough. Never change measured profiles or invent a physical conversion. Keep `development_series` scoped to Aerocolor unless a second measured series is verified.

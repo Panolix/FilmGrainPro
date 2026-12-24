@@ -515,8 +515,26 @@ impl Gpu {
     }
 }
 
+/// Whether the platform's automatic render path should try the GPU backend.
+/// On Apple Silicon the NEON low-rank CPU path is faster than unified-memory
+/// Metal for large Layered renders, so Metal stays opt-in there via FGP_GPU=1.
+/// Other platforms keep the existing automatic GPU path.
+pub(super) fn auto_enabled() -> bool {
+    let setting = std::env::var("FGP_GPU").ok();
+    if setting.as_deref() == Some("0") {
+        return false;
+    }
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        setting.as_deref() == Some("1")
+    } else {
+        true
+    }
+}
+
 pub(super) fn warm() {
-    let _ = context();
+    if auto_enabled() {
+        let _ = context();
+    }
 }
 
 pub(super) fn render_fields<const C: usize>(
