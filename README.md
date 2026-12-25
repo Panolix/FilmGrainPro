@@ -12,13 +12,13 @@ Everything runs locally on your machine.
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 
-**[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)** · **Current release:** [FilmGrainPro v1.3.2](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.2) — [patch notes](docs/releases/v1.3.2.md)
+**[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)** · **Current release:** [FilmGrainPro v1.4.0](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.4.0) — [patch notes](docs/releases/v1.4.0.md)
 
 ## Screenshots
 
 ![FilmGrainPro current workspace with Portra 400 on the reference photograph](Images%20Readme/overview-2026.png)
 
-**Current workspace (v1.3.2)** — live 35 mm preview at 100% with Kodak Portra 400 on the built-in reference photograph, the minimalist film-info popover, and the unified amber precision toolbox.
+**Current workspace** — live 35 mm preview at 100% with Kodak Portra 400 on the built-in reference photograph, the minimalist film-info popover, and the unified amber precision toolbox.
 
 ![FilmGrainPro stock comparison: Kodak Portra 400 vs CineStill 800T](Images%20Readme/comparison-2026.png)
 
@@ -72,7 +72,7 @@ These earlier overlay examples use 5× grain density for demonstration.
 
 ## How the grain model works
 
-The simulator estimates film density from the finished positive, generates spatially correlated grain at the 35 mm scale, and maps the fluctuations back to the positive. Three 4000 dpi scan profiles are fitted from published grainifier scans: single-pass HP5 Plus EI 1600 (+2) and BwXX EI 250, plus a three-pass BwXX EI 1000 (+2) reference used only at that exact setting. They include density-dependent noise spectra and per-roll uncertainty records; combined 1-/3-pass profiles are kept as validation only and are not used for calibration. Outside the exact measured settings, HP5 Plus and BwXX fallback use the same single-pass profiles as a tone-dependent normalized-kernel shape prior with estimated amplitude and development. Manufacturer RMS or Print Grain Index (PGI) values are available for 42 of the 57 stocks. Aerocolor IV additionally follows its measured C-41 extended-development RMS series when the development slider is pushed positive. The original particle renderer powers the transparent overlay workflow.
+The simulator estimates film density from the finished positive, generates spatially correlated grain at the 35 mm scale, and maps the fluctuations back to the positive. Three 4000 dpi scan profiles are fitted from published grainifier scans: single-pass HP5 Plus EI 1600 (+2) and BwXX EI 250, plus a three-pass BwXX EI 1000 (+2) reference used only at that exact setting. They include density-dependent noise spectra and per-roll uncertainty records; combined 1-/3-pass profiles are kept as validation only and are not used for calibration. Outside the exact measured settings, HP5 Plus and BwXX fallback use the same single-pass profiles as a tone-dependent normalized-kernel shape prior with estimated amplitude and development. VISION3 50D/250D/500T additionally use digitized H-1 RGB mean-density curves to index density and per-channel local slopes by tone. Manufacturer RMS or Print Grain Index (PGI) values are available for 42 of the 57 stocks. Aerocolor IV additionally follows its measured C-41 extended-development RMS series when the development slider is pushed positive. The original particle renderer powers the transparent overlay workflow.
 
 ### Which workflow should I use?
 
@@ -91,7 +91,7 @@ To inspect grain without image detail, select **Preview Background → 18% Gray*
 
 **B&W developer reference** (Advanced → Developer study override · research) lets you compare D-76, XTOL, Rodinal, FX-39 II, Wehner/Jobo Alpha and SPUR SD2525 on Kodak Tri-X 400, T-Max 100/400, Ilford Delta 100/400 and Pan F Plus 50. Set development to 0, use the RMS setting and keep the seed locked. For the estimated-catalogue stocks Delta 100, Delta 400 and Pan F Plus 50, the D-76 fit anchors the default Film Simulation RMS baseline; explicit developer choices override it at development 0. The optional 36 references (6 films × 6 developers) use [Bernhard W. Schmidt's microscope study](https://www.bernhard-w-schmidt.de/en/methodgrain); texture and tone response remain modelled. In comparisons, each eligible film uses the selected developer; other films retain their own reference. **Advanced → Aged-film look · creative** groups optional film age and storage assumptions; they are not inferred from an uploaded image.
 
-**Colour negatives.** VISION3 50D, 250D and 500T use digitized Kodak RGB curves and calculated dye overlap. CineStill 800T has its official Cs41 21-step characteristic curve digitized for tone and local H&D slope, while its grain strength and dye overlap remain the VISION3 500T ECN-2 proxy. CineStill 50D and 400D still use the Vision3 50D/250D ECN-2 proxies for curves, grain and dye because no official Cs41 curves were found. C-41 processing gives a steeper negative than ECN-2 (CineStill quotes ~1.6 vs ~2.2 density range and target gamma ~0.45–0.55 vs ~0.60–0.65), so C-41 tone and grain results may differ. Eight Fujifilm C-41 stocks (Pro 400H, Pro 160S, Superia 400, Natura 1600, Pro 800Z, Superia 1600, Superia X-TRA 800 and C200) also have digitized characteristic curves; together with the six Kodak print stocks and CineStill 800T there are 15 mean-density curve sets to modulate layered RGB grain response around each stock's own anchor. For Kodak Portra 800 at positive push, Layered tone response follows the digitized E-4040 Push 1/2 curves (normal at ≤0, linear interpolation at half stops), while PGI keeps grain strength unchanged. **Relative stock scale** switches supported films to relative curve ratios and estimated RGB mixing. **Advanced → Colour texture override · diagnostic** selects modelled dye clouds and clusters or a single scale per layer. The RGB correlations and cloud sizes are predictions; no current-stock RGB covariance matrix or CineStill halation PSF measurement is publicly available, so those parts remain explicitly estimated.
+**Colour negatives.** VISION3 50D, 250D and 500T use digitized Kodak H-1 RGB granularity curves, calculated dye overlap, and digitized H-1 RGB sensitometric curves for density indexing, per-channel local inverse slopes and a bounded highlight residual in Layered RMS. CineStill 800T's official digitized Cs41 21-step characteristic curve drives its density indexing, local inverse slopes and layer fill (tone/slope in Relative), with the VISION3 500T ECN-2 H-1 granularity/dye table as its labelled proxy and the same highlight bound; CineStill 50D and 400D still use the Vision3 50D/250D ECN-2 proxies for curves, grain and dye because no official Cs41 curves were found. C-41 processing gives a steeper negative than ECN-2 (CineStill quotes ~1.6 vs ~2.2 density range and target gamma ~0.45–0.55 vs ~0.60–0.65), so C-41 tone and grain results may differ. Eight Fujifilm C-41 stocks (Pro 400H, Pro 160S, Superia 400, Natura 1600, Pro 800Z, Superia 1600, Superia X-TRA 800 and C200) also have digitized characteristic curves; together with the six Kodak print stocks and CineStill 800T there are 15 mean-density curve sets to modulate layered RGB grain response around each stock's own anchor. For Kodak Portra 800 at positive push, Layered tone response follows the digitized E-4040 Push 1/2 curves (normal at ≤0, linear interpolation at half stops), while PGI keeps grain strength unchanged. **Relative stock scale** switches supported films to relative curve ratios and estimated RGB mixing. **Advanced → Colour texture override · diagnostic** selects modelled dye clouds and clusters or a single scale per layer. The RGB correlations and cloud sizes are predictions; no current-stock RGB covariance matrix or CineStill halation PSF measurement is publicly available, so those parts remain explicitly estimated.
 
 **Colour slides and B&W.** Layered uses a dedicated reversal spatial trend (fine grain in highlights, coarser grain in shadows, bounded finite-dye turnover) cross-checked against digitized E-6 characteristic curves for all 12 reversal stocks. For Kodak Ektachrome E100 only, Layered texture above D≈1.4 additionally follows approximate Ektachrome 5294/7294 RGB granularity curves as a **labelled sibling proxy** (identity at/below 1.4; E100's RMS 8 anchor at D=1.0 is unchanged; Kodak does not declare the two emulsions identical). For B&W stocks with digitized D-76/ID-11/ILFOTEC DD-X/ILFOTEC HC/Agfa curves, Layered uses their local H&D slope in place of the class fallback with the same variance-preserving blend; measured scan profiles still take priority. Slides multiply the finite-dye amplitude directly by the clamped slope ratio, normalized at the stock's RMS reference tone. These charts are mean-density curves only (raster readings ±0.03–0.05 D) and do not measure noise covariance. Non-curve negatives keep a labelled class-level H&D toe/shoulder fallback. Morphology family (tabular, core-shell, sigma, cubic) scales the estimated coarse/fine layer spread and mild skew damping; these are class-level estimates, not per-film size spectra. See the model notes for exact formulas and caveats.
 
@@ -100,7 +100,7 @@ To inspect grain without image detail, select **Preview Background → 18% Gray*
 Every stock shares one renderer and one catalogue schema, but the evidence behind each record varies. For each render the model uses the strongest applicable evidence for the active stock and setting:
 
 1. **Measured scan profile** — HP5 Plus +2 (EI 1600) and BwXX 0 (EI 250) / +2 (EI 1000); intermediate 0–2 BwXX pushes are a labelled linear blend of the two measured profiles.
-2. **VISION3 H-1 RGB curves and dye response** — VISION3 50D/250D/500T; CineStill 50D/400D use the matching ECN-2 proxies for curves, grain and dye, and CineStill 800T uses the ECN-2 proxy for grain/dye plus its digitized Cs41 tone curve.
+2. **VISION3 H-1 RGB curves and dye response** — VISION3 50D/250D/500T; CineStill 50D/400D use the matching ECN-2 proxies for curves, grain and dye, and CineStill 800T uses the ECN-2 proxy for grain/dye plus its digitized Cs41 curve for density indexing/local slopes and layer fill.
 3. **48 µm RMS aperture calibration** — published diffuse RMS at a published density (35 stocks), or **Print Grain Index** on its own scale (6 Kodak stocks).
 4. **Estimated fallback** — family-relative strength, class/ISO grain size and class-level tone response, labelled `estimated`.
 
@@ -111,7 +111,7 @@ Additional layers refine specific stocks: the measured Aerocolor IV push series,
 | Graininess record | 57/57 | 42 datasheets (36 diffuse RMS, 6 PGI), 6 derived, 3 digitized from VISION3 curves, 6 estimated |
 | 48 µm RMS with published density | 35/57 | Aperture-calibrated strength (34 datasheets + BwXX from the Double-X reference) |
 | Measured scan profiles | 2 stocks, 3 settings | Spatial spectrum and amplitude; per-roll uncertainty records. Outside those settings, the same single-pass profiles supply the normalized-kernel shape prior for HP5/BwXX fallback |
-| VISION3 H-1 curves + dye matrix | 3 stocks + 3 CineStill grain proxies | Per-channel grain variance and covariance in layered colour |
+| VISION3 H-1 curves + dye matrix | 3 stocks + 3 CineStill grain proxies (CineStill 800T also uses its own Cs41 curve) | Per-channel grain variance and covariance in layered colour; H-1/Cs41 sensitometric density indexing, local slopes and bounded highlight residual |
 | C-41 / ECN-2 characteristic curves | 15 stocks (6 Kodak print, 8 Fujifilm C-41, CineStill 800T Cs41) | Toe/shoulder slope modulation of layered grain (mean density only); Portra 800 Push 1/2 curves drive positive-push Layered response; 5294 granularity is an E100 high-density sibling proxy; Cs2 panel is reference-only |
 | Reversal / B&W characteristic curves | 26 stocks (12 reversal, 14 B&W; 16 vector, 10 raster) | Local H&D slope only in Layered; normalized at each stock's RMS reference tone; bypassed by measured profiles, Classic, C-41/H1 paths and Grain Overlay |
 | Spectral kernel validation / MC | 3 bundled scan profiles + 2 validation-only profiles | Reference report `tools/spectral_validation.json`: full 32×32 NPS check of 7×7 kernels, 9×9/11×11 and parametric alternatives, density holdout, per-roll check, Sobol uncertainty |
@@ -128,18 +128,18 @@ See the model documentation under [`film-grain-generator/tools/`](film-grain-gen
 
 ## Installation
 
-Installers for **v1.3.2** are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.2) page:
+Installers for **v1.4.0** are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.4.0) page:
 
 | Platform | Installer |
 | --- | --- |
-| Windows x64 | `FilmGrainPro-1.3.2-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
-| macOS (Apple Silicon) | `FilmGrainPro-1.3.2-macos-arm64.dmg` |
-| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-1.3.2-linux-amd64.deb` |
+| Windows x64 | `FilmGrainPro-1.4.0-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
+| macOS (Apple Silicon) | `FilmGrainPro-1.4.0-macos-arm64.dmg` |
+| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-1.4.0-linux-amd64.deb` |
 
 On Linux, install the package with:
 
 ```bash
-sudo apt install ./FilmGrainPro-1.3.2-linux-amd64.deb
+sudo apt install ./FilmGrainPro-1.4.0-linux-amd64.deb
 ```
 
 > **macOS support:** FilmGrainPro releases target **Apple Silicon (arm64) only**. Intel Macs are not supported.
