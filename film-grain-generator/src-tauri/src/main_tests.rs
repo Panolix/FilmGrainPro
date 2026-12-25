@@ -369,6 +369,15 @@ fn film_info_exposes_pass_uncertainty_and_fuji_corroboration() {
         );
         assert!(profile.contains("not used"), "{name}: {profile}");
     }
+    let hp5_profile = block_on(get_film_info("Ilford HP5 Plus".into()))
+        .unwrap()
+        .measured_profile
+        .expect("HP5 measured profile");
+    assert!(
+        hp5_profile.contains("Scanner noise exceeds 50% of total sigma_D from D = 2.45")
+            && hp5_profile.contains("trustworthy to about D = 2.3"),
+        "{hp5_profile}"
+    );
     let velvia = block_on(get_film_info("Fuji Velvia 50".into())).unwrap();
     assert!(velvia
         .graininess

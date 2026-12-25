@@ -1,0 +1,172 @@
+stock,type,morphology,iso,tone,mean_green,sd8_green,corr_x,corr_y,skew
+Agfa Aviphot Color X100 PE1,color_neg,cubic,100,31,30.999,1.6345,0.3439,0.3440,0.1045
+Agfa CT Precisa 100,color_rev,tabular,100,31,31.008,9.7742,0.3559,0.3561,0.1516
+Agfa Vista 200,color_neg,cubic,200,31,30.998,2.9284,0.4099,0.4101,0.1134
+Agfa Vista 400,color_neg,cubic,400,31,30.999,2.9732,0.5447,0.5446,0.1161
+Agfachrome CTprecisa 200,color_rev,tabular,200,31,31.013,11.0666,0.3928,0.3930,0.1637
+Agfacolor Vista 100,color_neg,cubic,100,31,30.999,1.0897,0.3439,0.3440,0.1045
+Agfacolor Vista 200,color_neg,cubic,200,31,30.999,1.1053,0.3862,0.3864,0.1078
+Agfacolor Vista 400,color_neg,cubic,400,31,31.000,0.9707,0.5221,0.5220,0.1112
+Agfacolor Vista 800,color_neg,cubic,800,31,31.000,0.9978,0.5894,0.5894,0.1116
+Agfapan APX 400,bw_neg,cubic,400,31,30.998,2.1389,0.6035,0.6036,0.1448
+CineStill 400D,color_neg,tabular,400,31,31.000,1.9506,0.4810,0.4804,0.1364
+CineStill 50D,color_neg,tabular,50,31,30.999,1.5740,0.3012,0.3009,0.1218
+CineStill 800T,color_neg,tabular,800,31,31.000,2.1521,0.5477,0.5471,0.1204
+CineStill BwXX,bw_neg,cubic,250,31,30.993,7.7249,0.5846,0.3713,0.1184
+Fuji Acros 100,bw_neg,sigma,100,31,30.999,1.7640,0.3029,0.3028,0.1191
+Fuji Astia 100F,color_rev,tabular,100,31,31.005,6.8437,0.3560,0.3561,0.1492
+Fuji C200,color_neg,sigma,200,31,30.999,1.0456,0.3783,0.3785,0.1406
+Fuji Natura 1600,color_neg,sigma,1600,31,31.000,1.1653,0.6506,0.6507,0.1632
+Fuji Neopan 1600,bw_neg,cubic,1600,31,30.995,5.9388,0.8059,0.8061,0.1610
+Fuji Neopan 400,bw_neg,cubic,400,31,30.997,5.5667,0.6583,0.6584,0.1597
+Fuji Pro 160S,color_neg,sigma,160,31,30.999,0.8210,0.3611,0.3613,0.1556
+Fuji Pro 400H,color_neg,sigma,400,31,31.000,0.8727,0.5174,0.5173,0.1719
+Fuji Pro 800Z,color_neg,sigma,800,31,31.000,0.8677,0.5842,0.5843,0.1756
+Fuji Provia 100F,color_rev,tabular,100,31,31.006,7.8213,0.3560,0.3561,0.1493
+Fuji Provia 400X,color_rev,tabular,400,31,31.000,8.7364,0.5136,0.5137,0.1598
+Fuji Sensia 400,color_rev,tabular,400,31,31.002,10.3207,0.5136,0.5136,0.1635
+Fuji Superia 1600,color_neg,sigma,1600,31,31.000,1.1667,0.6506,0.6507,0.1632
+Fuji Superia 200,color_neg,sigma,200,31,30.999,1.0704,0.3641,0.3643,0.0948
+Fuji Superia 400,color_neg,sigma,400,31,31.000,0.8581,0.5098,0.5097,0.1490
+Fuji Velvia 100,color_rev,tabular,100,31,31.006,7.9136,0.3560,0.3561,0.1493
+Fuji Velvia 50,color_rev,tabular,50,31,31.007,8.9803,0.3401,0.3402,0.1470
+Fujichrome Provia 400F,color_rev,tabular,400,31,31.002,10.3207,0.5136,0.5136,0.1635
+Fujicolor NPC 160 Professional,color_neg,sigma,160,31,30.999,1.1027,0.3430,0.3432,0.0934
+Fujicolor Superia X-TRA 800,color_neg,sigma,800,31,31.000,0.9063,0.5879,0.5880,0.1928
+Ilford Delta 100,bw_neg,core_shell,100,31,30.999,2.2096,0.2930,0.2929,0.1309
+Ilford Delta 3200,bw_neg,core_shell,3200,31,30.994,6.4194,0.8266,0.8268,0.1580
+Ilford Delta 400,bw_neg,core_shell,400,31,30.999,1.6199,0.5120,0.5120,0.1425
+Ilford FP4 Plus,bw_neg,cubic,125,31,30.998,3.4264,0.4328,0.4328,0.1543
+Ilford HP5 Plus,bw_neg,cubic,400,31,30.998,4.8284,0.5643,0.5644,0.1591
+Ilford Pan F Plus 50,bw_neg,cubic,50,31,30.999,1.8877,0.3559,0.3557,0.1395
+Kodak Aerocolor IV 2460,color_neg,sigma,80,31,30.998,2.4279,0.3180,0.3181,0.0911
+Kodak Ektachrome E100,color_rev,tabular,100,31,31.042,13.4356,0.3554,0.3556,0.1922
+Kodak Ektachrome E100VS,color_rev,tabular,100,31,31.012,10.8717,0.3559,0.3560,0.1570
+Kodak Ektachrome E200,color_rev,tabular,200,31,31.014,11.1958,0.3928,0.3930,0.1647
+Kodak Ektar 100,color_neg,tabular,100,31,30.999,1.9487,0.3460,0.3461,0.2037
+Kodak Gold 200,color_neg,tabular,200,31,30.996,5.1774,0.3813,0.3814,0.1575
+Kodak Portra 160,color_neg,tabular,160,31,30.998,2.6244,0.3686,0.3687,0.1784
+Kodak Portra 400,color_neg,tabular,400,31,30.999,3.8520,0.5228,0.5228,0.2106
+Kodak Portra 800,color_neg,tabular,800,31,30.999,5.5151,0.5855,0.5856,0.2111
+Kodak T-Max 100,bw_neg,tabular,100,31,30.999,1.7648,0.2948,0.2947,0.1257
+Kodak T-Max 400,bw_neg,tabular,400,31,30.999,2.1291,0.4240,0.4239,0.1379
+Kodak T-Max P3200,bw_neg,tabular,800,31,30.998,2.3330,0.6682,0.6683,0.1379
+Kodak Tri-X 400,bw_neg,cubic,400,31,30.998,2.3676,0.6035,0.6036,0.1448
+Kodak UltraMax 400,color_neg,tabular,400,31,30.999,5.7554,0.5134,0.5134,0.1797
+Kodak Vision3 250D,color_neg,tabular,250,31,30.998,2.1858,0.3936,0.3935,0.1345
+Kodak Vision3 500T,color_neg,tabular,500,31,31.000,2.3307,0.5012,0.5007,0.1291
+Kodak Vision3 50D,color_neg,tabular,50,31,30.999,1.5740,0.3012,0.3009,0.1218
+Agfa Aviphot Color X100 PE1,color_neg,cubic,100,115,114.996,3.8170,0.2877,0.2877,-0.0306
+Agfa CT Precisa 100,color_rev,tabular,100,115,115.009,10.6195,0.2565,0.2565,0.0455
+Agfa Vista 200,color_neg,cubic,200,115,114.994,5.8857,0.3466,0.3467,-0.0306
+Agfa Vista 400,color_neg,cubic,400,115,114.998,6.0655,0.4812,0.4810,-0.0315
+Agfachrome CTprecisa 200,color_rev,tabular,200,115,115.011,12.1982,0.2804,0.2805,0.0476
+Agfacolor Vista 100,color_neg,cubic,100,115,114.998,2.5447,0.2877,0.2877,-0.0306
+Agfacolor Vista 200,color_neg,cubic,200,115,114.997,2.5990,0.3251,0.3251,-0.0318
+Agfacolor Vista 400,color_neg,cubic,400,115,114.999,2.2999,0.4613,0.4611,-0.0332
+Agfacolor Vista 800,color_neg,cubic,800,115,114.999,2.3598,0.5353,0.5352,-0.0330
+Agfapan APX 400,bw_neg,cubic,400,115,114.996,6.2993,0.4346,0.4348,-0.0500
+CineStill 400D,color_neg,tabular,400,115,115.000,3.0790,0.4310,0.4302,-0.0393
+CineStill 50D,color_neg,tabular,50,115,114.998,2.5781,0.2593,0.2595,-0.0347
+CineStill 800T,color_neg,tabular,800,115,114.999,3.1938,0.5017,0.5008,-0.0591
+CineStill BwXX,bw_neg,cubic,250,115,114.987,14.0938,0.6106,0.3679,-0.1040
+Fuji Acros 100,bw_neg,sigma,100,115,114.998,4.3618,0.1969,0.1965,-0.0366
+Fuji Astia 100F,color_rev,tabular,100,115,115.006,7.4337,0.2565,0.2565,0.0455
+Fuji C200,color_neg,sigma,200,115,114.998,2.3297,0.3283,0.3283,-0.0084
+Fuji Natura 1600,color_neg,sigma,1600,115,114.998,2.7506,0.6088,0.6085,-0.0170
+Fuji Neopan 1600,bw_neg,cubic,1600,115,114.988,12.4765,0.6957,0.6957,-0.0435
+Fuji Neopan 400,bw_neg,cubic,400,115,114.995,8.6979,0.4958,0.4961,-0.0440
+Fuji Pro 160S,color_neg,sigma,160,115,114.998,1.7247,0.3134,0.3134,0.0061
+Fuji Pro 400H,color_neg,sigma,400,115,114.999,1.9628,0.4586,0.4583,0.0056
+Fuji Pro 800Z,color_neg,sigma,800,115,114.999,2.1663,0.5359,0.5358,0.0099
+Fuji Provia 100F,color_rev,tabular,100,115,115.007,8.4956,0.2565,0.2565,0.0455
+Fuji Provia 400X,color_rev,tabular,400,115,115.003,9.9925,0.3704,0.3705,0.0499
+Fuji Sensia 400,color_rev,tabular,400,115,115.003,11.8093,0.3704,0.3705,0.0499
+Fuji Superia 1600,color_neg,sigma,1600,115,114.998,2.7420,0.6089,0.6085,-0.0169
+Fuji Superia 200,color_neg,sigma,200,115,114.998,2.4345,0.3221,0.3221,-0.0274
+Fuji Superia 400,color_neg,sigma,400,115,114.999,1.9167,0.4524,0.4522,-0.0212
+Fuji Velvia 100,color_rev,tabular,100,115,115.007,8.5960,0.2565,0.2565,0.0455
+Fuji Velvia 50,color_rev,tabular,50,115,115.008,9.6842,0.2461,0.2462,0.0444
+Fujichrome Provia 400F,color_rev,tabular,400,115,115.003,11.8093,0.3704,0.3705,0.0499
+Fujicolor NPC 160 Professional,color_neg,sigma,160,115,114.998,2.5022,0.3028,0.3028,-0.0269
+Fujicolor Superia X-TRA 800,color_neg,sigma,800,115,114.999,2.4328,0.5351,0.5349,0.0073
+Ilford Delta 100,bw_neg,core_shell,100,115,114.997,6.3538,0.1732,0.1728,-0.0408
+Ilford Delta 3200,bw_neg,core_shell,3200,115,114.985,14.6640,0.7391,0.7390,-0.0427
+Ilford Delta 400,bw_neg,core_shell,400,115,114.996,6.1046,0.3449,0.3451,-0.0477
+Ilford FP4 Plus,bw_neg,cubic,125,115,114.996,7.1284,0.2913,0.2912,-0.0406
+Ilford HP5 Plus,bw_neg,cubic,400,115,114.995,10.9718,0.3952,0.3954,-0.0441
+Ilford Pan F Plus 50,bw_neg,cubic,50,115,114.997,5.6125,0.2179,0.2174,-0.0442
+Kodak Aerocolor IV 2460,color_neg,sigma,80,115,114.995,5.4940,0.2797,0.2797,-0.0261
+Kodak Ektachrome E100,color_rev,tabular,100,115,115.009,11.4098,0.2565,0.2565,0.0455
+Kodak Ektachrome E100VS,color_rev,tabular,100,115,115.010,11.8194,0.2565,0.2565,0.0455
+Kodak Ektachrome E200,color_rev,tabular,200,115,115.011,12.3422,0.2804,0.2805,0.0476
+Kodak Ektar 100,color_neg,tabular,100,115,114.996,4.1846,0.2918,0.2919,0.0127
+Kodak Gold 200,color_neg,tabular,200,115,114.991,9.7657,0.3291,0.3292,-0.0070
+Kodak Portra 160,color_neg,tabular,160,115,114.996,4.8438,0.3170,0.3171,0.0033
+Kodak Portra 400,color_neg,tabular,400,115,114.997,8.1594,0.4574,0.4572,0.0129
+Kodak Portra 800,color_neg,tabular,800,115,114.996,11.4496,0.5323,0.5322,0.0192
+Kodak T-Max 100,bw_neg,tabular,100,115,114.997,5.6014,0.1827,0.1822,-0.0389
+Kodak T-Max 400,bw_neg,tabular,400,115,114.997,6.1590,0.2734,0.2736,-0.0450
+Kodak T-Max P3200,bw_neg,tabular,800,115,114.993,8.6123,0.5397,0.5398,-0.0455
+Kodak Tri-X 400,bw_neg,cubic,400,115,114.995,7.6532,0.4346,0.4348,-0.0500
+Kodak UltraMax 400,color_neg,tabular,400,115,114.996,11.1585,0.4561,0.4558,0.0054
+Kodak Vision3 250D,color_neg,tabular,250,115,114.997,3.4324,0.3435,0.3438,-0.0377
+Kodak Vision3 500T,color_neg,tabular,500,115,114.999,3.4537,0.4517,0.4508,-0.0328
+Kodak Vision3 50D,color_neg,tabular,50,115,114.998,2.5781,0.2593,0.2595,-0.0347
+Agfa Aviphot Color X100 PE1,color_neg,cubic,100,204,203.995,4.6861,0.2505,0.2504,-0.1649
+Agfa CT Precisa 100,color_rev,tabular,100,204,204.003,4.1203,0.1581,0.1580,-0.0430
+Agfa Vista 200,color_neg,cubic,200,204,203.993,6.7312,0.2968,0.2967,-0.1604
+Agfa Vista 400,color_neg,cubic,400,204,203.997,7.0149,0.4326,0.4326,-0.1680
+Agfachrome CTprecisa 200,color_rev,tabular,200,204,204.004,5.0656,0.1718,0.1717,-0.0453
+Agfacolor Vista 100,color_neg,cubic,100,204,203.997,3.1241,0.2505,0.2504,-0.1649
+Agfacolor Vista 200,color_neg,cubic,200,204,203.997,3.2053,0.2849,0.2848,-0.1715
+Agfacolor Vista 400,color_neg,cubic,400,204,203.999,2.8513,0.4218,0.4218,-0.1794
+Agfacolor Vista 800,color_neg,cubic,800,204,203.999,2.9226,0.4999,0.4997,-0.1792
+Agfapan APX 400,bw_neg,cubic,400,204,203.995,9.7340,0.3402,0.3406,-0.2738
+CineStill 400D,color_neg,tabular,400,204,204.000,2.7547,0.3965,0.3959,-0.2132
+CineStill 50D,color_neg,tabular,50,204,203.998,2.3787,0.2298,0.2303,-0.1825
+CineStill 800T,color_neg,tabular,800,204,203.999,3.1180,0.4901,0.4892,-0.1174
+CineStill BwXX,bw_neg,cubic,250,204,203.988,13.1456,0.6142,0.3599,-0.2418
+Fuji Acros 100,bw_neg,sigma,100,204,203.996,6.5441,0.1305,0.1298,-0.2020
+Fuji Astia 100F,color_rev,tabular,100,204,204.002,3.1246,0.1581,0.1580,-0.0430
+Fuji C200,color_neg,sigma,200,204,203.997,2.9307,0.3125,0.3125,-0.0595
+Fuji Natura 1600,color_neg,sigma,1600,204,203.998,3.4286,0.5971,0.5966,-0.0750
+Fuji Neopan 1600,bw_neg,cubic,1600,204,203.988,13.5389,0.5879,0.5876,-0.2310
+Fuji Neopan 400,bw_neg,cubic,400,204,203.995,9.9958,0.3482,0.3487,-0.2298
+Fuji Pro 160S,color_neg,sigma,160,204,203.998,2.1292,0.2989,0.2988,-0.0399
+Fuji Pro 400H,color_neg,sigma,400,204,203.999,2.3934,0.4412,0.4411,-0.0456
+Fuji Pro 800Z,color_neg,sigma,800,204,203.999,2.6889,0.5199,0.5197,-0.0468
+Fuji Provia 100F,color_rev,tabular,100,204,204.003,3.1502,0.1581,0.1580,-0.0430
+Fuji Provia 400X,color_rev,tabular,400,204,204.002,4.1666,0.2424,0.2426,-0.0489
+Fuji Sensia 400,color_rev,tabular,400,204,204.002,4.9919,0.2424,0.2426,-0.0489
+Fuji Superia 1600,color_neg,sigma,1600,204,203.998,3.4203,0.5971,0.5966,-0.0749
+Fuji Superia 200,color_neg,sigma,200,204,203.997,2.9424,0.2924,0.2923,-0.1465
+Fuji Superia 400,color_neg,sigma,400,204,203.999,2.3892,0.4370,0.4369,-0.0750
+Fuji Velvia 100,color_rev,tabular,100,204,204.003,3.1405,0.1581,0.1580,-0.0430
+Fuji Velvia 50,color_rev,tabular,50,204,204.003,3.9623,0.1522,0.1521,-0.0417
+Fujichrome Provia 400F,color_rev,tabular,400,204,204.002,4.9355,0.2424,0.2426,-0.0489
+Fujicolor NPC 160 Professional,color_neg,sigma,160,204,203.997,3.0193,0.2743,0.2741,-0.1438
+Fujicolor Superia X-TRA 800,color_neg,sigma,800,204,203.998,3.2022,0.5168,0.5166,-0.0588
+Ilford Delta 100,bw_neg,core_shell,100,204,203.995,9.0697,0.1016,0.1010,-0.2263
+Ilford Delta 3200,bw_neg,core_shell,3200,204,203.983,16.4956,0.6537,0.6533,-0.2284
+Ilford Delta 400,bw_neg,core_shell,400,204,203.996,8.7586,0.2513,0.2516,-0.2635
+Ilford FP4 Plus,bw_neg,cubic,125,204,203.995,8.6445,0.1654,0.1650,-0.2093
+Ilford HP5 Plus,bw_neg,cubic,400,204,203.994,13.0760,0.2594,0.2600,-0.2294
+Ilford Pan F Plus 50,bw_neg,cubic,50,204,203.995,8.3736,0.1363,0.1357,-0.2485
+Kodak Aerocolor IV 2460,color_neg,sigma,80,204,203.994,6.6162,0.2525,0.2523,-0.1398
+Kodak Ektachrome E100,color_rev,tabular,100,204,204.003,3.6100,0.1581,0.1580,-0.0430
+Kodak Ektachrome E100VS,color_rev,tabular,100,204,204.004,4.6951,0.1581,0.1580,-0.0430
+Kodak Ektachrome E200,color_rev,tabular,200,204,204.004,5.2284,0.1718,0.1717,-0.0453
+Kodak Ektar 100,color_neg,tabular,100,204,203.995,5.0256,0.2726,0.2726,-0.0383
+Kodak Gold 200,color_neg,tabular,200,204,203.988,11.7306,0.3121,0.3121,-0.0536
+Kodak Portra 160,color_neg,tabular,160,204,203.994,5.9103,0.2999,0.2999,-0.0438
+Kodak Portra 400,color_neg,tabular,400,204,203.996,9.8471,0.4358,0.4356,-0.0399
+Kodak Portra 800,color_neg,tabular,800,204,203.994,13.8549,0.5143,0.5141,-0.0339
+Kodak T-Max 100,bw_neg,tabular,100,204,203.996,7.0647,0.1139,0.1133,-0.2151
+Kodak T-Max 400,bw_neg,tabular,400,204,203.996,9.8062,0.1892,0.1896,-0.2471
+Kodak T-Max P3200,bw_neg,tabular,800,204,203.993,12.0384,0.4587,0.4589,-0.2482
+Kodak Tri-X 400,bw_neg,cubic,400,204,203.994,11.8483,0.3402,0.3406,-0.2738
+Kodak UltraMax 400,color_neg,tabular,400,204,203.995,13.6589,0.4373,0.4371,-0.0448
+Kodak Vision3 250D,color_neg,tabular,250,204,203.997,3.0594,0.3086,0.3092,-0.2069
+Kodak Vision3 500T,color_neg,tabular,500,204,203.999,3.5177,0.4161,0.4154,-0.2015
+Kodak Vision3 50D,color_neg,tabular,50,204,203.998,2.3787,0.2298,0.2303,-0.1825

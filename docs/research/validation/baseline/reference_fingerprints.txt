@@ -1,0 +1,114 @@
+reference Agfa Aviphot Color X100 PE1 0 3f7e0067d957913f
+reference Agfa Aviphot Color X100 PE1 2 9847f41884b1c676
+reference Agfa CT Precisa 100 0 469e2b6ef2b9d2e3
+reference Agfa CT Precisa 100 2 fbfe054fd5041ff6
+reference Agfa Vista 200 0 474d9abcba218986
+reference Agfa Vista 200 2 c33baa8a3bd5004d
+reference Agfa Vista 400 0 acba61d78c4a59af
+reference Agfa Vista 400 2 ce567baa650169cf
+reference Agfachrome CTprecisa 200 0 df65277fa233160b
+reference Agfachrome CTprecisa 200 2 158ed42f1a89efa0
+reference Agfacolor Vista 100 0 b9ff7f88801c032d
+reference Agfacolor Vista 100 2 127fac3dbb866447
+reference Agfacolor Vista 200 0 ccd8b09597c51e9d
+reference Agfacolor Vista 200 2 e106df4aa268db35
+reference Agfacolor Vista 400 0 b9d67bf677ce9563
+reference Agfacolor Vista 400 2 93e21d95ce3e0c59
+reference Agfacolor Vista 800 0 8d813da9b7ca5a8a
+reference Agfacolor Vista 800 2 e27306e6f1782c32
+reference Agfapan APX 400 0 b75906602cdda3c3
+reference Agfapan APX 400 2 33bd69f9feeac911
+reference CineStill 400D 0 da64d2443a4452ae
+reference CineStill 400D 2 5eb9ce1a9b3f2de6
+reference CineStill 50D 0 51c8e2ed0aea5858
+reference CineStill 50D 2 c7fc70acfaf0dbbc
+reference CineStill 800T 0 302cbf1f45441d07
+reference CineStill 800T 2 04dfa95d8a48db62
+reference CineStill BwXX 0 5427f43693a50212
+reference CineStill BwXX 2 afa24516e82b8fb3
+reference Fuji Acros 100 0 9d94c1630171594a
+reference Fuji Acros 100 2 81808defd2e74569
+reference Fuji Astia 100F 0 34de02e659da0e52
+reference Fuji Astia 100F 2 3349dee0c585005f
+reference Fuji C200 0 83f40ad8420f347c
+reference Fuji C200 2 bf4c58b6ed794aee
+reference Fuji Natura 1600 0 e87f349d1dcec0a3
+reference Fuji Natura 1600 2 cc0c378947ca26b2
+reference Fuji Neopan 1600 0 c48558975a4459ad
+reference Fuji Neopan 1600 2 ca13306f8c34b193
+reference Fuji Neopan 400 0 ba71bcbd34511608
+reference Fuji Neopan 400 2 6cebd886e5d70792
+reference Fuji Pro 160S 0 45eacdbdb07c03a6
+reference Fuji Pro 160S 2 0138c067d964dbf1
+reference Fuji Pro 400H 0 d43f1c62f5297293
+reference Fuji Pro 400H 2 1c10609bfa5b34d9
+reference Fuji Pro 800Z 0 bc0fad0ba4570a6f
+reference Fuji Pro 800Z 2 790c74b59729daf2
+reference Fuji Provia 100F 0 82224cdd14d92418
+reference Fuji Provia 100F 2 a798053067dd096d
+reference Fuji Provia 400X 0 7017c0e1bbdf7645
+reference Fuji Provia 400X 2 9a83cb84a2e5458c
+reference Fuji Sensia 400 0 c05c11ad69e20dd7
+reference Fuji Sensia 400 2 ca1722cdc4eaaa90
+reference Fuji Superia 1600 0 e87f349d1dcec0a3
+reference Fuji Superia 1600 2 cc0c378947ca26b2
+reference Fuji Superia 200 0 83f40ad8420f347c
+reference Fuji Superia 200 2 bf4c58b6ed794aee
+reference Fuji Superia 400 0 591c8f0f86fddbbd
+reference Fuji Superia 400 2 24e3c8082c943e1f
+reference Fuji Velvia 100 0 fad6142d9264f3ed
+reference Fuji Velvia 100 2 a6f0c4e0eb842a8e
+reference Fuji Velvia 50 0 24f3c5323e9bc934
+reference Fuji Velvia 50 2 f9090ad525b6bbdb
+reference Fujichrome Provia 400F 0 c05c11ad69e20dd7
+reference Fujichrome Provia 400F 2 c3ddd97df56d3505
+reference Fujicolor NPC 160 Professional 0 277287c9d211db79
+reference Fujicolor NPC 160 Professional 2 279cc50692b98e88
+reference Fujicolor Superia X-TRA 800 0 8f7e1f178ad156ab
+reference Fujicolor Superia X-TRA 800 2 b43f6a1c585437f7
+reference Ilford Delta 100 0 60a8ead9c4f0c713
+reference Ilford Delta 100 2 f16ec0279123f028
+reference Ilford Delta 3200 0 518075161f35c86d
+reference Ilford Delta 3200 2 d40d510d0c1807b8
+reference Ilford Delta 400 0 ec48660890f1aa5a
+reference Ilford Delta 400 2 841420e314d98a02
+reference Ilford FP4 Plus 0 9bcf94f22e60e08b
+reference Ilford FP4 Plus 2 ca88946889a129b8
+reference Ilford HP5 Plus 0 3a19a557be103ac6
+reference Ilford HP5 Plus 2 36ac7a9ca663a40d
+reference Ilford Pan F Plus 50 0 bddfd9e89dacfe12
+reference Ilford Pan F Plus 50 2 59034e2ebc09f4a6
+reference Kodak Aerocolor IV 2460 0 93b949498f5ecf18
+reference Kodak Aerocolor IV 2460 2 4d37f6fa893c450f
+reference Kodak Ektachrome E100 0 2061299405ac8478
+reference Kodak Ektachrome E100 2 4eb514a11ff5289b
+reference Kodak Ektachrome E100VS 0 b695c30c545f11e9
+reference Kodak Ektachrome E100VS 2 a2b67dbc47bc3ead
+reference Kodak Ektachrome E200 0 d3468e41851bedb4
+reference Kodak Ektachrome E200 2 c3a73d34f2747cfe
+reference Kodak Ektar 100 0 52b2cda754a62b91
+reference Kodak Ektar 100 2 b23ae93a2d520fe1
+reference Kodak Gold 200 0 35b0609cc1ce6cba
+reference Kodak Gold 200 2 974623894c706be2
+reference Kodak Portra 160 0 9680897a33478a61
+reference Kodak Portra 160 2 cda6121ec7531ccb
+reference Kodak Portra 400 0 3d8b9d9df7591398
+reference Kodak Portra 400 2 a216f5f32ea0a46f
+reference Kodak Portra 800 0 da3ada406ee8c6e5
+reference Kodak Portra 800 2 5ecfa3fccd4f759c
+reference Kodak T-Max 100 0 2b0b660981f1f9e0
+reference Kodak T-Max 100 2 f3cdc3f0b12886de
+reference Kodak T-Max 400 0 154beb4e3f9cc9ff
+reference Kodak T-Max 400 2 8c3dc7dc864c9628
+reference Kodak T-Max P3200 0 ea85ca618263cb7a
+reference Kodak T-Max P3200 2 a7356e30fd3f3b66
+reference Kodak Tri-X 400 0 7959e2fac2487c68
+reference Kodak Tri-X 400 2 e923f1372ed5d155
+reference Kodak UltraMax 400 0 3b92f55661c4c91b
+reference Kodak UltraMax 400 2 8fd2f2b8b6b14cbe
+reference Kodak Vision3 250D 0 f2015c5745b8f77c
+reference Kodak Vision3 250D 2 66dfb3ad1a7fc4d7
+reference Kodak Vision3 500T 0 e376be9d609a7352
+reference Kodak Vision3 500T 2 6d0265a0449a58c0
+reference Kodak Vision3 50D 0 646b40bf44b5245a
+reference Kodak Vision3 50D 2 dc093e95b38945f1

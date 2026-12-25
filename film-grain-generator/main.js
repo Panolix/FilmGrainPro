@@ -10,7 +10,8 @@ import {
     orderedCategories,
     parseGrainResponse,
     proofLabels,
-    sliderFromDensity
+    sliderFromDensity,
+    strengthParamsFromGain
 } from './src/utils.js';
 import { targetBytes } from './src/chart.js';
 import { ProofView } from './src/view.js';
@@ -28,13 +29,22 @@ function randomize() {
 }
 
 function settings() {
+    const plate = value('workflow') === 'plate';
+    // Film Simulation exposes one strength control; Grain Overlay keeps its
+    // particle density/opacity controls. Both map to the same backend fields.
+    const strength = plate
+        ? {
+              contrast: number('contrast'),
+              grain_density: Math.round(densityFromSlider(number('grainDensity')) * 1000)
+          }
+        : strengthParamsFromGain(number('strengthGain'));
     return {
         film_stock: value('filmStock'),
         seed: number('seed'),
         exposure_compensation: number('grainIntensity'),
         size_multiplier: number('grainSize'),
-        contrast: number('contrast'),
-        grain_density: Math.round(densityFromSlider(number('grainDensity')) * 1000),
+        contrast: strength.contrast,
+        grain_density: strength.grain_density,
         width: number('canvasWidth'),
         height: number('canvasHeight'),
         film_age_years: number('filmAge'),
@@ -67,6 +77,8 @@ function sliderText(input) {
             return `${n > 0 ? '+' : ''}${n}`;
         case 'contrast':
             return `${n}%`;
+        case 'strengthGain':
+            return `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
         case 'grainSize':
         case 'halo':
             return `${n.toFixed(1)}×`;
@@ -161,6 +173,9 @@ export class FilmGrainGenerator {
         this.view = new ProofView(el('grainCanvas'));
         this.sliders = [...document.querySelectorAll('.controls input[type=range]')];
         this.request = 0;
+        this.provenance = null;
+        this.strengthMatch = null;
+        this.comparisonMode = 'off';
         this.initialize().catch((error) => this.fail(error));
     }
 
@@ -232,7 +247,8 @@ export class FilmGrainGenerator {
                 Users: 'famous_users',
                 Morphology: 'morphology',
                 GrainSize: 'grain_size_um',
-                Resolving: 'resolving_power'
+                Resolving: 'resolving_power',
+                MeasuredProfile: 'measured_profile'
             };
             for (const [suffix, key] of Object.entries(sections)) {
                 const field = el(`filmInfo${suffix}`);
@@ -308,11 +324,13 @@ export class FilmGrainGenerator {
         for (const id of ['storageType', 'dpi', 'previewBlend', 'grainBasis', 'colorTexture', 'developer']) {
             el(id).onchange = () => this.edit();
         }
-        for (const id of ['comparison', 'compareStock', 'previewMode'])
+        for (const id of ['comparison', 'compareStock', 'previewMode', 'matchStrength'])
             el(id).onchange = () => this.schedule();
         el('workflow').onchange = () => {
             if (value('workflow') !== 'plate' && this.isolated())
                 el('previewMode').value = this.file ? 'image' : 'chart';
+            if (value('workflow') === 'plate' && value('comparison') === 'development')
+                el('comparison').value = 'off';
             this.schedule();
         };
         el('seed').onchange = () => {
@@ -365,6 +383,7 @@ export class FilmGrainGenerator {
         text('uploadBtn', 'Open photograph…');
         el('uploadBtn').title = '';
         el('split').style.setProperty('--pct', '50%');
+        this.strengthMatch = null;
         this.updateFilmInfo();
         this.schedule();
     }
@@ -377,24 +396,39 @@ export class FilmGrainGenerator {
         if (this.isolated()) el('workflow').value = 'plate';
         const plate = value('workflow') === 'plate';
         const compare = el('comparison');
-        if (this.isolated() || (plate && compare.value === 'stock')) compare.value = 'off';
+        const developmentOption = compare.querySelector('[value=development]');
+        const stockOption = compare.querySelector('[value=stock]');
+        if (developmentOption) developmentOption.disabled = plate || this.isolated();
+        if (this.isolated() || (plate && ['stock', 'development'].includes(compare.value))) {
+            compare.value = 'off';
+        }
         compare.disabled = this.isolated();
-        compare.querySelector('[value=stock]').disabled = plate;
-        el('compareStockWrap').hidden = compare.value !== 'stock';
-        const stocks = compare.value === 'stock' ? ['filmStock', 'compareStock'] : ['filmStock'];
+        stockOption.disabled = plate;
+        const mode = compare.value;
+        el('compareStockWrap').hidden = mode !== 'stock';
+        el('matchStrengthWrap').hidden = !['stock', 'development'].includes(mode);
+        const stocks = mode === 'stock' ? ['filmStock', 'compareStock'] : ['filmStock'];
         const { supported, enabled } = developerOptions(stocks.map(value), value('grainBasis'), number('grainIntensity'));
         el('developerControl').hidden = plate || !supported.length;
         el('developer').disabled = plate || !enabled;
         text('developerHint', enabled
             ? `Optional grain strength from Schmidt’s microscope study. Applies to ${supported.join(' and ')}.`
             : 'Choose 48 µm RMS and set development to 0 to compare developers. The stock reference is active.');
-        el('cloudControl').hidden = plate || !stocks.some(
+        const hasColorNegative = stocks.some(
             (id) => el(id).selectedOptions[0]?.parentElement.label === 'Color Negative Films'
         );
-        el('compareBar').hidden = compare.value === 'off';
-        const [left, right] = proofLabels(compare.value, value('filmStock'), value('compareStock'));
+        el('cloudControl').hidden = plate || !hasColorNegative;
+        el('textureDetails').hidden = plate || !hasColorNegative;
+        el('compareBar').hidden = mode === 'off';
+        const [left, right] = proofLabels(mode, value('filmStock'), value('compareStock'), number('grainIntensity'));
         text('leftName', left);
         text('rightName', right);
+        text(
+            'developmentHint',
+            mode === 'development'
+                ? 'Compare development: the left side stays at normal development (0 stops) and the right side follows this slider. Every other control stays linked.'
+                : '0 is normal development. Push (+) or pull (−) in stops to change grain without changing exposure.'
+        );
         document.querySelectorAll('[data-plate]').forEach((node) => {
             node.hidden = !plate;
         });
@@ -410,7 +444,7 @@ export class FilmGrainGenerator {
         el('previewBlend').disabled = this.isolated();
         const image = ['image', 'reference'].includes(value('previewMode'));
         el('canvasWidth').disabled = el('canvasHeight').disabled = image && !plate;
-        el('halo').disabled = ![value('filmStock'), compare.value === 'stock' && value('compareStock')].some(
+        el('halo').disabled = ![value('filmStock'), mode === 'stock' && value('compareStock')].some(
             (name) => /^CineStill (50D|400D|800T)$/.test(name)
         );
         el('saveCompositeBtn').hidden = this.isolated();
@@ -419,6 +453,42 @@ export class FilmGrainGenerator {
             text(`${input.id}Value`, sliderText(input));
             updateSliderTrack(input);
         });
+        if (plate) {
+            this.strengthMatch = null;
+            el('strengthMatchInfo').hidden = true;
+            el('strengthMatchInfo').textContent = '';
+        }
+    }
+
+    renderStrengthMatch() {
+        const info = el('strengthMatchInfo');
+        const match = this.strengthMatch;
+        if (!match || !this.provenance?.comparison) {
+            info.hidden = true;
+            info.textContent = '';
+            return;
+        }
+        if (!match.enabled) {
+            info.textContent = `Strength matching unavailable: ${match.reason || 'the reference patch could not be matched.'}`;
+            info.hidden = false;
+            return;
+        }
+        const [leftName, rightName] = proofLabels(
+            this.comparisonMode,
+            value('filmStock'),
+            value('compareStock'),
+            number('grainIntensity')
+        );
+        const leftFactor = Number(match.comparison_factor ?? 1).toFixed(2);
+        const rightFactor = Number(match.primary_factor ?? 1).toFixed(2);
+        const target = Number(match.target_sd ?? 0).toFixed(2);
+        const leftChroma = Number(match.comparison_chroma_sd ?? 0).toFixed(2);
+        const rightChroma = Number(match.primary_chroma_sd ?? 0).toFixed(2);
+        info.textContent =
+            `Matched strength at 18% gray (sRGB ${match.tone_srgb}): ${leftName} ×${leftFactor} · ` +
+            `${rightName} ×${rightFactor} · target luminance σ ${target} codes · chroma σ ${leftChroma} / ${rightChroma} codes. ` +
+            'One factor per side, applied across the whole image.';
+        info.hidden = false;
     }
 
     edit(delay = 0) {
@@ -504,6 +574,9 @@ export class FilmGrainGenerator {
                     params,
                     overlay_id: plate?.frameId ?? null,
                     compare: compare === 'stock' ? value('compareStock') : null,
+                    compare_development: compare === 'development',
+                    match_strength:
+                        el('matchStrength').checked && ['stock', 'development'].includes(compare),
                     respond: value('previewBlend') === 'luminance',
                     scan: {
                         layered: workflow === 'layered',
@@ -519,10 +592,21 @@ export class FilmGrainGenerator {
                 const proof = await invoke('render_photo', { recipe });
                 if (id !== this.request) return;
                 this.result = { plate, stock, id: proof.id };
+                this.comparisonMode = compare;
+                if (proof.provenance) {
+                    this.provenance = { primary: proof.provenance, comparison: proof.comparison };
+                    this.strengthMatch = proof.strength_match;
+                } else {
+                    this.provenance = null;
+                    this.strengthMatch = null;
+                }
                 const left = proof.comparison ? 'comparison' : compare === 'source' ? 'source' : null;
                 await this.view.show({ ...source, id: proof.id, left });
                 if (id !== this.request) return;
                 text('performanceInfo', `· ${stock} · ${proof.ms} ms · Seed ${params.seed}`);
+                if (proof.provenance) {
+                    this.renderStrengthMatch();
+                }
             }
             this.previewReady = true;
             this.buttons();
@@ -535,6 +619,10 @@ export class FilmGrainGenerator {
 
     fail(error) {
         this.result = null;
+        this.provenance = null;
+        this.strengthMatch = null;
+        el('strengthMatchInfo').hidden = true;
+        el('strengthMatchInfo').textContent = '';
         this.buttons();
         text('previewInfo', `Could not render: ${error}`);
         text('performanceInfo', '');

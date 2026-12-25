@@ -1,0 +1,23 @@
+   Compiling filmgrainpro v1.3.2 (C:\Users\panag\Documents\GitHub\FilmGrainPro\film-grain-generator\src-tauri)
+    Finished `release` profile [optimized] target(s) in 2m 32s
+     Running unittests src\main.rs (target\release\build\filmgrainpro/3ee89faa3e4423a1\out\filmgrainpro-3ee89faa3e4423a1.exe)
+
+running 1 test
+Ilford HP5 Plus push=0 softness=0 dpi=4000 size=1: old=26.147 new=26.365 ratio=1.0083
+Ilford HP5 Plus push=0 softness=4 dpi=4000 size=1: old=25.033 new=25.224 ratio=1.0076
+Ilford HP5 Plus push=0 softness=8 dpi=4000 size=1: old=22.438 new=22.593 ratio=1.0069
+Ilford HP5 Plus push=0 softness=0 dpi=2000 size=1: old=25.213 new=25.292 ratio=1.0031
+Ilford HP5 Plus push=0 softness=4 dpi=2000 size=1: old=23.970 new=24.037 ratio=1.0028
+Ilford HP5 Plus push=0 softness=0 dpi=4000 size=0.5: old=13.738 new=13.862 ratio=1.0090
+Ilford HP5 Plus push=0 softness=0 dpi=4000 size=2: old=45.260 new=45.365 ratio=1.0023
+CineStill BwXX push=-1 softness=0 dpi=4000 size=1: old=11.720 new=11.800 ratio=1.0068
+CineStill BwXX push=-1 softness=4 dpi=4000 size=1: old=11.127 new=11.202 ratio=1.0067
+CineStill BwXX push=-1 softness=8 dpi=4000 size=1: old=9.919 new=9.987 ratio=1.0069
+CineStill BwXX push=-1 softness=0 dpi=2000 size=1: old=11.242 new=11.291 ratio=1.0043
+CineStill BwXX push=-1 softness=4 dpi=2000 size=1: old=10.670 new=10.716 ratio=1.0043
+CineStill BwXX push=-1 softness=0 dpi=4000 size=0.5: old=6.027 new=6.069 ratio=1.0070
+CineStill BwXX push=-1 softness=0 dpi=4000 size=2: old=21.603 new=21.715 ratio=1.0052
+test simulation::tests::shape_prior_edge_report ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 2.29s
+

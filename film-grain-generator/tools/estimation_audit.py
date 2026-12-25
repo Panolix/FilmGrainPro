@@ -5,6 +5,7 @@ The script reads fixed.json, color.json and grain_model.json so the generated
 document can never drift from the shipped data. It intentionally produces
 deterministic output (no timestamps).
 """
+
 import json
 import os
 
@@ -54,8 +55,8 @@ lines = [
     "## Limits of stock comparisons",
     "",
     "- ISO and morphology give starting estimates. Developer choice can change the order",
-    "  of stocks by granularity. Optional microscope fits in `developer_rms.json` illustrate",
-    "  this variation at a single optical density.",
+    "  of stocks by granularity. Optional six-developer microscope fits (36 values) in",
+    "  `developer_rms.json` illustrate this variation at a single optical density.",
     "- Published RMS, Print Grain Index and scan statistics have different measurement",
     "  conditions. See [SIMULATION_MODEL.md](SIMULATION_MODEL.md) for how each is used.",
     "",
@@ -79,9 +80,22 @@ lines = [
     "variation. The 35 mm simulation uses a neutral B&W residual, calculated dye",
     "overlap on supported ECN-2 curves and proxies, or fixed RGB correlation.",
     "",
-    "**Halation** - only the three CineStill stocks (anti-halation layer removed) get",
-    "a red-orange glow: soft for 50D/400D and strong for 800T, radius derived from",
-    "film class; all other stocks have halation disabled (`assumed`).",
+    "**Characteristic-curve and proxy layers** - 15 C-41/ECN-2 mean-density curve sets",
+    "guide Layered layer balance and local H&D slope (six Kodak print stocks, eight",
+    "Fujifilm C-41 stocks including C200, and CineStill 800T Cs41). E-4040 Portra 800",
+    "Push 1/2 curves are selected at positive push and linearly interpolated at half",
+    "stops. Ektachrome 5294 granularity is an explicitly labelled sibling proxy for",
+    "Ektachrome E100 Layered texture above D≈1.4 (identity at/below 1.4; RMS 8 anchor",
+    "at D=1.0 unchanged). A further 26 primary-source curves (12 reversal, 14 B&W; 16",
+    "vector, 10 raster) guide only the local H&D slope in Layered: B&W replaces the",
+    "class slope and uses the same variance-preserving blend; reversal multiplies the",
+    "finite-dye amplitude directly; measured profiles, Classic, C-41/H1 paths and Grain",
+    "Overlay bypass them. These curves measure mean density or granularity shape; they",
+    "do not supply measured RGB noise covariance.",
+    "",
+    "**Halation** - the three CineStill colour stocks (made without an anti-halation/rem-jet",
+    "layer) get a red-orange glow: soft for 50D/400D and strong for 800T, radius derived",
+    "from film class; all other stocks have halation disabled (`assumed`).",
     "",
     "## Recommendation",
     "",
@@ -101,4 +115,6 @@ with open(out_path, "w", encoding="utf-8") as fh:
     fh.write("\n".join(lines))
 
 print("Wrote ESTIMATION.md")
-print(f"films={len(gm)} datasheet={datasheet} halating={len(halating)} push_or_ei={len(push_films)}")
+print(
+    f"films={len(gm)} datasheet={datasheet} halating={len(halating)} push_or_ei={len(push_films)}"
+)

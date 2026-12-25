@@ -86,8 +86,26 @@ pub(super) struct Recipe {
     compare: Option<String>,
     #[serde(default)]
     compare_models: bool,
+    #[serde(default)]
+    compare_development: bool,
+    #[serde(default)]
+    match_strength: bool,
     overlay_id: Option<u32>,
     respond: bool,
+}
+
+#[derive(Clone, Serialize)]
+pub(super) struct StrengthMatch {
+    enabled: bool,
+    reason: Option<String>,
+    tone_srgb: u8,
+    target_sd: Option<f32>,
+    primary_sd: Option<f32>,
+    comparison_sd: Option<f32>,
+    primary_factor: Option<f32>,
+    comparison_factor: Option<f32>,
+    primary_chroma_sd: Option<f32>,
+    comparison_chroma_sd: Option<f32>,
 }
 
 #[derive(Serialize)]
@@ -96,6 +114,7 @@ pub(super) struct ResultInfo {
     ms: u64,
     provenance: Option<Provenance>,
     comparison: Option<Provenance>,
+    strength_match: Option<StrengthMatch>,
 }
 
 #[tauri::command]
@@ -107,6 +126,12 @@ pub(super) async fn render_photo(
     let studio = studio.inner().clone();
     let state = state.inner().clone();
     recipe.params.validate()?;
+    let modes = usize::from(recipe.compare.is_some())
+        + usize::from(recipe.compare_models)
+        + usize::from(recipe.compare_development);
+    if modes > 1 {
+        return Err("Choose one comparison mode".into());
+    }
     if recipe.compare_models && (recipe.compare.is_some() || recipe.overlay_id.is_some()) {
         return Err("Model comparison requires one stock in simulation mode".into());
     }
@@ -122,7 +147,85 @@ pub(super) async fn render_photo(
     spawn_blocking(move || {
         let start = std::time::Instant::now();
         let cancel = || !studio.current(id);
-        let mut params = recipe.params;
+        let params = recipe.params;
+        let wants_compare = recipe.compare.is_some()
+            || recipe.compare_models
+            || recipe.compare_development;
+        let mut other_params = params.clone();
+        let mut other_scan = recipe.scan.clone();
+        if let Some(stock) = &recipe.compare {
+            other_params.film_stock = stock.clone();
+        }
+        if recipe.compare_models {
+            other_scan.layered = !other_scan.layered;
+        }
+        if recipe.compare_development {
+            // Left side stays at normal development; only development differs.
+            other_params.exposure_compensation = 0.0;
+        }
+        // Matched-strength diagnostic: measure both stocks' luminance residual
+        // SD on a uniform 18% gray field at the same pitch, scale both to the
+        // weaker nonzero target with one factor each, and report the factors.
+        let mut strength_match = None;
+        let (primary_scale, comparison_scale) =
+            if recipe.match_strength && wants_compare && recipe.overlay_id.is_none() {
+                let (sw, sh) = source.dimensions();
+                let a = simulation::measure_neutral_strength(
+                    sw,
+                    sh,
+                    &params,
+                    &recipe.scan,
+                    &cancel,
+                )?;
+                let b = simulation::measure_neutral_strength(
+                    sw,
+                    sh,
+                    &other_params,
+                    &other_scan,
+                    &cancel,
+                )?;
+                let target = a.sigma.min(b.sigma);
+                let disabled = if a.clipped > 0.001 || b.clipped > 0.001 {
+                    Some("The 18% gray reference patch clips at this strength, so strength matching is disabled.".to_string())
+                } else if !target.is_finite() || target < 0.02 {
+                    Some("The 18% gray reference has too little grain variance to match.".to_string())
+                } else {
+                    None
+                };
+                if let Some(reason) = disabled {
+                    strength_match = Some(StrengthMatch {
+                        enabled: false,
+                        reason: Some(reason),
+                        tone_srgb: simulation::STRENGTH_TONE_SRGB,
+                        target_sd: None,
+                        primary_sd: Some(a.sigma),
+                        comparison_sd: Some(b.sigma),
+                        primary_factor: None,
+                        comparison_factor: None,
+                        primary_chroma_sd: Some(a.chroma),
+                        comparison_chroma_sd: Some(b.chroma),
+                    });
+                    (1.0, 1.0)
+                } else {
+                    let fa = target / a.sigma.max(1e-6);
+                    let fb = target / b.sigma.max(1e-6);
+                    strength_match = Some(StrengthMatch {
+                        enabled: true,
+                        reason: None,
+                        tone_srgb: simulation::STRENGTH_TONE_SRGB,
+                        target_sd: Some(target),
+                        primary_sd: Some(a.sigma),
+                        comparison_sd: Some(b.sigma),
+                        primary_factor: Some(fa),
+                        comparison_factor: Some(fb),
+                        primary_chroma_sd: Some(a.chroma),
+                        comparison_chroma_sd: Some(b.chroma),
+                    });
+                    (fa, fb)
+                }
+            } else {
+                (1.0, 1.0)
+            };
         let mut comparison = None;
         let mut label = None;
         let (primary, provenance) = if let Some(frame_id) = recipe.overlay_id {
@@ -136,20 +239,26 @@ pub(super) async fn render_photo(
             let image = DynamicImage::ImageRgba8(composite_images(&base, &plate, recipe.respond)?);
             (image.into_rgba16(), None)
         } else {
-            let (photo, info) = simulation::render_proof(&source, &params, &recipe.scan, &cancel)?;
+            let (photo, info) = simulation::render_proof_scaled(
+                &source,
+                &params,
+                &recipe.scan,
+                &cancel,
+                primary_scale,
+            )?;
             (photo, Some(info))
         };
-        if recipe.compare.is_some() || recipe.compare_models {
+        if wants_compare {
             if recipe.overlay_id.is_some() {
                 return Err("Switch to simulation to compare stocks".into());
             }
-            let mut other = recipe.scan;
-            if let Some(stock) = recipe.compare {
-                params.film_stock = stock;
-            } else {
-                other.layered = !other.layered;
-            }
-            let (photo, info) = simulation::render_proof(&source, &params, &other, &cancel)?;
+            let (photo, info) = simulation::render_proof_scaled(
+                &source,
+                &other_params,
+                &other_scan,
+                &cancel,
+                comparison_scale,
+            )?;
             comparison = Some(Arc::new(photo));
             label = Some(info);
         }
@@ -168,6 +277,7 @@ pub(super) async fn render_photo(
             ms: start.elapsed().as_millis() as u64,
             provenance,
             comparison: label,
+            strength_match,
         })
     })
     .await

@@ -1,0 +1,457 @@
+stock,push,layered,diameter_um,pitch_um,width_px,reading,ratio_to_48
+Agfa Aviphot Color X100 PE1,0,true,10,4.871,7391,19.529,3.0041
+Agfa Aviphot Color X100 PE1,0,true,20,4.871,7391,13.455,2.0697
+Agfa Aviphot Color X100 PE1,0,true,48,4.871,7391,6.501,1.0000
+Agfa Aviphot Color X100 PE1,0,true,100,4.871,7391,3.302,0.5079
+Agfa Aviphot Color X100 PE1,0,false,10,4.871,7391,19.995,3.0497
+Agfa Aviphot Color X100 PE1,0,false,20,4.871,7391,13.648,2.0816
+Agfa Aviphot Color X100 PE1,0,false,48,4.871,7391,6.556,1.0000
+Agfa Aviphot Color X100 PE1,0,false,100,4.871,7391,3.355,0.5117
+Agfa CT Precisa 100,0,true,10,4.621,7791,36.339,3.3209
+Agfa CT Precisa 100,0,true,20,4.621,7791,23.324,2.1315
+Agfa CT Precisa 100,0,true,48,4.621,7791,10.943,1.0000
+Agfa CT Precisa 100,0,true,100,4.621,7791,5.501,0.5027
+Agfa CT Precisa 100,0,false,10,4.621,7791,35.045,3.2164
+Agfa CT Precisa 100,0,false,20,4.621,7791,23.141,2.1238
+Agfa CT Precisa 100,0,false,48,4.621,7791,10.896,1.0000
+Agfa CT Precisa 100,0,false,100,4.621,7791,5.551,0.5095
+Agfa Vista 200,0,true,10,5.336,6747,33.283,2.8231
+Agfa Vista 200,0,true,20,5.336,6747,23.952,2.0316
+Agfa Vista 200,0,true,48,5.336,6747,11.790,1.0000
+Agfa Vista 200,0,true,100,5.336,6747,5.946,0.5043
+Agfa Vista 200,0,false,10,5.336,6747,34.849,2.9528
+Agfa Vista 200,0,false,20,5.336,6747,24.412,2.0684
+Agfa Vista 200,0,false,48,5.336,6747,11.802,1.0000
+Agfa Vista 200,0,false,100,5.336,6747,6.077,0.5149
+Agfa Vista 400,0,true,10,6.535,5509,37.388,2.5885
+Agfa Vista 400,0,true,20,6.535,5509,28.201,1.9525
+Agfa Vista 400,0,true,48,6.535,5509,14.444,1.0000
+Agfa Vista 400,0,true,100,6.535,5509,7.415,0.5134
+Agfa Vista 400,0,false,10,6.535,5509,39.559,2.7348
+Agfa Vista 400,0,false,20,6.535,5509,29.024,2.0065
+Agfa Vista 400,0,false,48,6.535,5509,14.465,1.0000
+Agfa Vista 400,0,false,100,6.535,5509,7.484,0.5174
+Agfachrome CTprecisa 200,0,true,10,5.062,7112,41.944,3.2216
+Agfachrome CTprecisa 200,0,true,20,5.062,7112,27.623,2.1216
+Agfachrome CTprecisa 200,0,true,48,5.062,7112,13.020,1.0000
+Agfachrome CTprecisa 200,0,true,100,5.062,7112,6.483,0.4979
+Agfachrome CTprecisa 200,0,false,10,5.062,7112,40.501,3.0950
+Agfachrome CTprecisa 200,0,false,20,5.062,7112,27.328,2.0884
+Agfachrome CTprecisa 200,0,false,48,5.062,7112,13.086,1.0000
+Agfachrome CTprecisa 200,0,false,100,5.062,7112,6.665,0.5093
+Agfacolor Vista 100,0,true,10,4.871,7391,13.019,3.0041
+Agfacolor Vista 100,0,true,20,4.871,7391,8.970,2.0697
+Agfacolor Vista 100,0,true,48,4.871,7391,4.334,1.0000
+Agfacolor Vista 100,0,true,100,4.871,7391,2.201,0.5079
+Agfacolor Vista 100,0,false,10,4.871,7391,13.330,3.0497
+Agfacolor Vista 100,0,false,20,4.871,7391,9.098,2.0816
+Agfacolor Vista 100,0,false,48,4.871,7391,4.371,1.0000
+Agfacolor Vista 100,0,false,100,4.871,7391,2.237,0.5117
+Agfacolor Vista 200,0,true,10,5.336,6747,13.408,2.8901
+Agfacolor Vista 200,0,true,20,5.336,6747,9.532,2.0545
+Agfacolor Vista 200,0,true,48,5.336,6747,4.639,1.0000
+Agfacolor Vista 200,0,true,100,5.336,6747,2.335,0.5033
+Agfacolor Vista 200,0,false,10,5.336,6747,13.799,2.9528
+Agfacolor Vista 200,0,false,20,5.336,6747,9.666,2.0684
+Agfacolor Vista 200,0,false,48,5.336,6747,4.673,1.0000
+Agfacolor Vista 200,0,false,100,5.336,6747,2.406,0.5149
+Agfacolor Vista 400,0,true,10,6.535,5509,13.026,2.6615
+Agfacolor Vista 400,0,true,20,6.535,5509,9.701,1.9820
+Agfacolor Vista 400,0,true,48,6.535,5509,4.894,1.0000
+Agfacolor Vista 400,0,true,100,6.535,5509,2.508,0.5124
+Agfacolor Vista 400,0,false,10,6.535,5509,13.404,2.7348
+Agfacolor Vista 400,0,false,20,6.535,5509,9.835,2.0065
+Agfacolor Vista 400,0,false,48,6.535,5509,4.901,1.0000
+Agfacolor Vista 400,0,false,100,6.535,5509,2.536,0.5174
+Agfacolor Vista 800,0,true,10,7.225,4983,14.411,2.6562
+Agfacolor Vista 800,0,true,20,7.225,4983,10.257,1.8906
+Agfacolor Vista 800,0,true,48,7.225,4983,5.425,1.0000
+Agfacolor Vista 800,0,true,100,7.225,4983,2.845,0.5244
+Agfacolor Vista 800,0,false,10,7.225,4983,14.835,2.7327
+Agfacolor Vista 800,0,false,20,7.225,4983,10.394,1.9148
+Agfacolor Vista 800,0,false,48,7.225,4983,5.429,1.0000
+Agfacolor Vista 800,0,false,100,7.225,4983,2.853,0.5255
+Agfapan APX 400,0,true,10,6.535,5509,34.135,2.4302
+Agfapan APX 400,0,true,20,6.535,5509,26.440,1.8823
+Agfapan APX 400,0,true,48,6.535,5509,14.046,1.0000
+Agfapan APX 400,0,true,100,6.535,5509,7.240,0.5155
+Agfapan APX 400,0,false,10,6.535,5509,34.270,2.4227
+Agfapan APX 400,0,false,20,6.535,5509,27.042,1.9117
+Agfapan APX 400,0,false,48,6.535,5509,14.145,1.0000
+Agfapan APX 400,0,false,100,6.535,5509,7.337,0.5187
+CineStill 400D,0,true,10,6.199,5807,16.203,2.7264
+CineStill 400D,0,true,20,6.199,5807,11.980,2.0159
+CineStill 400D,0,true,48,6.199,5807,5.943,1.0000
+CineStill 400D,0,true,100,6.199,5807,3.067,0.5161
+CineStill 400D,0,false,10,6.199,5807,16.521,2.8012
+CineStill 400D,0,false,20,6.199,5807,12.059,2.0447
+CineStill 400D,0,false,48,6.199,5807,5.898,1.0000
+CineStill 400D,0,false,100,6.199,5807,3.052,0.5175
+CineStill 50D,0,true,10,4.411,8162,13.775,3.1270
+CineStill 50D,0,true,20,4.411,8162,9.162,2.0799
+CineStill 50D,0,true,48,4.411,8162,4.405,1.0000
+CineStill 50D,0,true,100,4.411,8162,2.174,0.4936
+CineStill 50D,0,false,10,4.411,8162,13.901,3.2205
+CineStill 50D,0,false,20,4.411,8162,9.130,2.1153
+CineStill 50D,0,false,48,4.411,8162,4.316,1.0000
+CineStill 50D,0,false,100,4.411,8162,2.203,0.5105
+CineStill 800T,0,true,10,6.853,5253,18.587,2.6600
+CineStill 800T,0,true,20,6.853,5253,13.447,1.9244
+CineStill 800T,0,true,48,6.853,5253,6.988,1.0000
+CineStill 800T,0,true,100,6.853,5253,3.633,0.5200
+CineStill 800T,0,false,10,6.853,5253,18.702,2.6807
+CineStill 800T,0,false,20,6.853,5253,13.447,1.9275
+CineStill 800T,0,false,48,6.853,5253,6.977,1.0000
+CineStill 800T,0,false,100,6.853,5253,3.560,0.5102
+CineStill BwXX,0,true,10,5.845,6159,79.153,2.9360
+CineStill BwXX,0,true,20,5.845,6159,57.534,2.1341
+CineStill BwXX,0,true,48,5.845,6159,26.959,1.0000
+CineStill BwXX,0,true,100,5.845,6159,13.299,0.4933
+CineStill BwXX,0,false,10,5.845,6159,79.153,2.9360
+CineStill BwXX,0,false,20,5.845,6159,57.534,2.1341
+CineStill BwXX,0,false,48,5.845,6159,26.959,1.0000
+CineStill BwXX,0,false,100,5.845,6159,13.299,0.4933
+Fuji Acros 100,0,true,10,4.722,7624,21.922,3.1377
+Fuji Acros 100,0,true,20,4.722,7624,14.654,2.0974
+Fuji Acros 100,0,true,48,4.722,7624,6.987,1.0000
+Fuji Acros 100,0,true,100,4.722,7624,3.476,0.4975
+Fuji Acros 100,0,false,10,4.722,7624,22.354,3.1906
+Fuji Acros 100,0,false,20,4.722,7624,14.868,2.1221
+Fuji Acros 100,0,false,48,4.722,7624,7.006,1.0000
+Fuji Acros 100,0,false,100,4.722,7624,3.537,0.5048
+Fuji Astia 100F,0,true,10,4.621,7791,25.422,3.3209
+Fuji Astia 100F,0,true,20,4.621,7791,16.317,2.1315
+Fuji Astia 100F,0,true,48,4.621,7791,7.655,1.0000
+Fuji Astia 100F,0,true,100,4.621,7791,3.848,0.5027
+Fuji Astia 100F,0,false,10,4.621,7791,24.532,3.2164
+Fuji Astia 100F,0,false,20,4.621,7791,16.199,2.1238
+Fuji Astia 100F,0,false,48,4.621,7791,7.627,1.0000
+Fuji Astia 100F,0,false,100,4.621,7791,3.886,0.5095
+Fuji C200,0,true,10,5.200,6923,12.665,2.9359
+Fuji C200,0,true,20,5.200,6923,8.880,2.0586
+Fuji C200,0,true,48,5.200,6923,4.314,1.0000
+Fuji C200,0,true,100,5.200,6923,2.162,0.5013
+Fuji C200,0,false,10,5.200,6923,12.980,2.9800
+Fuji C200,0,false,20,5.200,6923,8.986,2.0630
+Fuji C200,0,false,48,5.200,6923,4.356,1.0000
+Fuji C200,0,false,100,5.200,6923,2.233,0.5127
+Fuji Natura 1600,0,true,10,7.944,4532,19.859,2.6196
+Fuji Natura 1600,0,true,20,7.944,4532,13.497,1.7804
+Fuji Natura 1600,0,true,48,7.944,4532,7.581,1.0000
+Fuji Natura 1600,0,true,100,7.944,4532,4.034,0.5321
+Fuji Natura 1600,0,false,10,7.944,4532,20.427,2.6867
+Fuji Natura 1600,0,false,20,7.944,4532,13.651,1.7955
+Fuji Natura 1600,0,false,48,7.944,4532,7.603,1.0000
+Fuji Natura 1600,0,false,100,7.944,4532,4.072,0.5355
+Fuji Neopan 1600,0,true,10,8.150,4417,102.086,2.0520
+Fuji Neopan 1600,0,true,20,8.150,4417,79.332,1.5946
+Fuji Neopan 1600,0,true,48,8.150,4417,49.749,1.0000
+Fuji Neopan 1600,0,true,100,8.150,4417,27.219,0.5471
+Fuji Neopan 1600,0,false,10,8.150,4417,99.290,2.2785
+Fuji Neopan 1600,0,false,20,8.150,4417,74.133,1.7012
+Fuji Neopan 1600,0,false,48,8.150,4417,43.576,1.0000
+Fuji Neopan 1600,0,false,100,8.150,4417,23.149,0.5312
+Fuji Neopan 400,0,true,10,6.535,5509,60.514,2.3250
+Fuji Neopan 400,0,true,20,6.535,5509,48.161,1.8504
+Fuji Neopan 400,0,true,48,6.535,5509,26.027,1.0000
+Fuji Neopan 400,0,true,100,6.535,5509,13.448,0.5167
+Fuji Neopan 400,0,false,10,6.535,5509,59.506,2.6144
+Fuji Neopan 400,0,false,20,6.535,5509,44.959,1.9753
+Fuji Neopan 400,0,false,48,6.535,5509,22.761,1.0000
+Fuji Neopan 400,0,false,100,6.535,5509,11.703,0.5142
+Fuji Pro 160S,0,true,10,4.967,7248,9.677,2.9840
+Fuji Pro 160S,0,true,20,4.967,7248,6.709,2.0688
+Fuji Pro 160S,0,true,48,4.967,7248,3.243,1.0000
+Fuji Pro 160S,0,true,100,4.967,7248,1.646,0.5075
+Fuji Pro 160S,0,false,10,4.967,7248,9.912,3.0251
+Fuji Pro 160S,0,false,20,4.967,7248,6.798,2.0747
+Fuji Pro 160S,0,false,48,4.967,7248,3.277,1.0000
+Fuji Pro 160S,0,false,100,4.967,7248,1.675,0.5111
+Fuji Pro 400H,0,true,10,6.350,5669,11.877,2.7357
+Fuji Pro 400H,0,true,20,6.350,5669,8.787,2.0239
+Fuji Pro 400H,0,true,48,6.350,5669,4.342,1.0000
+Fuji Pro 400H,0,true,100,6.350,5669,2.207,0.5084
+Fuji Pro 400H,0,false,10,6.350,5669,12.277,2.8227
+Fuji Pro 400H,0,false,20,6.350,5669,8.908,2.0480
+Fuji Pro 400H,0,false,48,6.350,5669,4.349,1.0000
+Fuji Pro 400H,0,false,100,6.350,5669,2.240,0.5151
+Fuji Pro 800Z,0,true,10,7.024,5125,14.294,2.6365
+Fuji Pro 800Z,0,true,20,7.024,5125,10.346,1.9084
+Fuji Pro 800Z,0,true,48,7.024,5125,5.422,1.0000
+Fuji Pro 800Z,0,true,100,7.024,5125,2.793,0.5152
+Fuji Pro 800Z,0,false,10,7.024,5125,14.879,2.7409
+Fuji Pro 800Z,0,false,20,7.024,5125,10.525,1.9389
+Fuji Pro 800Z,0,false,48,7.024,5125,5.428,1.0000
+Fuji Pro 800Z,0,false,100,7.024,5125,2.817,0.5190
+Fuji Provia 100F,0,true,10,4.621,7791,29.080,3.3209
+Fuji Provia 100F,0,true,20,4.621,7791,18.665,2.1315
+Fuji Provia 100F,0,true,48,4.621,7791,8.757,1.0000
+Fuji Provia 100F,0,true,100,4.621,7791,4.402,0.5027
+Fuji Provia 100F,0,false,10,4.621,7791,28.036,3.2164
+Fuji Provia 100F,0,false,20,4.621,7791,18.513,2.1238
+Fuji Provia 100F,0,false,48,4.621,7791,8.717,1.0000
+Fuji Provia 100F,0,false,100,4.621,7791,4.441,0.5095
+Fuji Provia 400X,0,true,10,6.199,5807,37.216,3.1133
+Fuji Provia 400X,0,true,20,6.199,5807,25.526,2.1354
+Fuji Provia 400X,0,true,48,6.199,5807,11.954,1.0000
+Fuji Provia 400X,0,true,100,6.199,5807,6.089,0.5094
+Fuji Provia 400X,0,false,10,6.199,5807,35.097,2.9296
+Fuji Provia 400X,0,false,20,6.199,5807,24.986,2.0857
+Fuji Provia 400X,0,false,48,6.199,5807,11.980,1.0000
+Fuji Provia 400X,0,false,100,6.199,5807,6.195,0.5171
+Fuji Sensia 400,0,true,10,6.199,5807,43.988,3.1133
+Fuji Sensia 400,0,true,20,6.199,5807,30.171,2.1354
+Fuji Sensia 400,0,true,48,6.199,5807,14.129,1.0000
+Fuji Sensia 400,0,true,100,6.199,5807,7.197,0.5094
+Fuji Sensia 400,0,false,10,6.199,5807,41.478,2.9296
+Fuji Sensia 400,0,false,20,6.199,5807,29.529,2.0857
+Fuji Sensia 400,0,false,48,6.199,5807,14.158,1.0000
+Fuji Sensia 400,0,false,100,6.199,5807,7.322,0.5171
+Fuji Superia 1600,0,true,10,7.944,4532,19.860,2.6196
+Fuji Superia 1600,0,true,20,7.944,4532,13.498,1.7804
+Fuji Superia 1600,0,true,48,7.944,4532,7.581,1.0000
+Fuji Superia 1600,0,true,100,7.944,4532,4.034,0.5321
+Fuji Superia 1600,0,false,10,7.944,4532,20.427,2.6867
+Fuji Superia 1600,0,false,20,7.944,4532,13.651,1.7955
+Fuji Superia 1600,0,false,48,7.944,4532,7.603,1.0000
+Fuji Superia 1600,0,false,100,7.944,4532,4.072,0.5355
+Fuji Superia 200,0,true,10,5.200,6923,12.727,2.9485
+Fuji Superia 200,0,true,20,5.200,6923,8.903,2.0626
+Fuji Superia 200,0,true,48,5.200,6923,4.316,1.0000
+Fuji Superia 200,0,true,100,5.200,6923,2.163,0.5011
+Fuji Superia 200,0,false,10,5.200,6923,12.980,2.9800
+Fuji Superia 200,0,false,20,5.200,6923,8.986,2.0630
+Fuji Superia 200,0,false,48,5.200,6923,4.356,1.0000
+Fuji Superia 200,0,false,100,5.200,6923,2.233,0.5127
+Fuji Superia 400,0,true,10,6.350,5669,11.798,2.7180
+Fuji Superia 400,0,true,20,6.350,5669,8.731,2.0113
+Fuji Superia 400,0,true,48,6.350,5669,4.341,1.0000
+Fuji Superia 400,0,true,100,6.350,5669,2.216,0.5105
+Fuji Superia 400,0,false,10,6.350,5669,12.059,2.7716
+Fuji Superia 400,0,false,20,6.350,5669,8.806,2.0238
+Fuji Superia 400,0,false,48,6.350,5669,4.351,1.0000
+Fuji Superia 400,0,false,100,6.350,5669,2.250,0.5171
+Fuji Velvia 100,0,true,10,4.621,7791,29.023,3.3304
+Fuji Velvia 100,0,true,20,4.621,7791,18.593,2.1336
+Fuji Velvia 100,0,true,48,4.621,7791,8.715,1.0000
+Fuji Velvia 100,0,true,100,4.621,7791,4.381,0.5027
+Fuji Velvia 100,0,false,10,4.621,7791,28.004,3.2164
+Fuji Velvia 100,0,false,20,4.621,7791,18.492,2.1238
+Fuji Velvia 100,0,false,48,4.621,7791,8.707,1.0000
+Fuji Velvia 100,0,false,100,4.621,7791,4.436,0.5095
+Fuji Velvia 50,0,true,10,4.411,8162,33.236,3.3689
+Fuji Velvia 50,0,true,20,4.411,8162,21.107,2.1395
+Fuji Velvia 50,0,true,48,4.411,8162,9.866,1.0000
+Fuji Velvia 50,0,true,100,4.411,8162,4.801,0.4867
+Fuji Velvia 50,0,false,10,4.411,8162,32.134,3.2750
+Fuji Velvia 50,0,false,20,4.411,8162,20.971,2.1373
+Fuji Velvia 50,0,false,48,4.411,8162,9.812,1.0000
+Fuji Velvia 50,0,false,100,4.411,8162,4.910,0.5004
+Fujichrome Provia 400F,0,true,10,6.199,5807,43.986,3.1133
+Fujichrome Provia 400F,0,true,20,6.199,5807,30.169,2.1354
+Fujichrome Provia 400F,0,true,48,6.199,5807,14.128,1.0000
+Fujichrome Provia 400F,0,true,100,6.199,5807,7.197,0.5094
+Fujichrome Provia 400F,0,false,10,6.199,5807,41.478,2.9296
+Fujichrome Provia 400F,0,false,20,6.199,5807,29.529,2.0857
+Fujichrome Provia 400F,0,false,48,6.199,5807,14.158,1.0000
+Fujichrome Provia 400F,0,false,100,6.199,5807,7.322,0.5171
+Fujicolor NPC 160 Professional,0,true,10,4.967,7248,13.022,3.0081
+Fujicolor NPC 160 Professional,0,true,20,4.967,7248,8.985,2.0756
+Fujicolor NPC 160 Professional,0,true,48,4.967,7248,4.329,1.0000
+Fujicolor NPC 160 Professional,0,true,100,4.967,7248,2.197,0.5076
+Fujicolor NPC 160 Professional,0,false,10,4.967,7248,13.216,3.0251
+Fujicolor NPC 160 Professional,0,false,20,4.967,7248,9.064,2.0747
+Fujicolor NPC 160 Professional,0,false,48,4.967,7248,4.369,1.0000
+Fujicolor NPC 160 Professional,0,false,100,4.967,7248,2.233,0.5111
+Fujicolor Superia X-TRA 800,0,true,10,7.024,5125,14.278,2.6327
+Fujicolor Superia X-TRA 800,0,true,20,7.024,5125,10.342,1.9070
+Fujicolor Superia X-TRA 800,0,true,48,7.024,5125,5.423,1.0000
+Fujicolor Superia X-TRA 800,0,true,100,7.024,5125,2.795,0.5153
+Fujicolor Superia X-TRA 800,0,false,10,7.024,5125,14.879,2.7409
+Fujicolor Superia X-TRA 800,0,false,20,7.024,5125,10.525,1.9389
+Fujicolor Superia X-TRA 800,0,false,48,7.024,5125,5.428,1.0000
+Fujicolor Superia X-TRA 800,0,false,100,7.024,5125,2.817,0.5190
+Ilford Delta 100,0,true,10,4.621,7791,27.274,3.1431
+Ilford Delta 100,0,true,20,4.621,7791,18.147,2.0913
+Ilford Delta 100,0,true,48,4.621,7791,8.677,1.0000
+Ilford Delta 100,0,true,100,4.621,7791,4.309,0.4966
+Ilford Delta 100,0,false,10,4.621,7791,31.248,3.2214
+Ilford Delta 100,0,false,20,4.621,7791,20.638,2.1276
+Ilford Delta 100,0,false,48,4.621,7791,9.700,1.0000
+Ilford Delta 100,0,false,100,4.621,7791,4.869,0.5020
+Ilford Delta 3200,0,true,10,8.768,4106,115.642,2.0408
+Ilford Delta 3200,0,true,20,8.768,4106,87.807,1.5496
+Ilford Delta 3200,0,true,48,8.768,4106,56.664,1.0000
+Ilford Delta 3200,0,true,100,8.768,4106,30.796,0.5435
+Ilford Delta 3200,0,false,10,8.768,4106,122.611,2.2143
+Ilford Delta 3200,0,false,20,8.768,4106,89.807,1.6219
+Ilford Delta 3200,0,false,48,8.768,4106,55.373,1.0000
+Ilford Delta 3200,0,false,100,8.768,4106,29.204,0.5274
+Ilford Delta 400,0,true,10,6.199,5807,26.185,2.6464
+Ilford Delta 400,0,true,20,6.199,5807,19.586,1.9795
+Ilford Delta 400,0,true,48,6.199,5807,9.895,1.0000
+Ilford Delta 400,0,true,100,6.199,5807,5.074,0.5128
+Ilford Delta 400,0,false,10,6.199,5807,52.235,2.6695
+Ilford Delta 400,0,false,20,6.199,5807,39.161,2.0013
+Ilford Delta 400,0,false,48,6.199,5807,19.568,1.0000
+Ilford Delta 400,0,false,100,6.199,5807,10.024,0.5123
+Ilford FP4 Plus,0,true,10,5.109,7047,39.441,2.7794
+Ilford FP4 Plus,0,true,20,5.109,7047,28.513,2.0093
+Ilford FP4 Plus,0,true,48,5.109,7047,14.191,1.0000
+Ilford FP4 Plus,0,true,100,5.109,7047,7.203,0.5076
+Ilford FP4 Plus,0,false,10,5.109,7047,41.236,3.0864
+Ilford FP4 Plus,0,false,20,5.109,7047,27.949,2.0919
+Ilford FP4 Plus,0,false,48,5.109,7047,13.360,1.0000
+Ilford FP4 Plus,0,false,100,5.109,7047,6.770,0.5067
+Ilford HP5 Plus,2,true,10,6.535,5509,87.892,2.9280
+Ilford HP5 Plus,2,true,20,6.535,5509,62.847,2.0936
+Ilford HP5 Plus,2,true,48,6.535,5509,30.018,1.0000
+Ilford HP5 Plus,2,true,100,6.535,5509,15.099,0.5030
+Ilford HP5 Plus,2,false,10,6.535,5509,87.892,2.9280
+Ilford HP5 Plus,2,false,20,6.535,5509,62.847,2.0936
+Ilford HP5 Plus,2,false,48,6.535,5509,30.018,1.0000
+Ilford HP5 Plus,2,false,100,6.535,5509,15.099,0.5030
+Ilford Pan F Plus 50,0,true,10,4.621,7791,25.985,2.9618
+Ilford Pan F Plus 50,0,true,20,4.621,7791,17.907,2.0410
+Ilford Pan F Plus 50,0,true,48,4.621,7791,8.773,1.0000
+Ilford Pan F Plus 50,0,true,100,4.621,7791,4.386,0.5000
+Ilford Pan F Plus 50,0,false,10,4.621,7791,35.910,3.0393
+Ilford Pan F Plus 50,0,false,20,4.621,7791,24.659,2.0870
+Ilford Pan F Plus 50,0,false,48,4.621,7791,11.815,1.0000
+Ilford Pan F Plus 50,0,false,100,4.621,7791,5.959,0.5044
+Kodak Aerocolor IV 2460,0,true,10,4.672,7706,28.565,3.0784
+Kodak Aerocolor IV 2460,0,true,20,4.672,7706,19.272,2.0769
+Kodak Aerocolor IV 2460,0,true,48,4.672,7706,9.279,1.0000
+Kodak Aerocolor IV 2460,0,true,100,4.672,7706,4.674,0.5038
+Kodak Aerocolor IV 2460,0,false,10,4.672,7706,28.973,3.1270
+Kodak Aerocolor IV 2460,0,false,20,4.672,7706,19.439,2.0981
+Kodak Aerocolor IV 2460,0,false,48,4.672,7706,9.265,1.0000
+Kodak Aerocolor IV 2460,0,false,100,4.672,7706,4.748,0.5125
+Kodak Ektachrome E100,0,true,10,4.621,7791,29.045,3.3304
+Kodak Ektachrome E100,0,true,20,4.621,7791,18.607,2.1336
+Kodak Ektachrome E100,0,true,48,4.621,7791,8.721,1.0000
+Kodak Ektachrome E100,0,true,100,4.621,7791,4.384,0.5027
+Kodak Ektachrome E100,0,false,10,4.621,7791,28.004,3.2164
+Kodak Ektachrome E100,0,false,20,4.621,7791,18.492,2.1238
+Kodak Ektachrome E100,0,false,48,4.621,7791,8.707,1.0000
+Kodak Ektachrome E100,0,false,100,4.621,7791,4.436,0.5095
+Kodak Ektachrome E100VS,0,true,10,4.621,7791,39.922,3.3304
+Kodak Ektachrome E100VS,0,true,20,4.621,7791,25.576,2.1336
+Kodak Ektachrome E100VS,0,true,48,4.621,7791,11.987,1.0000
+Kodak Ektachrome E100VS,0,true,100,4.621,7791,6.026,0.5027
+Kodak Ektachrome E100VS,0,false,10,4.621,7791,38.506,3.2164
+Kodak Ektachrome E100VS,0,false,20,4.621,7791,25.426,2.1238
+Kodak Ektachrome E100VS,0,false,48,4.621,7791,11.972,1.0000
+Kodak Ektachrome E100VS,0,false,100,4.621,7791,6.099,0.5095
+Kodak Ektachrome E200,0,true,10,5.062,7112,41.921,3.2310
+Kodak Ektachrome E200,0,true,20,5.062,7112,27.556,2.1238
+Kodak Ektachrome E200,0,true,48,5.062,7112,12.975,1.0000
+Kodak Ektachrome E200,0,true,100,5.062,7112,6.459,0.4978
+Kodak Ektachrome E200,0,false,10,5.062,7112,40.454,3.0950
+Kodak Ektachrome E200,0,false,20,5.062,7112,27.297,2.0884
+Kodak Ektachrome E200,0,false,48,5.062,7112,13.071,1.0000
+Kodak Ektachrome E200,0,false,100,5.062,7112,6.657,0.5093
+Kodak Ektar 100,0,true,10,4.621,7791,25.373,3.0506
+Kodak Ektar 100,0,true,20,4.621,7791,17.221,2.0705
+Kodak Ektar 100,0,true,48,4.621,7791,8.317,1.0000
+Kodak Ektar 100,0,true,100,4.621,7791,4.159,0.5000
+Kodak Ektar 100,0,false,10,4.621,7791,24.005,3.1950
+Kodak Ektar 100,0,false,20,4.621,7791,15.917,2.1185
+Kodak Ektar 100,0,false,48,4.621,7791,7.513,1.0000
+Kodak Ektar 100,0,false,100,4.621,7791,3.830,0.5098
+Kodak Gold 200,0,true,10,5.062,7112,58.881,2.9232
+Kodak Gold 200,0,true,20,5.062,7112,41.215,2.0462
+Kodak Gold 200,0,true,48,5.062,7112,20.143,1.0000
+Kodak Gold 200,0,true,100,5.062,7112,10.096,0.5012
+Kodak Gold 200,0,false,10,5.062,7112,57.216,3.0116
+Kodak Gold 200,0,false,20,5.062,7112,39.227,2.0647
+Kodak Gold 200,0,false,48,5.062,7112,18.999,1.0000
+Kodak Gold 200,0,false,100,5.062,7112,9.713,0.5112
+Kodak Portra 160,0,true,10,4.871,7391,28.966,2.9635
+Kodak Portra 160,0,true,20,4.871,7391,20.137,2.0602
+Kodak Portra 160,0,true,48,4.871,7391,9.774,1.0000
+Kodak Portra 160,0,true,100,4.871,7391,4.949,0.5064
+Kodak Portra 160,0,false,10,4.871,7391,28.120,3.0497
+Kodak Portra 160,0,false,20,4.871,7391,19.193,2.0816
+Kodak Portra 160,0,false,48,4.871,7391,9.220,1.0000
+Kodak Portra 160,0,false,100,4.871,7391,4.718,0.5117
+Kodak Portra 400,0,true,10,6.199,5807,52.797,2.6884
+Kodak Portra 400,0,true,20,6.199,5807,39.448,2.0087
+Kodak Portra 400,0,true,48,6.199,5807,19.639,1.0000
+Kodak Portra 400,0,true,100,6.199,5807,9.980,0.5082
+Kodak Portra 400,0,false,10,6.199,5807,51.174,2.8275
+Kodak Portra 400,0,false,20,6.199,5807,37.158,2.0531
+Kodak Portra 400,0,false,48,6.199,5807,18.099,1.0000
+Kodak Portra 400,0,false,100,6.199,5807,9.403,0.5195
+Kodak Portra 800,0,true,10,6.853,5253,80.560,2.5760
+Kodak Portra 800,0,true,20,6.853,5253,59.621,1.9065
+Kodak Portra 800,0,true,48,6.853,5253,31.273,1.0000
+Kodak Portra 800,0,true,100,6.853,5253,16.019,0.5122
+Kodak Portra 800,0,false,10,6.853,5253,77.282,2.7343
+Kodak Portra 800,0,false,20,6.853,5253,55.376,1.9593
+Kodak Portra 800,0,false,48,6.853,5253,28.263,1.0000
+Kodak Portra 800,0,false,100,6.853,5253,14.585,0.5160
+Kodak T-Max 100,0,true,10,4.621,7791,25.286,3.1608
+Kodak T-Max 100,0,true,20,4.621,7791,16.780,2.0975
+Kodak T-Max 100,0,true,48,4.621,7791,8.000,1.0000
+Kodak T-Max 100,0,true,100,4.621,7791,3.971,0.4964
+Kodak T-Max 100,0,false,10,4.621,7791,25.820,3.2214
+Kodak T-Max 100,0,false,20,4.621,7791,17.053,2.1276
+Kodak T-Max 100,0,false,48,4.621,7791,8.015,1.0000
+Kodak T-Max 100,0,false,100,4.621,7791,4.023,0.5020
+Kodak T-Max 400,0,true,10,6.199,5807,28.862,2.8816
+Kodak T-Max 400,0,true,20,6.199,5807,20.621,2.0588
+Kodak T-Max 400,0,true,48,6.199,5807,10.016,1.0000
+Kodak T-Max 400,0,true,100,6.199,5807,5.084,0.5076
+Kodak T-Max 400,0,false,10,6.199,5807,29.422,2.9126
+Kodak T-Max 400,0,false,20,6.199,5807,20.909,2.0699
+Kodak T-Max 400,0,false,48,6.199,5807,10.102,1.0000
+Kodak T-Max 400,0,false,100,6.199,5807,5.128,0.5077
+Kodak T-Max P3200,0,true,10,6.853,5253,43.167,2.3890
+Kodak T-Max P3200,0,true,20,6.853,5253,33.279,1.8417
+Kodak T-Max P3200,0,true,48,6.853,5253,18.069,1.0000
+Kodak T-Max P3200,0,true,100,6.853,5253,9.294,0.5144
+Kodak T-Max P3200,0,false,10,6.853,5253,43.428,2.3918
+Kodak T-Max P3200,0,false,20,6.853,5253,33.769,1.8599
+Kodak T-Max P3200,0,false,48,6.853,5253,18.157,1.0000
+Kodak T-Max P3200,0,false,100,6.853,5253,9.387,0.5170
+Kodak Tri-X 400,0,true,10,6.535,5509,41.454,2.4302
+Kodak Tri-X 400,0,true,20,6.535,5509,32.108,1.8823
+Kodak Tri-X 400,0,true,48,6.535,5509,17.058,1.0000
+Kodak Tri-X 400,0,true,100,6.535,5509,8.793,0.5155
+Kodak Tri-X 400,0,false,10,6.535,5509,41.613,2.4227
+Kodak Tri-X 400,0,false,20,6.535,5509,32.837,1.9117
+Kodak Tri-X 400,0,false,48,6.535,5509,17.176,1.0000
+Kodak Tri-X 400,0,false,100,6.535,5509,8.910,0.5187
+Kodak UltraMax 400,0,true,10,6.199,5807,73.559,2.6578
+Kodak UltraMax 400,0,true,20,6.199,5807,55.075,1.9900
+Kodak UltraMax 400,0,true,48,6.199,5807,27.676,1.0000
+Kodak UltraMax 400,0,true,100,6.199,5807,14.135,0.5107
+Kodak UltraMax 400,0,false,10,6.199,5807,70.130,2.7764
+Kodak UltraMax 400,0,false,20,6.199,5807,51.260,2.0293
+Kodak UltraMax 400,0,false,48,6.199,5807,25.259,1.0000
+Kodak UltraMax 400,0,false,100,6.199,5807,13.170,0.5214
+Kodak Vision3 250D,0,true,10,5.467,6585,17.100,2.8497
+Kodak Vision3 250D,0,true,20,5.467,6585,12.227,2.0376
+Kodak Vision3 250D,0,true,48,5.467,6585,6.001,1.0000
+Kodak Vision3 250D,0,true,100,5.467,6585,3.027,0.5045
+Kodak Vision3 250D,0,false,10,5.467,6585,17.408,2.9329
+Kodak Vision3 250D,0,false,20,5.467,6585,12.251,2.0642
+Kodak Vision3 250D,0,false,48,5.467,6585,5.935,1.0000
+Kodak Vision3 250D,0,false,100,5.467,6585,3.005,0.5064
+Kodak Vision3 500T,0,true,10,6.350,5669,18.911,2.7130
+Kodak Vision3 500T,0,true,20,6.350,5669,13.988,2.0068
+Kodak Vision3 500T,0,true,48,6.350,5669,6.971,1.0000
+Kodak Vision3 500T,0,true,100,6.350,5669,3.619,0.5191
+Kodak Vision3 500T,0,false,10,6.350,5669,19.396,2.7907
+Kodak Vision3 500T,0,false,20,6.350,5669,14.117,2.0312
+Kodak Vision3 500T,0,false,48,6.350,5669,6.950,1.0000
+Kodak Vision3 500T,0,false,100,6.350,5669,3.526,0.5074
+Kodak Vision3 50D,0,true,10,4.411,8162,13.775,3.1270
+Kodak Vision3 50D,0,true,20,4.411,8162,9.162,2.0799
+Kodak Vision3 50D,0,true,48,4.411,8162,4.405,1.0000
+Kodak Vision3 50D,0,true,100,4.411,8162,2.174,0.4936
+Kodak Vision3 50D,0,false,10,4.411,8162,13.901,3.2205
+Kodak Vision3 50D,0,false,20,4.411,8162,9.130,2.1153
+Kodak Vision3 50D,0,false,48,4.411,8162,4.316,1.0000
+Kodak Vision3 50D,0,false,100,4.411,8162,2.203,0.5105

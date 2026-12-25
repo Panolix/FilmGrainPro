@@ -11,7 +11,13 @@ import {
     orderedCategories,
     parseGrainResponse,
     sanitizeFilmName,
-    sliderFromDensity
+    sliderFromDensity,
+    strengthParamsFromGain,
+    STRENGTH_GAIN_CEILING,
+    STRENGTH_GAIN_FLOOR,
+    STRENGTH_GAIN_MAX,
+    STRENGTH_GAIN_MIN,
+    proofLabels
 } from '../src/utils.js';
 
 describe('density slider mapping', () => {
@@ -30,6 +36,51 @@ describe('density slider mapping', () => {
         expect(densityFromSlider(250)).toBe(5.0);
         expect(sliderFromDensity(0.1)).toBe(0);
         expect(sliderFromDensity(99)).toBe(100);
+    });
+});
+
+describe('single strength control for Film Simulation', () => {
+    it('starts at the calibrated default and stays inside backend limits', () => {
+        expect(strengthParamsFromGain(100)).toEqual({ contrast: 100, grain_density: 1000 });
+        for (let percent = STRENGTH_GAIN_MIN; percent <= STRENGTH_GAIN_MAX + 1e-9; percent += 0.1) {
+            const { contrast, grain_density } = strengthParamsFromGain(percent);
+            expect(contrast).toBeGreaterThanOrEqual(20);
+            expect(contrast).toBeLessThanOrEqual(100);
+            expect(Number.isInteger(grain_density)).toBe(true);
+            expect(grain_density).toBeGreaterThanOrEqual(500);
+            expect(grain_density).toBeLessThanOrEqual(5000);
+            const gain = (contrast / 100) * Math.sqrt(grain_density / 1000);
+            const requested = Math.min(STRENGTH_GAIN_CEILING, Math.max(STRENGTH_GAIN_FLOOR, percent / 100));
+            expect(Math.abs(gain - requested)).toBeLessThan(1e-9);
+        }
+        expect(strengthParamsFromGain(1)).toEqual(strengthParamsFromGain(0));
+        expect(strengthParamsFromGain(999)).toEqual(strengthParamsFromGain(1000));
+    });
+
+    it('reproduces the gain of every legacy contrast x density pair', () => {
+        for (const contrast of [20, 35, 50, 67, 80, 100]) {
+            for (const density of [500, 750, 1000, 1500, 2000, 3000, 4000, 5000]) {
+                const legacy = (contrast / 100) * Math.sqrt(density / 1000);
+                const { contrast: c, grain_density: d } = strengthParamsFromGain(legacy * 100);
+                const gain = (c / 100) * Math.sqrt(d / 1000);
+                expect(gain).toBeCloseTo(legacy, 9);
+            }
+        }
+    });
+
+    it('labels development comparisons as normal vs current push/pull', () => {
+        expect(proofLabels('development', 'Ilford HP5 Plus', 'X', 0)).toEqual([
+            'Ilford HP5 Plus · normal',
+            'Ilford HP5 Plus · 0 stops'
+        ]);
+        expect(proofLabels('development', 'Ilford HP5 Plus', 'X', 2)).toEqual([
+            'Ilford HP5 Plus · normal',
+            'Ilford HP5 Plus · +2 stops'
+        ]);
+        expect(proofLabels('development', 'Kodak Tri-X 400', 'X', -1)).toEqual([
+            'Kodak Tri-X 400 · normal',
+            'Kodak Tri-X 400 · -1 stop'
+        ]);
     });
 });
 

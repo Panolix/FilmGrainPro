@@ -281,7 +281,7 @@
       "nps_bins_available": 30,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Measured at EI 1600 (push +2), lab developed, 1-pass Nikon Coolscan V ED raw DNG scan. Not box-speed EI 400.",
+      "note": "Measured at EI 1600 (push +2), lab developed, 1-pass Nikon Coolscan V ED raw DNG scan. Not box-speed EI 400. Scanner noise exceeds 50% of total sigma_D from D = 2.45 upward (97.2% at D = 2.85); high-density bins are scanner-limited lower bounds. The profile is treated as trustworthy to about D = 2.3.",
       "pass_uncertainty": {
         "kind": "single_pass_roll_spread",
         "single_pass_rolls": 3,
@@ -591,7 +591,7 @@
       "nps_bins_available": 31,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG.",
+      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG. Scanner noise exceeds 50% of total sigma_D from D = 2.45 upward; high-density bins are scanner-limited lower bounds.",
       "pass_uncertainty": {
         "kind": "single_pass_roll_spread",
         "single_pass_rolls": 4,
@@ -903,7 +903,7 @@
       "nps_bins_available": 31,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG.",
+      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG. Scanner noise exceeds 50% of total sigma_D from D = 2.45 upward; high-density bins are scanner-limited lower bounds.",
       "pass_uncertainty": {
         "kind": "single_pass_roll_spread",
         "single_pass_rolls": 4,

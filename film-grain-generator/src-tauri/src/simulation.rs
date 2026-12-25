@@ -28,7 +28,7 @@ fn pixel_pitch(w: u32, h: u32) -> f32 {
     (FRAME_UM / w.max(h) as f32).min(24_000. / w.min(h) as f32)
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(super) struct Scan {
     #[serde(default)]
     pub layered: bool,
@@ -49,7 +49,9 @@ impl Scan {
             || !matches!(self.dpi, 2000 | 4000)
             || !matches!(
                 self.developer.as_deref(),
-                None | Some("D-76" | "XTOL" | "Rodinal")
+                None | Some(
+                    "D-76" | "XTOL" | "Rodinal" | "FX-39 II" | "Wehner/Jobo Alpha" | "SPUR SD2525"
+                )
             )
         {
             return Err("Invalid scan settings".into());
@@ -84,29 +86,91 @@ fn profile_id(p: &GrainParams) -> Option<&'static str> {
     }
 }
 
+// Intermediate BwXX pushes blend the two measured scan profiles linearly in
+// push fraction. Only the endpoints (EI 250 and EI 1000) were scanned; this
+// removes the earlier discontinuity where 0 < push < 2 fell back to the
+// parent Double-X estimate. The intermediate kernels remain an interpolation.
+fn interpolated_bwxx_profile(p: &GrainParams) -> Option<Vec<Bin>> {
+    if p.film_stock != "CineStill BwXX"
+        || p.exposure_compensation <= 0.
+        || p.exposure_compensation >= 2.
+    {
+        return None;
+    }
+    let a = profiles().get("bwxx-1pass")?;
+    let b = profiles().get("bwxx-push2")?;
+    if a.len() != b.len() {
+        return None;
+    }
+    let t = p.exposure_compensation / 2.;
+    let mut result = Vec::with_capacity(a.len());
+    for (lo, hi) in a.iter().zip(b) {
+        if (lo.d - hi.d).abs() > 1e-6 || lo.taps.len() != 49 || hi.taps.len() != 49 {
+            return None;
+        }
+        let mut taps = [0f32; 49];
+        for i in 0..49 {
+            taps[i] = lo.taps[i] + (hi.taps[i] - lo.taps[i]) * t;
+        }
+        normalize_vec(&mut taps);
+        result.push(Bin {
+            d: lo.d,
+            sigma: lo.sigma + (hi.sigma - lo.sigma) * t,
+            skew: lo.skew + (hi.skew - lo.skew) * t,
+            kurtosis: lo.kurtosis + (hi.kurtosis - lo.kurtosis) * t,
+            taps: taps.to_vec(),
+        });
+    }
+    Some(result)
+}
+
+fn has_scan_profile(p: &GrainParams) -> bool {
+    profile_id(p).is_some()
+        || (p.film_stock == "CineStill BwXX"
+            && p.exposure_compensation > 0.
+            && p.exposure_compensation < 2.)
+}
+
 // Catalogue coverage, including conditions that are inactive in this proof.
 pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'static str)> {
     let bw = model.film_type.as_deref() == Some("bw_neg");
     let dye = dye_profile(name).is_some();
     let spatial = match name {
         "Ilford HP5 Plus" => {
-            "Measured scan spectra at EI 1600 only. Other settings use measured spatial-width prior with estimated amplitude."
+            "Measured scan spectra at EI 1600 only. Other settings use a tone-dependent normalized-kernel shape prior with estimated amplitude."
         }
         "CineStill BwXX" => {
-            "Measured Double-X spectra at EI 250 and 1000. Other settings use measured spatial-width prior with estimated amplitude."
+            "Measured Double-X spectra at EI 250 and 1000; intermediate pushes blend those measured profiles. Negative pulls use a normalized-kernel shape prior with estimated amplitude."
         }
         _ => "Estimated size and clustering. No stock-specific scan spectrum.",
     };
-    let tone = if layers::chart(name).is_some() {
-        "Kodak C-41 curves guide layer balance and estimated grain response. PGI sets relative strength."
+    let tone = if name == "CineStill 800T" {
+        "CineStill Cs41 characteristic curves; grain strength from VISION3 500T ECN-2 proxy."
+    } else if name == "Kodak Portra 800" {
+        "Digitized E-4040 curves for EI 800, Push 1 and Push 2 guide layer balance and H&D slope; PGI sets relative strength. Push 1/2 are linearly interpolated at half stops."
+    } else if layers::chart(name).is_some() {
+        if model.graininess.as_ref().and_then(|g| g.metric.as_deref()) == Some("pgi") {
+            "Digitized C-41 curves guide layer balance and estimated H&D slope; PGI sets relative strength."
+        } else {
+            "Digitized C-41 curves guide layer balance and H&D slope; 48 µm RMS sets strength."
+        }
     } else if dye && h1_stock(name) != name {
         "VISION3 ECN-2 proxy. C-41 response unmeasured."
     } else if dye {
         "Digitized ECN-2 RGB granularity curves."
+    } else if bw && layers::extra_chart(name).is_some() {
+        "Digitized B&W characteristic curve guides H&D slope; grain size, push response and scan-level texture remain estimated unless a measured scan profile applies."
     } else if bw && matches!(name, "Ilford HP5 Plus" | "CineStill BwXX") {
         "Density bins at the measured scan settings. Otherwise modelled."
     } else if model.film_type.as_deref() == Some("color_rev") {
-        "Modelled reversal: fine highlights, coarser shadows and reduced variation near maximum density."
+        let extra = layers::extra_chart(name).is_some();
+        if name == "Kodak Ektachrome E100" {
+            "Digitized Ektachrome E100 E-6 characteristic curves guide H&D slope with the finite-dye reversal model; high-density texture above D≈1.4 follows Ektachrome 5294 sibling granularity (a labelled estimate, not an E100 measurement)."
+        } else if extra {
+            "Digitized E-6 characteristic curves guide H&D slope with the estimated finite-dye reversal model; grain size and RGB differences remain estimated."
+        } else {
+            "Modelled reversal: fine highlights, coarser shadows and reduced variation near maximum density."
+        }
     } else {
         "Class H&D slope fallback for a negative without digitized curve; estimated tone response."
     };
@@ -146,12 +210,27 @@ pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'s
     rows
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub(super) struct EvidenceItem {
+    /// Property the evidence drives: Film, Strength, Texture, Tone, Colour, Development, Halation, Size, Uncertainty.
+    pub(super) property: &'static str,
+    /// Concise active source, e.g. "48 µm diffuse RMS" or "Measured scan profile".
+    pub(super) source: String,
+    /// Evidence class: measured, interpolated, datasheet, derived, calculated, estimated, modelled, assumed, digitized, proxy, relative, reference.
+    pub(super) evidence: &'static str,
+    /// Why this source is active, including units and limits.
+    pub(super) detail: String,
+}
+
 #[derive(Serialize)]
 pub(super) struct Provenance {
     strength: String,
     texture: &'static str,
     colour: &'static str,
     conditions: String,
+    /// Structured, per-property explanation of the active model. Built from the
+    /// same selection values that drive the render (see resolve_evidence).
+    evidence: Vec<EvidenceItem>,
 }
 
 // Describe the inputs actually selected for this proof, separately from the
@@ -163,6 +242,7 @@ fn provenance(
     target: Option<&RmsReference>,
     dye_table: Option<&[DyePoint]>,
     clouds: bool,
+    layered: bool,
 ) -> Provenance {
     if let Some(id) = profile {
         let (source, scan) = match id {
@@ -172,13 +252,26 @@ fn provenance(
                 "Double-X EI 1000 (+2)",
                 "37 frames, three passes. Push and scanner softness cannot be separated",
             ),
+            "bwxx-interpolated" => (
+                "Double-X EI 250–1000 blended",
+                "linear interpolation of the measured EI 250 and EI 1000 scan profiles; intermediate pushes were not separately scanned",
+            ),
             _ => unreachable!("unknown compiled scan profile"),
         };
+        let measured = id != "bwxx-interpolated";
         return Provenance {
-            strength: format!("Measured · {source}"),
-            texture: "Fitted to measured scan spectra",
+            strength: format!(
+                "{} · {source}",
+                if measured { "Measured" } else { "Interpolated" }
+            ),
+            texture: if measured {
+                "Fitted to measured scan spectra"
+            } else {
+                "Interpolated from measured scan spectra"
+            },
             colour: "Neutral grain",
             conditions: format!("4000 dpi · {scan}. Developer unspecified."),
+            evidence: Vec::new(),
         };
     }
 
@@ -188,6 +281,9 @@ fn provenance(
         let parent = h1_stock(name);
         let reference = if parent == name {
             "ECN-2 · digitized Kodak curves.".into()
+        } else if name == "CineStill 800T" {
+            "CineStill C-41 characteristic curves digitized; grain strength from Kodak Vision3 500T ECN-2 proxy."
+                .into()
         } else {
             format!("{parent} ECN-2 proxy. C-41 results may differ.")
         };
@@ -234,7 +330,9 @@ fn provenance(
             "Relative stock scale"
         };
         let response = if layers::chart(name).is_some() {
-            "Kodak C-41 curves available for layered texture. Grain response estimated."
+            "Digitized C-41 curves available for layered texture. Grain response estimated."
+        } else if layers::extra_chart(name).is_some() {
+            "Digitized H&D characteristic curve available for layered texture. Grain response estimated."
         } else {
             "Modelled tone response."
         };
@@ -254,14 +352,15 @@ fn provenance(
     // where the reference switches.
     if matches!(name, "Ilford HP5 Plus" | "CineStill BwXX") {
         conditions.push_str(" No scan profile at this setting; estimated response.");
-        if spatial_prior_width(name, profile.is_some()).is_some() {
+        if layered && shape_prior_profile(name, profile.is_some()).is_some() {
             conditions.push_str(
-                " Spatial width prior from measured scan profile; amplitude and development estimated.",
+                " Normalized shape prior from measured 7×7 scan kernels (tone-dependent); amplitude and development estimated.",
             );
         }
     }
     if matches!(model.film_type.as_deref(), Some("bw_neg" | "color_neg"))
         && layers::chart(name).is_none()
+        && layers::extra_chart(name).is_none()
         && resolve_h1_curve(name).is_none()
     {
         conditions.push_str(" No digitized H&D curve; class-level tone slope estimated.");
@@ -281,7 +380,587 @@ fn provenance(
             "Assumed RGB correlation (0.64)"
         },
         conditions,
+        evidence: Vec::new(),
     }
+}
+
+fn evidence_item(
+    property: &'static str,
+    source: impl Into<String>,
+    evidence: &'static str,
+    detail: impl Into<String>,
+) -> EvidenceItem {
+    EvidenceItem {
+        property,
+        source: source.into(),
+        evidence,
+        detail: detail.into(),
+    }
+}
+
+fn fmt_num(value: f64) -> String {
+    if (value - value.round()).abs() < 1e-9 {
+        format!("{value:.0}")
+    } else {
+        format!("{value}")
+    }
+}
+
+fn film_class_label(t: Option<&str>) -> &'static str {
+    match t {
+        Some("bw_neg") => "B&W negative",
+        Some("color_neg") => "Colour negative (C-41/ECN-2)",
+        Some("color_rev") => "Colour reversal (E-6)",
+        _ => "Film",
+    }
+}
+
+fn family_description(family: Option<&str>) -> &'static str {
+    match family {
+        Some("tabular") => "tabular T-grain emulsion",
+        Some("core_shell") => "core-shell tabular emulsion",
+        Some("sigma") => "sigma / super-fine emulsion",
+        Some("cubic") => "cubic-grain emulsion",
+        _ => "emulsion of unrecorded morphology",
+    }
+}
+
+fn catalogue_graininess_text(model: &GrainModel) -> String {
+    let Some(g) = model.graininess.as_ref() else {
+        return "not recorded".into();
+    };
+    let value = g.value.unwrap_or_default();
+    if g.metric.as_deref() == Some("pgi") {
+        return format!(
+            "Print Grain Index {} (35 mm 4×6 in at 14 in; print metric, not RMS)",
+            fmt_num(value)
+        );
+    }
+    let mut s = format!("RMS {} diffuse", fmt_num(value));
+    if let Some(aperture) = g.aperture_um {
+        s.push_str(&format!(" · {aperture:.0} µm aperture"));
+    }
+    if let Some(density) = g.at_density {
+        let basis = match g.density_basis.as_deref() {
+            Some("gross") => "gross",
+            _ => "net",
+        };
+        s.push_str(&format!(" · {basis} D={density}"));
+    }
+    if let Some(confidence) = g.confidence.as_deref() {
+        s.push_str(&format!(" · {confidence}"));
+    }
+    s
+}
+
+/// Build the per-property explanation of the active model. It mirrors the
+/// selection already made in `render_proof_with_extra`: the same profile,
+/// target, dye table, chart and layer state decide every row, so the UI never
+/// describes a source the renderer did not use.
+#[allow(clippy::too_many_arguments)]
+fn resolve_evidence(
+    p: &GrainParams,
+    model: &GrainModel,
+    stock: &FilmStock,
+    scan: &Scan,
+    profile: Option<&str>,
+    target: Option<&RmsReference>,
+    dye_table: Option<&[DyePoint]>,
+    layered: bool,
+) -> Vec<EvidenceItem> {
+    let name = p.film_stock.as_str();
+    let push = p.exposure_compensation;
+    let reversal = model.film_type.as_deref() == Some("color_rev");
+    let is_bw = model.film_type.as_deref() == Some("bw_neg");
+    let clouds = scan.dye_clouds && model.film_type.as_deref() == Some("color_neg");
+    let family = model.morphology.as_ref().and_then(|m| m.family.as_deref());
+    let mut rows = Vec::new();
+
+    rows.push(evidence_item(
+        "Film",
+        format!(
+            "{} · ISO {}",
+            film_class_label(model.film_type.as_deref()),
+            model.iso.unwrap_or(0)
+        ),
+        "catalogue",
+        format!(
+            "{} · catalogue graininess: {}.",
+            family_description(family),
+            catalogue_graininess_text(model)
+        ),
+    ));
+
+    // ----- strength -----
+    if let Some(id) = profile {
+        let measured = id != "bwxx-interpolated";
+        let (source, detail) = match id {
+            "hp5-plus-ei1600-1pass" => (
+                "Measured scan profile · HP5 Plus EI 1600 (+2)",
+                "114 frames, single pass, 4000 dpi; 29 density bins with sigma, moments and 7×7 spectral kernels. This setting only.",
+            ),
+            "bwxx-1pass" => (
+                "Measured scan profile · Double-X EI 250",
+                "124 frames, single pass, 4000 dpi; 30 density bins. This setting only.",
+            ),
+            "bwxx-push2" => (
+                "Measured scan profile · Double-X EI 1000 (+2)",
+                "37 frames, three passes, 4000 dpi; 30 density bins. Push and scanner softness cannot be separated.",
+            ),
+            _ => (
+                "Interpolated scan profile · Double-X EI 250–1000",
+                "Linear blend of the measured EI 250 and EI 1000 profiles in push fraction; intermediate pushes were not separately scanned.",
+            ),
+        };
+        rows.push(evidence_item(
+            "Strength",
+            source,
+            if measured { "measured" } else { "interpolated" },
+            detail,
+        ));
+    } else if resolve_h1_curve(name).is_some() {
+        let parent = h1_stock(name);
+        let proxy = parent != name;
+        let rgb = rgb_reference(name)
+            .map(|[r, g, b]| format!("{r:.2} / {g:.2} / {b:.2}"))
+            .unwrap_or_else(|| "n/a".into());
+        if dye_table.is_some() {
+            rows.push(evidence_item(
+                "Strength",
+                if proxy {
+                    format!("VISION3 H-1 curves + dye table · {parent} ECN-2 proxy")
+                } else {
+                    "VISION3 H-1 RGB granularity curves".into()
+                },
+                if proxy { "proxy" } else { "measured" },
+                format!(
+                    "RGB RMS at green D-min+1.0: {rgb}. 48 µm per-channel curves drive the dye table{}.",
+                    if proxy {
+                        "; C-41 stock using an ECN-2 proxy, results may differ"
+                    } else {
+                        ""
+                    }
+                ),
+            ));
+        } else {
+            rows.push(evidence_item(
+                "Strength",
+                if proxy {
+                    format!("VISION3 H-1 relative RGB ratios · {parent} ECN-2 proxy")
+                } else {
+                    "VISION3 H-1 relative RGB ratios".into()
+                },
+                if proxy { "proxy" } else { "measured" },
+                "Relative mode: per-density curve ratios scaled by family index; dye table bypassed.",
+            ));
+        }
+    } else if let Some(t) = target {
+        if let Some(developer) = t.developer {
+            if t.default_study {
+                rows.push(evidence_item(
+                    "Strength",
+                    format!("D-76 study baseline · 48 µm equivalent RMS {:.1}", t.rms),
+                    "measured",
+                    "Schmidt microscope fit at optical D≈1.0 (assumed gross). Replaces the estimated Layered RMS anchor; push/pull and tone remain modelled.",
+                ));
+            } else {
+                rows.push(evidence_item(
+                    "Strength",
+                    format!("Developer study · {developer}"),
+                    "measured",
+                    format!(
+                        "48 µm equivalent RMS {:.1} at optical D≈1.0 (assumed gross); explicit override at normal development only.",
+                        t.rms
+                    ),
+                ));
+            }
+        } else if name == "CineStill BwXX" {
+            rows.push(evidence_item(
+                "Strength",
+                "Double-X 5222 datasheet RMS 14 · derived",
+                "derived",
+                "48 µm, net D=1.0 (target D=1.03), D-96 at 21 °C. Used only where no measured scan profile applies (push outside 0–2).",
+            ));
+        } else {
+            let basis = model
+                .graininess
+                .as_ref()
+                .and_then(|g| g.density_basis.as_deref())
+                .unwrap_or("recorded");
+            rows.push(evidence_item(
+                "Strength",
+                format!("48 µm diffuse RMS · {}", fmt_num(f64::from(t.rms))),
+                "datasheet",
+                format!(
+                    "Aperture-calibrated against the published RMS at {basis} D≈{:.1} (target density {:.2}); no per-stock spectrum, so texture remains modelled.",
+                    model
+                        .graininess
+                        .as_ref()
+                        .and_then(|g| g.at_density)
+                        .unwrap_or(1.0),
+                    t.density
+                ),
+            ));
+        }
+    } else if model.graininess.as_ref().and_then(|g| g.metric.as_deref()) == Some("pgi") {
+        rows.push(evidence_item(
+            "Strength",
+            "Print Grain Index · relative scale",
+            "datasheet",
+            "No 48 µm diffuse RMS is published; PGI stays on its own print-based relative scale and is never ranked against RMS.",
+        ));
+    } else {
+        rows.push(evidence_item(
+            "Strength",
+            "Relative stock scale · estimated",
+            "estimated",
+            "No absolute anchor: class-family grain index × class weight × catalogue contrast. Relative ordering only.",
+        ));
+    }
+
+    // ----- texture -----
+    if let Some(id) = profile {
+        let measured = id != "bwxx-interpolated";
+        rows.push(evidence_item(
+            "Texture",
+            if measured {
+                "Measured scan spectra · 7×7 kernels per density bin"
+            } else {
+                "Interpolated measured scan spectra · 7×7 kernels"
+            },
+            if measured { "measured" } else { "interpolated" },
+            "Normalized spatial kernel and density-dependent amplitude from the scan. Bypasses synthetic layers, dye clouds and tone curves.",
+        ));
+    } else if layered {
+        let model_name = if is_bw {
+            "silver grains"
+        } else if clouds {
+            "dye clouds and clusters"
+        } else {
+            "one scale per layer"
+        };
+        let shape_prior = shape_prior_profile(name, false).is_some();
+        if shape_prior {
+            rows.push(evidence_item(
+                "Texture",
+                "Measured normalized scan-kernel shape prior · 7×7 kernels per density",
+                "estimated",
+                "Tone-dependent normalized kernel shape and higher moments from the single-pass scan, applied at another development setting; amplitude/envelope and development remain estimated, and the prior 48 µm RMS envelope is preserved.",
+            ));
+        } else {
+            rows.push(evidence_item(
+                "Texture",
+                format!("Modelled layers · {model_name}"),
+                "estimated",
+                format!(
+                    "Three independent fine/medium/coarse populations, app-baseline cluster width {:.2} cells (unverified); no stock-specific scan spectrum.",
+                    cluster_width(stock)
+                ),
+            ));
+        }
+    } else {
+        rows.push(evidence_item(
+            "Texture",
+            "Modelled single scale",
+            "estimated",
+            "Classic reference path: one Gaussian or cloud kernel; no scan profile or layer populations.",
+        ));
+    }
+
+    // ----- tone -----
+    if let Some(id) = profile {
+        rows.push(evidence_item(
+            "Tone",
+            if id == "bwxx-interpolated" {
+                "Interpolated density bins"
+            } else {
+                "Measured density bins"
+            },
+            if id == "bwxx-interpolated" {
+                "interpolated"
+            } else {
+                "measured"
+            },
+            "Tone response comes from the scan's per-density-bin amplitude and moments; no characteristic curve is applied.",
+        ));
+    } else if reversal && layered {
+        if let Some(chart) = layers::extra_chart(name) {
+            let mut detail = "Finite-dye reversal turnover plus a direct local H&D slope ratio (clamped 0.15–1.5), normalised at the RMS reference tone."
+                .to_string();
+            if name == "Kodak Ektachrome E100" {
+                detail.push_str(" High-density texture above D≈1.4 also uses the Ektachrome 5294 sibling granularity proxy (labelled estimate).");
+            }
+            rows.push(evidence_item(
+                "Tone",
+                format!(
+                    "Digitized {}",
+                    chart.label.as_deref().unwrap_or("reversal curve")
+                ),
+                "digitized",
+                detail,
+            ));
+        } else {
+            rows.push(evidence_item(
+                "Tone",
+                "Modelled reversal turnover",
+                "modelled",
+                "Fine highlights and coarser shadows with finite-dye variance turnover; no stock-specific curve.",
+            ));
+        }
+    } else if layered
+        && resolve_h1_curve(name).is_some()
+        && dye_table.is_some()
+        && name != "CineStill 800T"
+    {
+        rows.push(evidence_item(
+            "Tone",
+            "VISION3 H-1 density-indexed dye table",
+            if h1_stock(name) == name { "measured" } else { "proxy" },
+            "Per-channel density response inside the dye table (interpolated by green net density); no separate slope multiplier in RMS mode.",
+        ));
+    } else if layered && layers::chart_for(name, push).is_some() {
+        let is_dye = dye_table.is_some();
+        let pushed = name == "Kodak Portra 800" && push > 0.;
+        let (source, detail) = if name == "CineStill 800T" && is_dye {
+            (
+                "CineStill Cs41 characteristic curve · layer fill only".to_string(),
+                "RMS mode: the Cs41 curve reaches the layer-fill weights inside the dye model; the gamma-ratio slope multiplier is bypassed (it applies only in Relative mode).".to_string(),
+            )
+        } else if name == "CineStill 800T" {
+            (
+                "CineStill Cs41 characteristic curve · Relative mode".to_string(),
+                "Relative mode: dye table bypassed, so Cs41 fill and gamma-ratio slope are both applied alongside H-1 relative ratios.".to_string(),
+            )
+        } else if pushed {
+            (
+                "Kodak E-4040 Push 1/2 characteristic curves".to_string(),
+                "Push chart selected at positive development (linear interpolation between curves at half stops); fill and variance-preserving H&D slope blend, normalised at 18% grey.".to_string(),
+            )
+        } else {
+            (
+                "Digitized C-41 characteristic curve".to_string(),
+                "Layer fill plus local H&D slope blended sqrt((1+q²)/2), normalised at 18% grey or the stock's 48 µm reference tone. Mean density only; noise covariance not measured.".to_string(),
+            )
+        };
+        rows.push(evidence_item("Tone", source, "digitized", detail));
+    } else if layered
+        && layers::extra_chart(name).is_some()
+        && dye_table.is_none()
+        && resolve_h1_curve(name).is_none()
+    {
+        let chart = layers::extra_chart(name).unwrap();
+        rows.push(evidence_item(
+            "Tone",
+            format!(
+                "Digitized {}",
+                chart.label.as_deref().unwrap_or("H&D characteristic curve")
+            ),
+            "digitized",
+            "Local H&D slope ratio blended sqrt((1+q²)/2) with the class slope, normalised at the stock reference density. Mean density only.",
+        ));
+    } else if layered
+        && !reversal
+        && dye_table.is_none()
+        && resolve_h1_curve(name).is_none()
+        && layers::extra_chart(name).is_none()
+    {
+        rows.push(evidence_item(
+            "Tone",
+            "Class H&D slope fallback",
+            "estimated",
+            if is_bw {
+                "Logistic y(1−y) class shape (B&W range 2.6), variance-blended and normalised at the stock anchor. Fitted to published curves, not this stock's process."
+            } else {
+                "Logistic y(1−y) class shape (colour-negative range 3.4), variance-blended and normalised at the stock anchor. Fitted to published curves, not this stock's process."
+            },
+        ));
+    } else if layered && resolve_h1_curve(name).is_some() {
+        rows.push(evidence_item(
+            "Tone",
+            "VISION3 H-1 relative curve response",
+            if h1_stock(name) == name { "measured" } else { "proxy" },
+            "Relative mode: per-density H-1 RGB curve ratios drive the tone trend; dye table bypassed.",
+        ));
+    } else {
+        rows.push(evidence_item(
+            "Tone",
+            "Flat density mapping",
+            "modelled",
+            "Generic tone slope with headroom taper only; Classic bypasses characteristic curves.",
+        ));
+    }
+
+    // ----- colour -----
+    if dye_table.is_some() {
+        let proxy = h1_stock(name) != name;
+        rows.push(evidence_item(
+            "Colour",
+            if proxy {
+                format!(
+                    "Calculated dye overlap · {} ECN-2 proxy",
+                    h1_stock(name)
+                )
+            } else {
+                "Calculated dye overlap · VISION3 dye table".into()
+            },
+            "calculated",
+            if proxy {
+                "First-order dye-density transmission and Status M products from the parent stock; channel correlations are calculated, not scanned."
+            } else {
+                "First-order dye-density transmission and Status M spectral products; inter-channel correlations are calculated predictions."
+            },
+        ));
+    } else if is_bw {
+        rows.push(evidence_item(
+            "Colour",
+            "Neutral grain",
+            "modelled",
+            "B&W residual is equal in R/G/B, so the photograph's underlying colour is preserved.",
+        ));
+    } else {
+        rows.push(evidence_item(
+            "Colour",
+            "Estimated RGB coupling",
+            "estimated",
+            "0.8 shared + 0.6 independent per-channel noise (nominal correlation 0.64); channel texture is estimated, not measured.",
+        ));
+    }
+
+    // ----- development -----
+    if let Some(id) = profile {
+        if id == "bwxx-interpolated" {
+            rows.push(evidence_item(
+                "Development",
+                "Interpolated between measured EI 250 and EI 1000",
+                "interpolated",
+                "Blend in push fraction; no generic push gain. Endpoints are measured profiles.",
+            ));
+        } else {
+            rows.push(evidence_item(
+                "Development",
+                "Measured profile fixed at this push",
+                "measured",
+                "Scan profile applies only at this exact setting; no generic gain is added.",
+            ));
+        }
+    } else if let Some(ratio) = measured_development_gain(model, push) {
+        rows.push(evidence_item(
+            "Development",
+            "Measured extended-development series · Aerocolor IV",
+            "measured",
+            format!(
+                "RMS ratio ×{ratio:.3} interpolated from Kodak AS-2652 at matching density; spatial size is held fixed (unmeasured)."
+            ),
+        ));
+    } else if push != 0. {
+        let (size, amplitude) = push_response(Some(model), push);
+        rows.push(evidence_item(
+            "Development",
+            format!("Modelled push/pull · {push:+} stops"),
+            "modelled",
+            format!(
+                "Estimated cell size ×{size:.3} and amplitude ×{amplitude:.3}; documented latitude or class fallback, not a measurement of this stock."
+            ),
+        ));
+    } else {
+        rows.push(evidence_item(
+            "Development",
+            "Normal development · 0 stops",
+            "reference",
+            "Strength anchors are defined at normal development; changes with push/pull are modelled unless a measured profile or series applies.",
+        ));
+    }
+
+    // ----- halation -----
+    let halation = model.halation.as_ref();
+    if halation.is_some_and(|h| h.enabled) {
+        if scan.halo > 0. {
+            let h = halation.unwrap();
+            rows.push(evidence_item(
+                "Halation",
+                "Estimated colour halation",
+                "estimated",
+                format!(
+                    "Red-weighted highlight scatter · radius {} µm · {} · halo ×{:.2}; no measured PSF ({} path).",
+                    h.radius_um.unwrap_or(120.),
+                    h.intensity.as_deref().unwrap_or("modelled"),
+                    scan.halo,
+                    if layered { "layered reflection" } else { "classic glow" }
+                ),
+            ));
+        } else {
+            rows.push(evidence_item(
+                "Halation",
+                "Halation off",
+                "reference",
+                "Halo slider at 0; no scatter is added.",
+            ));
+        }
+    } else {
+        rows.push(evidence_item(
+            "Halation",
+            "Suppressed · assumed",
+            "assumed",
+            "Anti-halation layer assumed; residual scatter is unmeasured for this stock.",
+        ));
+    }
+
+    // ----- size / morphology -----
+    if let Some(id) = profile {
+        rows.push(evidence_item(
+            "Size",
+            if id == "bwxx-interpolated" {
+                "Interpolated scan kernels"
+            } else {
+                "Measured scan kernels"
+            },
+            if id == "bwxx-interpolated" {
+                "interpolated"
+            } else {
+                "measured"
+            },
+            "Spatial scale comes from the measured frequency content; no synthetic grain-size prior is used at this setting.",
+        ));
+    } else if let Some(size) = model.grain_size_um.as_ref() {
+        let pitch = PITCH * (size.mean / 0.85).sqrt();
+        rows.push(evidence_item(
+            "Size",
+            "Class grain-size prior",
+            "estimated",
+            format!(
+                "{}: mean {:.2} µm, lognormal σ {:.2}; sets reference pitch {:.2} µm and morphology spread. Not a per-stock measurement.",
+                family_description(family),
+                size.mean,
+                size.sigma.unwrap_or(0.35),
+                pitch
+            ),
+        ));
+    }
+
+    // ----- uncertainty -----
+    let uncertainty = if profile.is_some() {
+        if name == "Ilford HP5 Plus" {
+            "Measured at one scan setting. Per-roll spread is in film info; scanner noise exceeds 50% of total from D≈2.45, so high-density bins are lower bounds."
+        } else {
+            "Measured at one/two settings. Per-roll/pass spread is in film info; EI 1000 is a single three-pass roll (push and softness confounded)."
+        }
+    } else if resolve_h1_curve(name).is_some() {
+        "Channel strengths come from digitized curves and a calculated dye table; channel covariance and CineStill C-41 response are unverified."
+    } else if layers::chart(name).is_some() {
+        "Characteristic curve is mean density only; it constrains tone, not noise covariance or grain size."
+    } else if layers::extra_chart(name).is_some() {
+        "Characteristic curve is mean density only; the local-slope noise rule is an estimate awaiting real-scan validation."
+    } else {
+        "Grain size, morphology spread and clustering remain class estimates; no per-stock spatial spectrum or covariance is measured."
+    };
+    rows.push(evidence_item(
+        "Uncertainty",
+        "What is not known",
+        "reference",
+        uncertainty,
+    ));
+
+    rows
 }
 
 // Inverse of a positive scan curve, NOT -log10(positive brightness).
@@ -530,6 +1209,62 @@ fn dye_mix(points: &[DyePoint], d: f32) -> [[f32; 4]; 3] {
     })
 }
 
+#[derive(Deserialize)]
+struct SiblingGranularity {
+    channels: HashMap<String, Vec<[f32; 2]>>,
+}
+
+fn ek100d_5294() -> &'static SiblingGranularity {
+    static CURVES: OnceLock<SiblingGranularity> = OnceLock::new();
+    CURVES.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../tools/extracted/kodak_5294_granularity_curves.json"
+        ))
+        .expect("compiled Ektachrome 5294 granularity reference")
+    })
+}
+
+fn interpolate_density_curve(points: &[[f32; 2]], density: f32) -> f32 {
+    let d = density.clamp(points[0][0], points[points.len() - 1][0]);
+    let hi = points.partition_point(|p| p[0] < d).min(points.len() - 1);
+    if hi == 0 {
+        return points[0][1];
+    }
+    let (a, b) = (points[hi - 1], points[hi]);
+    let t = ((d - a[0]) / (b[0] - a[0]).max(1e-7)).clamp(0., 1.);
+    a[1] + t * (b[1] - a[1])
+}
+
+// Ektachrome 5294/7294 is a close sibling of E100, not declared identical by
+// Kodak. E100's scalar RMS 8 at gross D=1.0 stays the strength anchor; above
+// D=1.4 this applies the 5294 sibling granularity shape/channel ratio relative
+// to its D=1.4 value. At D<=1.4 it is exactly identity, so the existing
+// reversal model and all RMS readbacks at D=1.0 are unchanged.
+const E100D_SIBLING_MIN_DENSITY: f32 = 1.4;
+
+fn ek100d_5294_factor(density: f32) -> [f32; 3] {
+    if density <= E100D_SIBLING_MIN_DENSITY {
+        return [1.; 3];
+    }
+    let curves = ek100d_5294();
+    std::array::from_fn(|i| {
+        let Some(points) = curves
+            .channels
+            .get(["red", "green", "blue"][i])
+            .filter(|p| p.len() >= 2)
+        else {
+            return 1.;
+        };
+        let base = interpolate_density_curve(points, E100D_SIBLING_MIN_DENSITY);
+        let value = interpolate_density_curve(points, density);
+        if base > 1e-6 {
+            (value / base).max(0.25)
+        } else {
+            1.
+        }
+    })
+}
+
 pub(super) fn rgb_reference(name: &str) -> Option<[f32; 3]> {
     Some(dye_mix(dye_profile(name)?, 1.).map(|row| row.iter().map(|v| v * v).sum::<f32>().sqrt()))
 }
@@ -608,15 +1343,22 @@ fn study_default(name: &str, model: &GrainModel) -> Option<f32> {
 // renderer. This does not change the catalogue's own confidence label.
 pub(super) fn developer_study_summary(name: &str, model: &GrainModel) -> Option<String> {
     let fits = developer_study().films.get(name)?;
-    let values = ["D-76", "XTOL", "Rodinal"]
-        .map(|developer| {
-            fits.get(developer)
-                .map(|rms| format!("{developer} {rms:.1}"))
-        })
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · ");
+    let values = [
+        "D-76",
+        "XTOL",
+        "Rodinal",
+        "FX-39 II",
+        "Wehner/Jobo Alpha",
+        "SPUR SD2525",
+    ]
+    .map(|developer| {
+        fits.get(developer)
+            .map(|rms| format!("{developer} {rms:.1}"))
+    })
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" · ");
     let scope = if study_default(name, model).is_some() {
         "D-76 is the default Film Simulation RMS baseline for this estimated stock; push/pull and tone response remain modelled."
     } else {
@@ -654,7 +1396,7 @@ fn model_rms_density(name: &str, model: &GrainModel) -> Option<f32> {
 // previous flat visibility curve is replaced only in the variance-preserving
 // blend below, normalized at the stock's reference density.
 fn class_hd_ratio(film_type: &str, density: f32, anchor: f32) -> f32 {
-    // Colour-negative range 3.4 is fitted against the six digitized Kodak C-41
+    // Colour-negative range 3.4 is fitted against the digitized C-41
     // curves at their typical D≈1 reference. B&W range 2.6 is fitted across the
     // published Kodak D-76 curves for T-Max 100/400 and Tri-X (normal-ish times).
     let range = if film_type == "bw_neg" { 2.6 } else { 3.4 };
@@ -666,7 +1408,7 @@ fn class_hd_ratio(film_type: &str, density: f32, anchor: f32) -> f32 {
 }
 
 fn rms_reference(p: &GrainParams, scan: &Scan) -> Option<RmsReference> {
-    if !scan.rms_reference || profile_id(p).is_some() || resolve_h1_curve(&p.film_stock).is_some() {
+    if !scan.rms_reference || has_scan_profile(p) || resolve_h1_curve(&p.film_stock).is_some() {
         return None;
     }
     // Only the study condition was measured. In a mixed comparison the other
@@ -712,9 +1454,13 @@ fn rms_reference(p: &GrainParams, scan: &Scan) -> Option<RmsReference> {
 // aperture with the unit-noise kernel *before* measuring the RMS, since adjacent
 // cells are correlated. This operates on density fluctuations in the film plane.
 fn aperture_gain(taps: &[f32; N], pitch: f32) -> f32 {
+    aperture_gain_square(taps, SIDE, pitch)
+}
+
+fn aperture_gain_square(taps: &[f32], side_taps: usize, pitch: f32) -> f32 {
     let radius = 24. / pitch;
     let reach = radius.ceil() as i32;
-    let side = 2 * reach as usize + SIDE;
+    let side = 2 * reach as usize + side_taps;
     let mut combined = vec![0f32; side * side];
     let mut area = 0.;
     for y in -reach..=reach {
@@ -732,12 +1478,27 @@ fn aperture_gain(taps: &[f32; N], pitch: f32) -> f32 {
             }
             let offset = (y + reach) as usize * side + (x + reach) as usize;
             area += hits as f32;
-            for (i, tap) in taps.iter().enumerate() {
-                combined[offset + i / SIDE * side + i % SIDE] += *tap * hits as f32;
+            for (row, chunk) in taps.chunks(side_taps).enumerate() {
+                for (col, tap) in chunk.iter().enumerate() {
+                    combined[offset + row * side + col] += *tap * hits as f32;
+                }
             }
         }
     }
     combined.iter().map(|v| v * v).sum::<f32>().sqrt() / area
+}
+
+// 48 µm aperture gain of a kernel as it is actually sampled on the output
+// pixel grid: resampled to pixel units when step < 1, otherwise direct. This
+// is the calibration target used by the shape-prior envelope and works across
+// grain-size, DPI, softness and canvas-width changes.
+fn pixel_aperture_gain(taps: &[f32; N], step: f32, pixel_pitch: f32) -> f32 {
+    if step < 1. {
+        let (radius, kernel) = resample_dense(taps, step);
+        aperture_gain_square(&kernel, (2 * radius + 1) as usize, pixel_pitch)
+    } else {
+        aperture_gain_square(taps, SIDE, pixel_pitch)
+    }
 }
 
 // Effective spatial width of the measured scan kernels at interior densities.
@@ -799,6 +1560,46 @@ fn spatial_prior_width(name: &str, profile_present: bool) -> Option<f32> {
     }
 }
 
+// Reference single-pass scan profile used as a spatial-shape prior only when
+// the active development setting has no measured profile of its own.
+fn shape_prior_profile(name: &str, profile_present: bool) -> Option<&'static str> {
+    if profile_present {
+        return None;
+    }
+    match name {
+        "Ilford HP5 Plus" => Some("hp5-plus-ei1600-1pass"),
+        "CineStill BwXX" => Some("bwxx-1pass"),
+        _ => None,
+    }
+}
+
+// Resample a 7x7 kernel's spatial scale by `scale` (new cell size / old cell
+// size) using bilinear interpolation, then restore unit L2 energy.
+fn rescaled_taps(taps: &[f32; N], scale: f32) -> [f32; N] {
+    let mut out = [0.; N];
+    let last = (SIDE - 1) as f32;
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            let sx = (x as f32 - 3.) / scale + 3.;
+            let sy = (y as f32 - 3.) / scale + 3.;
+            if !(0. ..=last).contains(&sx) || !(0. ..=last).contains(&sy) {
+                continue;
+            }
+            let x0 = sx.floor() as usize;
+            let y0 = sy.floor() as usize;
+            let x1 = (x0 + 1).min(SIDE - 1);
+            let y1 = (y0 + 1).min(SIDE - 1);
+            let tx = sx - x0 as f32;
+            let ty = sy - y0 as f32;
+            let top = taps[y0 * SIDE + x0] * (1. - tx) + taps[y0 * SIDE + x1] * tx;
+            let bottom = taps[y1 * SIDE + x0] * (1. - tx) + taps[y1 * SIDE + x1] * tx;
+            out[y * SIDE + x] = top * (1. - ty) + bottom * ty;
+        }
+    }
+    normalize(&mut out);
+    out
+}
+
 // A scalar diffuse visual reading constrains only one projection of a neutral
 // patch. Rec.709 luma is a proxy, not a measured dye covariance or sensor curve.
 fn reference_gain(r: &Response, color: bool, pitch: f32, target: &RmsReference) -> f32 {
@@ -829,6 +1630,13 @@ fn gaussian(sigma: f32) -> [f32; N] {
     std::array::from_fn(|i| {
         let (x, y) = ((i % SIDE) as f32 - 3., (i / SIDE) as f32 - 3.);
         (-(x * x + y * y) / (2. * sigma * sigma)).exp()
+    })
+}
+
+fn gaussian_xy(sx: f32, sy: f32) -> [f32; N] {
+    std::array::from_fn(|i| {
+        let (x, y) = ((i % SIDE) as f32 - 3., (i / SIDE) as f32 - 3.);
+        (-x * x / (2. * sx * sx) - y * y / (2. * sy * sy)).exp()
     })
 }
 
@@ -1684,11 +2492,124 @@ fn measured_development_gain(model: &GrainModel, stops: f32) -> Option<f32> {
     None
 }
 
+#[derive(Clone, Copy)]
+struct RenderOverride {
+    spatial_axes: Option<[f32; 2]>,
+    single_scale: bool,
+    shape_prior: bool,
+}
+
+impl Default for RenderOverride {
+    fn default() -> Self {
+        Self {
+            spatial_axes: None,
+            single_scale: false,
+            shape_prior: true,
+        }
+    }
+}
+
 pub(super) fn render_proof(
     base: &Photo,
     p: &GrainParams,
     scan: &Scan,
     cancel: &(impl Fn() -> bool + Sync),
+) -> Result<(Photo, Provenance), String> {
+    render_impl(base, p, scan, cancel, true, 1.0, RenderOverride::default())
+}
+
+/// Render with an extra linear gain on all grain residuals. Used only by the
+/// matched-strength comparison view; calibrated rendering calls render_proof.
+pub(super) fn render_proof_scaled(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+    strength_scale: f32,
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        true,
+        strength_scale,
+        RenderOverride::default(),
+    )
+}
+
+#[cfg(test)]
+fn render_proof_with_extra(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+    use_extra_curves: bool,
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        use_extra_curves,
+        1.0,
+        RenderOverride::default(),
+    )
+}
+
+#[cfg(test)]
+fn render_proof_with_shape_prior(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        true,
+        1.0,
+        RenderOverride {
+            shape_prior: true,
+            ..RenderOverride::default()
+        },
+    )
+}
+
+#[cfg(test)]
+fn render_proof_with_spatial_axes(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+    spatial_axes: Option<[f32; 2]>,
+    single_scale: bool,
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        true,
+        1.0,
+        RenderOverride {
+            spatial_axes,
+            single_scale,
+            shape_prior: false,
+        },
+    )
+}
+
+fn render_impl(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+    use_extra_curves: bool,
+    strength_scale: f32,
+    spatial: RenderOverride,
 ) -> Result<(Photo, Provenance), String> {
     p.validate()?;
     scan.validate()?;
@@ -1701,7 +2622,16 @@ pub(super) fn render_proof(
     let color = model.film_type.as_deref() != Some("bw_neg");
     let reversal = model.film_type.as_deref() == Some("color_rev");
     let profile_id = profile_id(p);
-    let profile = profile_id.map(|id| &profiles()[id]);
+    let blended_profile = if profile_id.is_none() {
+        interpolated_bwxx_profile(p)
+    } else {
+        None
+    };
+    let profile_label =
+        profile_id.or_else(|| blended_profile.is_some().then_some("bwxx-interpolated"));
+    let profile: Option<&[Bin]> = profile_id
+        .map(|id| profiles()[id].as_slice())
+        .or(blended_profile.as_deref());
     let (push_size, push_gain) = if profile.is_some() {
         (1., 1.)
     } else if let Some(gain) = measured_development_gain(model, p.exposure_compensation) {
@@ -1737,8 +2667,11 @@ pub(super) fn render_proof(
     let step = (pixel_pitch / cell).min(1.);
     let reduction = (pitch / pixel_pitch.max(cell)).min(1.);
     let softness = scan.softness.hypot((scan_pitch - PITCH).max(0.) * 0.45) / pitch;
-    let gain =
-        p.contrast / 100. * (p.grain_density as f32 / 1000.).sqrt() * push_gain * age.grain_boost;
+    let gain = p.contrast / 100.
+        * (p.grain_density as f32 / 1000.).sqrt()
+        * push_gain
+        * age.grain_boost
+        * strength_scale.clamp(0.01, 100.);
     // Each measured bin has its own spectrum. Transform once per bin, then
     // interpolate *normalized* shape and gain separately in the tone table.
     let prepare = |r: &mut Response| {
@@ -1764,6 +2697,38 @@ pub(super) fn render_proof(
             })
             .collect::<Vec<_>>()
     });
+    let shape_prior_id = shape_prior_profile(&p.film_stock, profile.is_some());
+    let shape_bins =
+        (spatial.shape_prior && scan.layered && profile.is_none() && shape_prior_id.is_some())
+            .then(|| {
+                let donor = profiles().get(shape_prior_id.unwrap())?;
+                // Table taps are consumed in model cell units when resampled
+                // (step < 1) and directly in output pixels at step == 1. Scale
+                // the measured 6.35 µm kernels to that unit and apply push-size
+                // changes; the measured kernel already includes scan pixel area.
+                let unit = if step < 1. { cell } else { pixel_pitch };
+                let scale = PITCH * push_size / unit;
+                let shape_softness = softness * pitch / unit;
+                Some(
+                    donor
+                        .iter()
+                        .map(|b| {
+                            let mut r = empirical(donor, b.d);
+                            r.taps = rescaled_taps(&r.taps, scale);
+                            optics(&mut r.taps, shape_softness);
+                            normalize(&mut r.taps);
+                            Bin {
+                                d: b.d,
+                                sigma: 1.,
+                                skew: b.skew,
+                                kurtosis: b.kurtosis,
+                                taps: r.taps.to_vec(),
+                            }
+                        })
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .flatten();
     // Calibrate the unmodified emulsion once. Do not divide away the user's
     // changes to softness, grain size, strength, or development.
     let target = rms_reference(p, scan);
@@ -1790,7 +2755,7 @@ pub(super) fn render_proof(
     };
     // The measured spectra already vary with density and contain higher
     // moments. Never apply the synthetic layer model to those profiles.
-    let layers = (scan.layered && profile.is_none()).then(|| {
+    let mut layers = (scan.layered && profile.is_none()).then(|| {
         layers::Model::new(
             &fallback,
             stock,
@@ -1798,21 +2763,45 @@ pub(super) fn render_proof(
             layers::ModelOptions {
                 clouds,
                 reversal,
+                push: p.exposure_compensation,
                 family: model.morphology.as_ref().and_then(|m| m.family.as_deref()),
                 size_sigma: model.grain_size_um.as_ref().and_then(|s| s.sigma),
                 spatial_width: spatial_prior_width(&p.film_stock, profile.is_some()),
+                spatial_axes: spatial.spatial_axes,
+                single_scale: spatial.single_scale,
                 reference_pitch: (target.is_some() || dye_table.is_some())
                     .then_some(reference_pitch),
             },
             prepare,
         )
     });
-    let fallback_gain = if layers.is_some() {
+    // When the normalized-kernel shape prior is active, keep the old synthetic
+    // model only as an amplitude envelope so 48 µm RMS vs tone stays unchanged.
+    let envelope_model = if shape_bins.is_some() {
+        layers.take()
+    } else {
+        None
+    };
+    let envelope_filter_gains = envelope_model.as_ref().map(|m| {
+        let filters = m.filters();
+        std::array::from_fn(|i| pixel_aperture_gain(&filters[i].taps, step, pixel_pitch))
+    });
+    let synth_present = layers.is_some() || shape_bins.is_some();
+    let fallback_gain = if synth_present {
         calibration
     } else {
         calibration * prepare(&mut fallback)
     };
-    let chart = layers.as_ref().and_then(|_| layers::chart(&p.film_stock));
+    let chart = synth_present
+        .then(|| layers::chart_for(&p.film_stock, p.exposure_compensation))
+        .flatten();
+    // PGI stocks have no scalar RMS target and keep the 18% gray anchor.
+    // A scalar 48 um RMS anchor (Fuji C-41 stocks) is defined at its own
+    // reference density, so normalise chart slope modulation there instead.
+    let chart_anchor_tone = target
+        .as_ref()
+        .map(|t| ((t.density - 0.03) / 2.57).max(0.).powf(1.45))
+        .unwrap_or_else(|| srgb(0.18));
     let slide_anchor = target.as_ref().map_or(1., |r| r.density) - negative_density(0.);
     let class_anchor = target
         .as_ref()
@@ -1820,58 +2809,115 @@ pub(super) fn render_proof(
         .or_else(|| study_default(&p.film_stock, model).map(|_| developer_study().optical_density))
         .or_else(|| model_rms_density(&p.film_stock, model))
         .unwrap_or_else(|| negative_density(srgb(0.18)));
+    // Reversal and B&W characteristic curves modulate only the local H&D slope.
+    // Reversal evaluates the curve at the output tone (scene exposure) and
+    // normalizes at the RMS slide reference density; B&W negatives use the same
+    // density-to-tone anchor as the existing class and C-41 slope paths.
+    let extra_chart = (use_extra_curves && synth_present)
+        .then(|| layers::extra_chart(&p.film_stock))
+        .flatten();
+    let extra_anchor_tone = if reversal {
+        let anchor_density = slide_anchor + negative_density(0.);
+        (1. - ((anchor_density - 0.03) / 2.57).max(0.).powf(1.45)).clamp(0., 1.)
+    } else {
+        ((class_anchor - 0.03) / 2.57)
+            .max(0.)
+            .powf(1.45)
+            .clamp(0., 1.)
+    };
+    let measured_bins = bins.is_some();
     let table: Vec<_> = (0..=1024)
         .map(|i| {
             let tone = i as f32 / 1024.;
             let t = if reversal { 1. - tone } else { tone };
             let d = negative_density(t);
-            let mut response = if let Some(bins) = &bins {
+            let mut response = if let Some(bins) = &shape_bins {
+                empirical(bins, d)
+            } else if let Some(bins) = &bins {
                 empirical(bins, d)
             } else {
-                let mut r = fallback.clone();
+                fallback.clone()
+            };
+            if !measured_bins {
                 if let Some(points) = dye_table {
-                    r.colour = dye_mix(points, d - negative_density(0.));
-                    r.amplitude = [fallback_gain; 3];
+                    response.colour = dye_mix(points, d - negative_density(0.));
+                    response.amplitude = [fallback_gain; 3];
                 } else {
-                    r.amplitude = relative_amplitude(model, stock, &p.film_stock, d)
+                    response.amplitude = relative_amplitude(model, stock, &p.film_stock, d)
                         .map(|v| v * fallback_gain);
-                    if let Some(chart) = chart {
+                    if let Some(chart) = chart.as_ref() {
                         // Mean H&D slope is only a proxy. Blend equal variances
                         // with the baseline and scale the whole output row.
-                        for (a, ratio) in r.amplitude.iter_mut().zip(chart.gamma_ratio(tone)) {
+                        for (a, ratio) in response
+                            .amplitude
+                            .iter_mut()
+                            .zip(chart.gamma_ratio_at(tone, chart_anchor_tone))
+                        {
                             *a *= ((1. + ratio * ratio) * 0.5).sqrt();
                         }
-                    } else if reversal && layers.is_some() {
+                    } else if reversal && synth_present {
                         // Estimated finite dye supply. Replace generic visibility,
                         // retaining the stock's gross/net reference point.
                         let net = d - negative_density(0.);
                         let variance = |x: f32| x * (1. - 0.7 * (x / 2.57).powi(2));
                         let factor = (variance(net) / variance(slide_anchor)).sqrt();
-                        r.amplitude = fallback.amplitude.map(|a| a * fallback_gain * factor);
-                    } else if layers.is_some()
+                        let mut amplitude = fallback.amplitude.map(|a| a * fallback_gain * factor);
+                        // E100 and 5294/7294 share strong sibling evidence but
+                        // Kodak does not declare them identical. Above D=1.4 the
+                        // 5294 sibling shape is applied to E100 as a labelled
+                        // continuous proxy; below 1.4 the existing model is unchanged.
+                        if p.film_stock == "Kodak Ektachrome E100" {
+                            let proxy = ek100d_5294_factor(d);
+                            for (a, k) in amplitude.iter_mut().zip(proxy) {
+                                *a *= k;
+                            }
+                        }
+                        if let Some(extra) = extra_chart {
+                            let ratio = extra.gamma_ratio_at(tone, extra_anchor_tone);
+                            for (a, q) in amplitude.iter_mut().zip(ratio) {
+                                *a *= q;
+                            }
+                        }
+                        response.amplitude = amplitude;
+                    } else if synth_present
                         && dye_table.is_none()
                         && resolve_h1_curve(&p.film_stock).is_none()
                     {
                         // No digitized curve for this negative: use the class
                         // H&D slope estimate, equal-variance blended and
-                        // normalized at the stock reference density.
-                        let ratio = class_hd_ratio(
-                            model.film_type.as_deref().unwrap_or(""),
-                            d,
-                            class_anchor,
-                        );
-                        let blend = ((1. + ratio * ratio) * 0.5).sqrt();
-                        for a in &mut r.amplitude {
-                            *a *= blend;
+                        // normalized at the stock reference density. Where a
+                        // digitized B&W curve exists, use its local slope ratio
+                        // instead (same variance-preserving blend).
+                        let ratio = match extra_chart {
+                            Some(extra) => extra.gamma_ratio_at(tone, extra_anchor_tone),
+                            None => {
+                                let r = class_hd_ratio(
+                                    model.film_type.as_deref().unwrap_or(""),
+                                    d,
+                                    class_anchor,
+                                );
+                                [r; 3]
+                            }
+                        };
+                        for (a, ratio) in response.amplitude.iter_mut().zip(ratio) {
+                            *a *= ((1. + ratio * ratio) * 0.5).sqrt();
                         }
                     }
-                    for (ch, row) in r.colour.iter_mut().enumerate() {
+                    for (ch, row) in response.colour.iter_mut().enumerate() {
                         row[0] = COMMON;
                         row[ch + 1] = INDEPENDENT;
                     }
                 }
-                r
-            };
+            }
+            if let (Some(envelope), Some(filter_gains)) = (&envelope_model, &envelope_filter_gains)
+            {
+                let old_gain = envelope.aperture_gain_at(i, 0, filter_gains);
+                let new_gain = pixel_aperture_gain(&response.taps, step, pixel_pitch);
+                let scale = old_gain / new_gain.max(1e-6);
+                for a in &mut response.amplitude {
+                    *a *= scale;
+                }
+            }
             // First-order density residual -> positive. The derivative preserves
             // the original mean away from clipping; ease off at both endpoints.
             let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
@@ -1905,12 +2951,14 @@ pub(super) fn render_proof(
     // Measured scan profiles have density-dependent spectra: when the output
     // is finer than the 4000 dpi cell, synthesize each tone with its own
     // stationary pixel-grid kernel instead of bilinearly blending lattice noise.
-    let profile_kernels = (layers.is_none() && profile.is_some() && step < 1.)
-        .then(|| ProfileKernels::new(&table, step, width));
+    let profile_kernels =
+        (layers.is_none() && (profile.is_some() || shape_bins.is_some()) && step < 1.)
+            .then(|| ProfileKernels::new(&table, step, width));
     // Non-profile Classic keeps one constant 7 × 7 kernel per tone, so it can
     // use the same stationary pixel-grid sampler without a tone table.
     let classic_kernel =
-        (layers.is_none() && profile.is_none() && step < 1.).then(|| table[0].clone());
+        (layers.is_none() && profile.is_none() && shape_bins.is_none() && step < 1.)
+            .then(|| table[0].clone());
     // Large Layered renders can offload the three convolved fields to the
     // platform compute backend (DX12/Vulkan/Metal). Any failure leaves the
     // precomputed option empty and uses the exact CPU low-rank path. On Apple
@@ -2018,9 +3066,19 @@ pub(super) fn render_proof(
             }
             Ok(())
         })?;
-    let mut info = provenance(p, model, profile_id, target.as_ref(), dye_table, clouds);
-    if layers.is_some() {
-        info.texture = if clouds {
+    let mut info = provenance(
+        p,
+        model,
+        profile_label,
+        target.as_ref(),
+        dye_table,
+        clouds,
+        synth_present,
+    );
+    if synth_present {
+        info.texture = if shape_bins.is_some() {
+            "Modelled envelope · measured normalized scan-kernel shape prior"
+        } else if clouds {
             "Modelled layers · dye clouds and clusters"
         } else if color {
             "Modelled layers · one scale per layer"
@@ -2034,8 +3092,97 @@ pub(super) fn render_proof(
         if color && dye_table.is_none() {
             info.colour = "Estimated RGB mixing and channel textures";
         }
+        if p.film_stock == "Kodak Ektachrome E100" {
+            info.conditions.push_str(
+                " High-density texture above D≈1.4 uses Ektachrome 5294 sibling granularity as a labelled proxy (not an E100 measurement).",
+            );
+        }
+        if p.film_stock == "Kodak Portra 800" && p.exposure_compensation > 0. {
+            info.conditions.push_str(
+                " Push tone modulation uses E-4040 Push 1/2 characteristic curves (linearly interpolated at half stops).",
+            );
+        }
+        if let Some(label) = extra_chart.and_then(|chart| chart.label.as_deref()) {
+            info.conditions.push_str(&format!(
+                " Tone slope follows digitized {label} (local H&D slope, normalized at the RMS reference density)."
+            ));
+        }
     }
+    info.evidence = resolve_evidence(
+        p,
+        model,
+        stock,
+        scan,
+        profile_label,
+        target.as_ref(),
+        dye_table,
+        synth_present,
+    );
     Ok((result, info))
+}
+
+/// Reference tone for matched-strength comparisons: Zone V / 18% gray is
+/// sRGB 118 (#767676), the same neutral value as the built-in 18% Gray view.
+pub(super) const STRENGTH_TONE_SRGB: u8 = 118;
+
+pub(super) struct NeutralStrength {
+    /// Luminance residual standard deviation in 8-bit code units.
+    pub(super) sigma: f32,
+    /// Opponent-chroma residual RMS in 8-bit code units.
+    pub(super) chroma: f32,
+    /// Fraction of pixels with any channel clipped at 0 or 65535.
+    pub(super) clipped: f32,
+}
+
+/// Render a uniform 18% gray field at the requested dimensions (so the pitch
+/// matches the main render) and measure the residual against the clean
+/// baseline. One factor per stock is derived from it for the matched-strength
+/// view; no calibrated rendering path calls this.
+pub(super) fn measure_neutral_strength(
+    width: u32,
+    height: u32,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+) -> Result<NeutralStrength, String> {
+    let mid = u16::from(STRENGTH_TONE_SRGB) * 257;
+    let base = Photo::from_pixel(width, height, Rgba([mid, mid, mid, 65535]));
+    let (out, _) = render_proof(&base, p, scan, cancel)?;
+    let n = (f64::from(width) * f64::from(height)).max(1.0);
+    let (mut sum_y, mut sq_y) = (0f64, 0f64);
+    let (mut sum_a, mut sq_a, mut sum_b, mut sq_b) = (0f64, 0f64, 0f64, 0f64);
+    let mut clipped = 0usize;
+    for px in out.pixels() {
+        let r = f64::from(px[0]) - 257.0 * f64::from(STRENGTH_TONE_SRGB);
+        let g = f64::from(px[1]) - 257.0 * f64::from(STRENGTH_TONE_SRGB);
+        let b = f64::from(px[2]) - 257.0 * f64::from(STRENGTH_TONE_SRGB);
+        let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        sum_y += y;
+        sq_y += y * y;
+        let a = r - g;
+        let c = b - g;
+        sum_a += a;
+        sq_a += a * a;
+        sum_b += c;
+        sq_b += c * c;
+        if px[0] == 0
+            || px[1] == 0
+            || px[2] == 0
+            || px[0] == 65535
+            || px[1] == 65535
+            || px[2] == 65535
+        {
+            clipped += 1;
+        }
+    }
+    let var_y = (sq_y / n - (sum_y / n).powi(2)).max(0.);
+    let var_a = (sq_a / n - (sum_a / n).powi(2)).max(0.);
+    let var_b = (sq_b / n - (sum_b / n).powi(2)).max(0.);
+    Ok(NeutralStrength {
+        sigma: (var_y.sqrt() / 257.) as f32,
+        chroma: (((var_a + var_b) * 0.5).sqrt() / 257.) as f32,
+        clipped: (clipped as f64 / n) as f32,
+    })
 }
 
 pub(super) fn warm_gpu() {
@@ -2096,6 +3243,34 @@ mod tests {
     fn corr(img: &Photo, dx: u32, dy: u32, ch: usize) -> f64 {
         channel_corr(img, dx, dy, 0, ch)
     }
+    fn gray_moments(img: &Photo) -> (f64, f64) {
+        let n = (img.width() * img.height()) as f64;
+        let mean = img.pixels().map(|p| f64::from(p[1])).sum::<f64>() / n;
+        let var = img
+            .pixels()
+            .map(|p| (f64::from(p[1]) - mean).powi(2))
+            .sum::<f64>()
+            / n;
+        let sd = var.sqrt();
+        let skew = if sd > 0. {
+            img.pixels()
+                .map(|p| ((f64::from(p[1]) - mean) / sd).powi(3))
+                .sum::<f64>()
+                / n
+        } else {
+            0.
+        };
+        let kurt = if sd > 0. {
+            img.pixels()
+                .map(|p| ((f64::from(p[1]) - mean) / sd).powi(4))
+                .sum::<f64>()
+                / n
+                - 3.
+        } else {
+            0.
+        };
+        (skew, kurt)
+    }
     fn channel_corr(img: &Photo, dx: u32, dy: u32, first: usize, ch: usize) -> f64 {
         let (m, s) = stats(img, first);
         let (m1, s1) = stats(img, ch);
@@ -2146,7 +3321,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(count, 36);
+        assert_eq!(count, 72);
     }
 
     #[test]
@@ -2665,7 +3840,7 @@ mod tests {
             ("Ilford HP5 Plus", 0., false),
             ("Kodak Vision3 500T", 0., true),
             ("CineStill BwXX", 0., false),
-            ("CineStill BwXX", 1., true),
+            ("CineStill BwXX", 1., false),
             ("CineStill BwXX", 2., false),
             ("Ilford Delta 400", 0., false),
         ] {
@@ -2723,8 +3898,13 @@ mod tests {
             assert_eq!(profile_id(&p).is_some(), name == "CineStill BwXX");
         }
         assert!(negative_density(0.1) < negative_density(0.9));
+        // Intermediate BwXX pushes now use the interpolated measured profile;
+        // exact endpoint IDs stay static, and HP5 Plus still has only EI 1600.
         assert!(profile_id(&recipe("CineStill BwXX", 1.).0).is_none());
+        let (blend, _) = recipe("CineStill BwXX", 1.);
+        assert!(interpolated_bwxx_profile(&blend).is_some());
         assert!(profile_id(&recipe("Ilford HP5 Plus", 1.5).0).is_none());
+        assert!(interpolated_bwxx_profile(&recipe("Ilford HP5 Plus", 1.5).0).is_none());
     }
 
     #[test]
@@ -2873,9 +4053,12 @@ mod tests {
             layers::ModelOptions {
                 clouds,
                 reversal,
+                push: p.exposure_compensation,
                 family: model.morphology.as_ref().and_then(|m| m.family.as_deref()),
                 size_sigma: model.grain_size_um.as_ref().and_then(|s| s.sigma),
                 spatial_width: spatial_prior_width(name, profile_id(&p).is_some()),
+                spatial_axes: None,
+                single_scale: false,
                 reference_pitch: (target.is_some() || dye.is_some()).then_some(reference_pitch),
             },
             prepare,
@@ -3281,6 +4464,134 @@ mod tests {
         }
     }
 
+    fn neutral_wedge(width: u32, height: u32) -> Photo {
+        ImageBuffer::from_fn(width, height, |x, _| {
+            let v = ((x as u64 * 65535) / (width as u64 - 1)) as u16;
+            Rgba([v, v, v, 65535])
+        })
+    }
+
+    #[test]
+    fn extra_curves_modulate_layered_tone_without_shifting_means_or_leaking() {
+        let base = neutral_wedge(192, 24);
+        let render = |name: &str, push: f32, layered: bool, extra: bool| {
+            let (p, mut scan) = recipe(name, push);
+            scan.layered = layered;
+            render_proof_with_extra(&base, &p, &scan, &|| false, extra)
+                .unwrap()
+                .0
+        };
+        let metrics = |a: &Photo, b: &Photo| {
+            // Column means (the wedge is constant down each column) isolate
+            // grain from the ramp. Report mean absolute column-mean shift and
+            // per-quartile RMS ratio of within-column deviations (with/without).
+            let width = a.width() as usize;
+            let height = a.height() as usize;
+            let bands = 4usize;
+            let mut means = vec![0f64; bands]; // |mean_with - mean_without| per band
+            let mut counts = vec![0usize; bands];
+            let mut sq = vec![(0f64, 0f64); bands]; // within-column variance sums for with, without
+            for x in 0..width {
+                let band = (x * bands / width).min(bands - 1);
+                let mut ma = [0f64; 3];
+                let mut mb = [0f64; 3];
+                for y in 0..height {
+                    let (pa, pb) = (
+                        a.get_pixel(x as u32, y as u32),
+                        b.get_pixel(x as u32, y as u32),
+                    );
+                    for ch in 0..3 {
+                        ma[ch] += pa[ch] as f64;
+                        mb[ch] += pb[ch] as f64;
+                    }
+                }
+                for ch in 0..3 {
+                    ma[ch] /= height as f64;
+                    mb[ch] /= height as f64;
+                    means[band] += (ma[ch] - mb[ch]).abs();
+                    counts[band] += 1;
+                }
+                for y in 0..height {
+                    let (pa, pb) = (
+                        a.get_pixel(x as u32, y as u32),
+                        b.get_pixel(x as u32, y as u32),
+                    );
+                    for ch in 0..3 {
+                        let da = pa[ch] as f64 - ma[ch];
+                        let db = pb[ch] as f64 - mb[ch];
+                        sq[band].0 += da * da;
+                        sq[band].1 += db * db;
+                    }
+                }
+            }
+            let shift = means
+                .iter()
+                .zip(&counts)
+                .map(|(m, c)| m / *c as f64)
+                .sum::<f64>()
+                / bands as f64
+                / 65535.;
+            let mut ratio = [0f64; 4];
+            for i in 0..bands {
+                ratio[i] = (sq[i].0 / sq[i].1.max(1e-9)).sqrt();
+            }
+            (shift, ratio)
+        };
+
+        let cases = [
+            ("Kodak Ektachrome E100", 0.),
+            ("Fuji Velvia 50", 0.),
+            ("Agfa CT Precisa 100", 0.),
+            ("Kodak Tri-X 400", 0.),
+            ("Ilford HP5 Plus", 0.),
+            ("Kodak T-Max 400", 0.),
+        ];
+        for (name, push) in cases {
+            let with = render(name, push, true, true);
+            let without = render(name, push, true, false);
+            assert_ne!(
+                with, without,
+                "{name}: extra curve did not change Layered output"
+            );
+            let (shift, ratio) = metrics(&with, &without);
+            println!(
+                "extra-curve wedge {name}: column-mean shift {:.3}/65535, grain RMS ratios {ratio:.4?}",
+                shift * 65535.
+            );
+            assert!(shift < 0.002, "{name}: mean shift {shift}");
+            assert!(
+                ratio.iter().any(|r| (*r - 1.).abs() > 0.015),
+                "{name}: no tone-band RMS change {ratio:?}"
+            );
+            assert!(
+                ratio.iter().all(|r| *r > 0.4 && *r < 2.5),
+                "{name}: implausible band RMS ratio {ratio:?}"
+            );
+        }
+        // Unrelated paths must be byte-identical with the test-only bypass:
+        // C-41 curve stock, ECN-2/H1 stock, measured scan profiles, Classic.
+        for (name, push) in [
+            ("Kodak Portra 400", 0.),
+            ("Kodak Vision3 500T", 0.),
+            ("Ilford HP5 Plus", 2.),
+            ("CineStill BwXX", 0.),
+            ("CineStill BwXX", 1.),
+        ] {
+            let with = render(name, push, true, true);
+            let without = render(name, push, true, false);
+            assert_eq!(
+                with, without,
+                "{name} at {push}: bypass leaked into an unrelated path"
+            );
+        }
+        let classic_with = render("Kodak Ektachrome E100", 0., false, true);
+        let classic_without = render("Kodak Ektachrome E100", 0., false, false);
+        assert_eq!(
+            classic_with, classic_without,
+            "Classic path must ignore extra curves"
+        );
+    }
+
     #[test]
     fn morphology_and_class_tone_provenance_are_visible() {
         let base = gray(5669, 64);
@@ -3303,12 +4614,20 @@ mod tests {
             delta_corr > tmax_corr + 0.005,
             "core-shell spread should exceed tabular: {delta_corr} vs {tmax_corr}"
         );
-        assert!(tmax_info
-            .conditions
-            .contains("No digitized H&D curve; class-level tone slope estimated."));
-        assert!(delta_info
-            .conditions
-            .contains("No digitized H&D curve; class-level tone slope estimated."));
+        assert!(
+            tmax_info.conditions.contains(
+                "Tone slope follows digitized Kodak T-Max 400 D-76 8-minute characteristic curve"
+            ),
+            "{}",
+            tmax_info.conditions
+        );
+        assert!(
+            delta_info.conditions.contains(
+                "Tone slope follows digitized Ilford Delta 400 ID-11 characteristic curve"
+            ),
+            "{}",
+            delta_info.conditions
+        );
         for name in [
             "Kodak Portra 400",
             "Kodak Vision3 500T",
@@ -3322,6 +4641,68 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn ek100d_sibling_5294_proxy_is_flat_below_1_4_and_visible() {
+        for d in [0., 0.5, 1.0, 1.399, 1.4] {
+            assert_eq!(ek100d_5294_factor(d), [1.; 3], "d={d}");
+        }
+        let near = ek100d_5294_factor(1.401);
+        assert!(near.iter().all(|f| (*f - 1.).abs() < 0.02), "{near:?}");
+        let high = ek100d_5294_factor(2.0);
+        assert!(
+            high[0] > 1.2 && high[1] > 1.4 && high[2] > 2.5,
+            "D=2.0 factors {high:?}"
+        );
+        assert!(high[2] > high[1] && high[1] > high[0]);
+        let beyond = ek100d_5294_factor(2.6);
+        assert!(beyond.iter().all(|v| v.is_finite() && *v >= high[0]));
+
+        let model = &grain_models().unwrap()["Kodak Ektachrome E100"];
+        let tone_fields: HashMap<_, _> = coverage("Kodak Ektachrome E100", model)
+            .into_iter()
+            .collect();
+        assert!(
+            tone_fields["Tone"].contains("5294 sibling granularity"),
+            "{:?}",
+            tone_fields["Tone"]
+        );
+        assert!(
+            !tone_fields["Tone"].contains("proxy"),
+            "coverage check reserves that word for CineStill"
+        );
+
+        let (p, mut scan) = recipe("Kodak Ektachrome E100", 0.);
+        scan.layered = true;
+        let (_, info) = render_proof(&gray(64, 32), &p, &scan, &|| false).unwrap();
+        assert!(
+            info.conditions
+                .contains("Ektachrome 5294 sibling granularity as a labelled proxy"),
+            "{}",
+            info.conditions
+        );
+
+        let (p, mut scan) = recipe("Kodak Portra 800", 1.5);
+        scan.layered = true;
+        let (_, info) = render_proof(&gray(64, 32), &p, &scan, &|| false).unwrap();
+        assert!(
+            info.conditions.contains("E-4040 Push 1/2"),
+            "{}",
+            info.conditions
+        );
+        assert!(info.conditions.contains("interpolated at half stops"));
+        let (p0, mut scan0) = recipe("Kodak Portra 800", 0.);
+        scan0.layered = true;
+        let (_, info0) = render_proof(&gray(64, 32), &p0, &scan0, &|| false).unwrap();
+        assert!(!info0.conditions.contains("E-4040 Push 1/2"));
+        let portra_fields: HashMap<_, _> = coverage(
+            "Kodak Portra 800",
+            &grain_models().unwrap()["Kodak Portra 800"],
+        )
+        .into_iter()
+        .collect();
+        assert!(portra_fields["Tone"].contains("Push 1 and Push 2"));
     }
 
     #[test]
@@ -3567,6 +4948,66 @@ mod tests {
     }
 
     #[test]
+    fn normalized_kernel_shape_prior_preserves_anchor_and_measured_paths() {
+        for (name, push) in [("Ilford HP5 Plus", 0.), ("CineStill BwXX", -1.)] {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let density = 1.03f64;
+            let t = ((density - 0.03) / 2.57).powf(1.45);
+            let mid = (t * 65535.).round() as u16;
+            let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+            let base = Photo::from_pixel(width, 128, Rgba([mid, mid, mid, 65535]));
+            for (softness, dpi, size_mul) in [(0., 4000, 1.), (4., 2000, 1.), (0., 4000, 2.)] {
+                let (mut p, mut scan) = recipe(name, push);
+                scan.layered = true;
+                scan.softness = softness;
+                scan.dpi = dpi;
+                p.size_multiplier = size_mul;
+                let old = render_proof_with_spatial_axes(&base, &p, &scan, &|| false, None, false)
+                    .unwrap()
+                    .0;
+                let new = render(&base, &p, &scan, &|| false).unwrap();
+                let r_old = read_granularity(&old, mid, slope, |v| f64::from(v[1]));
+                let r_new = read_granularity(&new, mid, slope, |v| f64::from(v[1]));
+                assert!(
+                    (r_new / r_old - 1.).abs() < 0.02,
+                    "{name} push={push} softness={softness} dpi={dpi} size={size_mul}: \
+                     shape prior anchor {r_new} vs old {r_old}"
+                );
+                if name == "Ilford HP5 Plus" && softness == 0. && dpi == 4000 && size_mul == 1. {
+                    let (cx, cy) = (corr(&new, 1, 0, 1), corr(&new, 0, 1, 1));
+                    assert!(
+                        cx > cy + 0.12
+                            && (0.45..=0.66).contains(&cx)
+                            && (0.18..=0.40).contains(&cy),
+                        "HP5 shape prior lag anisotropy x={cx} y={cy}"
+                    );
+                }
+            }
+        }
+        // Measured endpoints, Classic and every other stock keep their paths.
+        for (name, push, layered) in [
+            ("Ilford HP5 Plus", 2., true),
+            ("Ilford HP5 Plus", 0., false),
+            ("CineStill BwXX", 0., true),
+            ("CineStill BwXX", 2., true),
+            ("CineStill BwXX", -1., false),
+            ("Kodak Tri-X 400", 0., true),
+            ("Kodak Portra 400", 0., true),
+        ] {
+            let (p, mut scan) = recipe(name, push);
+            scan.layered = layered;
+            let base = gray(640, 48);
+            let old = render_proof_with_spatial_axes(&base, &p, &scan, &|| false, None, false)
+                .unwrap()
+                .0;
+            let new = render(&base, &p, &scan, &|| false).unwrap();
+            assert_eq!(old, new, "{name} push={push} layered={layered}");
+        }
+    }
+
+    #[test]
     fn measured_spatial_prior_is_within_measured_profile_range() {
         let hp5 = measured_spatial_width("hp5-plus-ei1600-1pass").unwrap();
         let bwxx = measured_spatial_width("bwxx-1pass").unwrap();
@@ -3586,59 +5027,95 @@ mod tests {
     #[test]
     fn scan_profile_reference_switches_are_explained() {
         let base = gray(64, 32);
-        for (name, push, measured, detail) in [
-            ("CineStill BwXX", 0., true, "Double-X EI 250"),
-            ("CineStill BwXX", 2., true, "Double-X EI 1000 (+2)"),
-            ("Ilford HP5 Plus", 2., true, "HP5 Plus EI 1600 (+2)"),
+        for (name, push, label, detail) in [
+            ("CineStill BwXX", 0., "Measured", "Double-X EI 250"),
+            ("CineStill BwXX", 2., "Measured", "Double-X EI 1000 (+2)"),
+            ("Ilford HP5 Plus", 2., "Measured", "HP5 Plus EI 1600 (+2)"),
             (
                 "CineStill BwXX",
                 0.5,
-                false,
-                "Derived from Double-X in D-96",
+                "Interpolated",
+                "linear interpolation",
             ),
             (
                 "CineStill BwXX",
                 1.5,
-                false,
-                "Derived from Double-X in D-96",
+                "Interpolated",
+                "linear interpolation",
             ),
-            ("Ilford HP5 Plus", 0., false, "Relative stock scale"),
+            (
+                "Ilford HP5 Plus",
+                0.,
+                "Relative stock scale",
+                "Relative stock scale",
+            ),
             (
                 "Ilford HP5 Plus",
                 1.5,
-                false,
+                "Relative stock scale",
                 "Modelled development: +1.5 stops",
             ),
         ] {
             let (p, mut scan) = recipe(name, push);
             scan.layered = true;
             let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
-            assert_eq!(
-                info.strength.contains("Measured"),
-                measured,
+            assert!(
+                info.strength.contains(label),
                 "{name} {push}: {}",
                 info.strength
             );
+            if label == "Interpolated" {
+                assert!(!info.strength.contains("Measured"), "{name} {push}");
+            }
             assert!(
                 info.strength.contains(detail) || info.conditions.contains(detail),
                 "{name} {push}: {detail} not in {:?} / {:?}",
                 info.strength,
                 info.conditions
             );
-            if measured {
+            if label == "Measured" {
                 assert!(info.texture.contains("Fitted to measured scan spectra"));
+                assert!(!info.conditions.contains("No scan profile"));
+            } else if label == "Interpolated" {
+                assert!(info
+                    .texture
+                    .contains("Interpolated from measured scan spectra"));
+                assert!(info
+                    .conditions
+                    .contains("intermediate pushes were not separately scanned"));
                 assert!(!info.conditions.contains("No scan profile"));
             } else {
                 assert!(info
                     .texture
-                    .contains("Modelled fine, medium and coarse silver grain"));
+                    .contains("measured normalized scan-kernel shape prior"));
                 assert!(info
                     .conditions
                     .contains("No scan profile at this setting; estimated response."));
-                assert!(info
-                    .conditions
-                    .contains("Spatial width prior from measured scan profile; amplitude and development estimated."));
+                assert!(info.conditions.contains(
+                    "Normalized shape prior from measured 7×7 scan kernels (tone-dependent); amplitude and development estimated."
+                ));
             }
+        }
+        // The normalized-kernel shape prior is only used by Layered fallback renders.
+        for (name, push) in [("Ilford HP5 Plus", 0.), ("CineStill BwXX", -1.)] {
+            let (p, mut scan) = recipe(name, push);
+            scan.layered = false;
+            let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            assert!(info
+                .conditions
+                .contains("No scan profile at this setting; estimated response."));
+            assert!(
+                !info.conditions.contains("Normalized shape prior"),
+                "{name} {push} classic: {}",
+                info.conditions
+            );
+            scan.layered = true;
+            let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            assert!(
+                info.conditions.contains("Normalized shape prior"),
+                "{name} {push} layered: {}",
+                info.conditions
+            );
         }
     }
 
@@ -3969,5 +5446,1310 @@ mod tests {
             );
             assert_eq!(out.dimensions(), base.dimensions());
         }
+    }
+
+    // ---- Validation diagnostics (read-only reports used by docs/research/validation) ----
+
+    #[test]
+    #[ignore = "manual provenance/coverage report for the validation audit"]
+    fn property_provenance_report() {
+        let mut names: Vec<String> = grain_models().unwrap().keys().cloned().collect();
+        names.sort();
+        let base = Photo::from_pixel(64, 16, Rgba([32768, 32768, 32768, 65535]));
+        let cases: [(&str, f32, bool, bool); 4] = [
+            ("layered_rms_push0", 0., true, true),
+            ("layered_rms_push+2", 2., true, true),
+            ("layered_relative_push0", 0., true, false),
+            ("classic_rms_push0", 0., false, true),
+        ];
+        println!("prov\tcondition\tstock\tstrength\ttexture\tcolour\tconditions");
+        for name in &names {
+            for (label, push, layered, rms) in cases {
+                let (p, mut scan) = recipe(name, push);
+                scan.layered = layered;
+                scan.rms_reference = rms;
+                let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+                println!(
+                    "prov\t{label}\t{name}\t{}\t{}\t{}\t{}",
+                    info.strength, info.texture, info.colour, info.conditions
+                );
+            }
+        }
+        let mut dev_films: Vec<&String> = developer_study().films.keys().collect();
+        dev_films.sort();
+        for name in dev_films {
+            let mut devs: Vec<&String> = developer_study().films[name].keys().collect();
+            devs.sort();
+            for dev in devs {
+                for (label, push, layered, rms) in [
+                    ("layered_rms_dev_push0", 0., true, true),
+                    ("layered_rms_dev_push+2", 2., true, true),
+                    ("layered_relative_dev_push0", 0., true, false),
+                    ("classic_rms_dev_push0", 0., false, true),
+                ] {
+                    let (p, mut scan) = recipe(name, push);
+                    scan.layered = layered;
+                    scan.rms_reference = rms;
+                    scan.developer = Some(dev.clone());
+                    let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+                    println!(
+                        "provdev\t{label}\t{name}\t{dev}\t{}\t{}\t{}\t{}",
+                        info.strength, info.texture, info.colour, info.conditions
+                    );
+                }
+            }
+        }
+        for (label, name, push) in [
+            ("layered_rms_push+0.5", "CineStill BwXX", 0.5),
+            ("layered_rms_push+1", "CineStill BwXX", 1.),
+            ("layered_rms_push-1", "CineStill BwXX", -1.),
+            ("layered_rms_push+0.5", "Ilford HP5 Plus", 0.5),
+            ("layered_rms_push+1.5", "Ilford HP5 Plus", 1.5),
+            ("layered_rms_push+2", "Kodak Portra 800", 2.),
+            ("layered_rms_push+1", "Kodak Portra 800", 1.),
+        ] {
+            let (p, mut scan) = recipe(name, push);
+            scan.layered = true;
+            scan.rms_reference = true;
+            let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            println!(
+                "prov\t{label}\t{name}\t{}\t{}\t{}\t{}",
+                info.strength, info.texture, info.colour, info.conditions
+            );
+        }
+        println!("coverage\tstock\trow\ttext");
+        for name in &names {
+            let model = &grain_models().unwrap()[name];
+            for (row, text) in coverage(name, model) {
+                println!("coverage\t{name}\t{row}\t{text}");
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual extra-curve neutral-wedge verification report"]
+    fn extra_curve_wedge_report() {
+        let (width, height) = (1024u32, 24u32);
+        let base = neutral_wedge(width, height);
+        let mut names: Vec<String> = grain_models().unwrap().keys().cloned().collect();
+        names.sort();
+        println!("curve\tstock\tlabel\tanchor_tone\tchanged_frac");
+        println!("wedge\tstock\tband\ttone\tdensity\tq_r\tq_g\tq_b\tpred_r\tpred_g\tpred_b\tpred_rel_g\tq_class\tobs_r\tobs_g\tobs_b\tshift_r\tshift_g\tshift_b\tsd_with_g\tsd_without_g");
+        for name in &names {
+            let Some(chart) = layers::extra_chart(name) else {
+                continue;
+            };
+            let model = &grain_models().unwrap()[name];
+            let reversal = model.film_type.as_deref() == Some("color_rev");
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            scan.rms_reference = true;
+            let target = rms_reference(&p, &scan);
+            let slide_anchor = target.as_ref().map_or(1., |r| r.density) - negative_density(0.);
+            let class_anchor = target
+                .as_ref()
+                .map(|r| r.density)
+                .or_else(|| study_default(name, model).map(|_| developer_study().optical_density))
+                .or_else(|| model_rms_density(name, model))
+                .unwrap_or_else(|| negative_density(srgb(0.18)));
+            let anchor_tone = if reversal {
+                let anchor_density = slide_anchor + negative_density(0.);
+                (1. - ((anchor_density - 0.03) / 2.57).max(0.).powf(1.45)).clamp(0., 1.)
+            } else {
+                ((class_anchor - 0.03) / 2.57)
+                    .max(0.)
+                    .powf(1.45)
+                    .clamp(0., 1.)
+            };
+            let (with, _) = render_proof_with_extra(&base, &p, &scan, &|| false, true).unwrap();
+            let (without, _) = render_proof_with_extra(&base, &p, &scan, &|| false, false).unwrap();
+            let mut changed = 0usize;
+            for (a, b) in with.pixels().zip(without.pixels()) {
+                if a.0 != b.0 {
+                    changed += 1;
+                }
+            }
+            println!(
+                "curve\t{name}\t{}\t{anchor_tone:.5}\t{:.5}",
+                chart.label.as_deref().unwrap_or(""),
+                changed as f64 / f64::from(width * height)
+            );
+            let bands = 8usize;
+            let band_w = width as usize / bands;
+            for band in 0..bands {
+                let x0 = band * band_w;
+                let x1 = x0 + band_w;
+                let tone = ((x0 + x1) as f32 / 2.0 - 0.5) / (width - 1) as f32;
+                let q = chart.gamma_ratio_at(tone, anchor_tone);
+                let pred: [f32; 3] = if reversal {
+                    q
+                } else {
+                    std::array::from_fn(|i| ((1. + q[i] * q[i]) * 0.5).sqrt())
+                };
+                let d = negative_density(if reversal { 1. - tone } else { tone });
+                let q_class =
+                    class_hd_ratio(model.film_type.as_deref().unwrap_or(""), d, class_anchor);
+                let pred_rel = if reversal {
+                    pred[1]
+                } else {
+                    let fallback = ((1. + q_class * q_class) * 0.5).sqrt();
+                    pred[1] / fallback
+                };
+                let count = (band_w * height as usize) as f64;
+                let mut sums_with = [0f64; 3];
+                let mut sums_without = [0f64; 3];
+                for y in 0..height as usize {
+                    for x in x0..x1 {
+                        let b = base.get_pixel(x as u32, y as u32);
+                        let w = with.get_pixel(x as u32, y as u32);
+                        let o = without.get_pixel(x as u32, y as u32);
+                        for ch in 0..3 {
+                            sums_with[ch] += f64::from(w[ch]) - f64::from(b[ch]);
+                            sums_without[ch] += f64::from(o[ch]) - f64::from(b[ch]);
+                        }
+                    }
+                }
+                for ch in 0..3 {
+                    sums_with[ch] /= count;
+                    sums_without[ch] /= count;
+                }
+                let mut sq_with = [0f64; 3];
+                let mut sq_without = [0f64; 3];
+                for y in 0..height as usize {
+                    for x in x0..x1 {
+                        let b = base.get_pixel(x as u32, y as u32);
+                        let w = with.get_pixel(x as u32, y as u32);
+                        let o = without.get_pixel(x as u32, y as u32);
+                        for ch in 0..3 {
+                            let dw = f64::from(w[ch]) - f64::from(b[ch]) - sums_with[ch];
+                            let dwo = f64::from(o[ch]) - f64::from(b[ch]) - sums_without[ch];
+                            sq_with[ch] += dw * dw;
+                            sq_without[ch] += dwo * dwo;
+                        }
+                    }
+                }
+                let sd_with = sq_with.map(|s| (s / count).sqrt());
+                let sd_without = sq_without.map(|s| (s / count).sqrt());
+                let obs: [f64; 3] = std::array::from_fn(|ch| {
+                    if sd_without[ch] > 0. {
+                        sd_with[ch] / sd_without[ch]
+                    } else {
+                        f64::NAN
+                    }
+                });
+                println!(
+                    "wedge\t{name}\t{band}\t{tone:.4}\t{d:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
+                    q[0], q[1], q[2], pred[0], pred[1], pred[2], pred_rel, q_class, obs[0], obs[1], obs[2],
+                    sums_with[0], sums_with[1], sums_with[2], sd_with[1], sd_without[1]
+                );
+            }
+        }
+    }
+
+    fn fft_radix2(re: &mut [f64], im: &mut [f64]) {
+        let n = re.len();
+        debug_assert!(n.is_power_of_two());
+        let mut j = 0usize;
+        for i in 1..n {
+            let mut bit = n >> 1;
+            while j & bit != 0 {
+                j ^= bit;
+                bit >>= 1;
+            }
+            j ^= bit;
+            if i < j {
+                re.swap(i, j);
+                im.swap(i, j);
+            }
+        }
+        let mut len = 2;
+        while len <= n {
+            let angle = -std::f64::consts::TAU / len as f64;
+            let (wr, wi) = (angle.cos(), angle.sin());
+            for start in (0..n).step_by(len) {
+                let (mut cr, mut ci) = (1.0, 0.0);
+                for k in 0..len / 2 {
+                    let (ur, ui) = (re[start + k], im[start + k]);
+                    let xr = re[start + k + len / 2];
+                    let xi = im[start + k + len / 2];
+                    let vr = xr * cr - xi * ci;
+                    let vi = xr * ci + xi * cr;
+                    re[start + k] = ur + vr;
+                    im[start + k] = ui + vi;
+                    re[start + k + len / 2] = ur - vr;
+                    im[start + k + len / 2] = ui - vi;
+                    let ncr = cr * wr - ci * wi;
+                    ci = cr * wi + ci * wr;
+                    cr = ncr;
+                }
+            }
+            len <<= 1;
+        }
+    }
+
+    fn residual_spectrum(
+        res: &[f64],
+        width: usize,
+        height: usize,
+        pitch_um: f64,
+    ) -> ([f64; 8], f64, f64) {
+        const N: usize = 64;
+        let p_mm = pitch_um / 1000.;
+        let window: Vec<f64> = (0..N)
+            .map(|i| 0.5 * (1. - (std::f64::consts::TAU * i as f64 / (N - 1) as f64).cos()))
+            .collect();
+        let mut power = vec![0f64; N * N];
+        let mut row_re = vec![0f64; N];
+        let mut row_im = vec![0f64; N];
+        for row in 0..4usize {
+            for col in 0..4usize {
+                let x0 = ((col + 1) * width / 5).saturating_sub(N / 2);
+                let y0 = ((row + 1) * height / 5).saturating_sub(N / 2);
+                if x0 + N > width || y0 + N > height {
+                    continue;
+                }
+                let mut mean = 0.;
+                for y in 0..N {
+                    for x in 0..N {
+                        mean += res[(y0 + y) * width + x0 + x];
+                    }
+                }
+                mean /= (N * N) as f64;
+                let mut re = vec![0f64; N * N];
+                let mut im = vec![0f64; N * N];
+                for y in 0..N {
+                    for x in 0..N {
+                        re[y * N + x] =
+                            window[y] * window[x] * (res[(y0 + y) * width + x0 + x] - mean);
+                    }
+                }
+                for y in 0..N {
+                    row_re.copy_from_slice(&re[y * N..(y + 1) * N]);
+                    row_im.fill(0.);
+                    fft_radix2(&mut row_re, &mut row_im);
+                    re[y * N..(y + 1) * N].copy_from_slice(&row_re);
+                    im[y * N..(y + 1) * N].copy_from_slice(&row_im);
+                }
+                for x in 0..N {
+                    for y in 0..N {
+                        row_re[y] = re[y * N + x];
+                        row_im[y] = im[y * N + x];
+                    }
+                    fft_radix2(&mut row_re, &mut row_im);
+                    for y in 0..N {
+                        re[y * N + x] = row_re[y];
+                        im[y * N + x] = row_im[y];
+                    }
+                }
+                for (p, (r, i)) in power.iter_mut().zip(re.iter().zip(im.iter())) {
+                    *p += r * r + i * i;
+                }
+            }
+        }
+        let edges = [0., 10., 20., 30., 40., 50., 60., 70., 90.];
+        let mut band = [0f64; 8];
+        let mut bins: Vec<(f64, f64)> = Vec::with_capacity(N * N);
+        let mut total = 0.;
+        for i in 0..N {
+            let fy = if i <= N / 2 {
+                i as f64
+            } else {
+                i as f64 - N as f64
+            } / (N as f64 * p_mm);
+            for j in 0..N {
+                if i == 0 && j == 0 {
+                    continue;
+                }
+                let fx = if j <= N / 2 {
+                    j as f64
+                } else {
+                    j as f64 - N as f64
+                } / (N as f64 * p_mm);
+                let f = (fx * fx + fy * fy).sqrt();
+                let pw = power[i * N + j];
+                total += pw;
+                for (k, edge) in edges.windows(2).enumerate() {
+                    if f >= edge[0] && f < edge[1] {
+                        band[k] += pw;
+                        break;
+                    }
+                }
+                bins.push((f, pw));
+            }
+        }
+        let mut fractions = [0f64; 8];
+        if total > 0. {
+            for k in 0..8 {
+                fractions[k] = band[k] / total;
+            }
+        }
+        bins.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        let mut cum = 0.;
+        let (mut f50, mut f90) = (0., 0.);
+        let (mut set50, mut set90) = (false, false);
+        for (f, pw) in bins {
+            cum += pw;
+            let frac = cum / total.max(1e-30);
+            if !set50 && frac >= 0.5 {
+                f50 = f;
+                set50 = true;
+            }
+            if !set90 && frac >= 0.9 {
+                f90 = f;
+                set90 = true;
+            }
+        }
+        (fractions, f50, f90)
+    }
+
+    fn residual_corr_shift(res: &[f64], width: usize, height: usize, dx: usize, dy: usize) -> f64 {
+        let (mut sx, mut sy, mut sxx, mut syy, mut sxy, mut n) = (0., 0., 0., 0., 0., 0f64);
+        for y in dy..height {
+            for x in dx..width {
+                let a = res[y * width + x];
+                let b = res[(y - dy) * width + (x - dx)];
+                sx += a;
+                sy += b;
+                sxx += a * a;
+                syy += b * b;
+                sxy += a * b;
+                n += 1.;
+            }
+        }
+        let cov = sxy / n - (sx / n) * (sy / n);
+        let va = sxx / n - (sx / n).powi(2);
+        let vb = syy / n - (sy / n).powi(2);
+        if va <= 1e-12 || vb <= 1e-12 {
+            f64::NAN
+        } else {
+            cov / (va * vb).sqrt()
+        }
+    }
+
+    #[test]
+    #[ignore = "manual 57-stock catalogue comparison dataset (513 flat-field renders)"]
+    fn catalogue_comparison() {
+        let (width, height) = (6000u32, 720u32);
+        let tones = [31u16, 115, 204];
+        let seeds = [35u32, 1776, 9001];
+        let pitch = f64::from(pixel_pitch(width, height));
+        let npix = width as usize * height as usize;
+        println!(
+            "domain: flat fields 6000x720; pitch {pitch:.3} um; residual = out - base in 16-bit encoded sRGB display code; sd/mean_shift in 8-bit code units (16-bit/257); sd_density_g = sd16/65535/slope; layered=true rms=true dye_clouds=true halo=1 softness=0 dpi=4000; spectral bands are fractions of windowed 64x64 patch power, f50/f90 cycles/mm"
+        );
+        println!(
+            "stock,tone,seed,width,height,pitch_um,reference,mean_shift_r,mean_shift_g,mean_shift_b,sd_r,sd_g,sd_b,mean_abs_shift,clip_lo,clip_hi,skew_g,excess_kurt_g,corr_x_g,corr_y_g,corr_rg,corr_rb,corr_gb,sd_luma,sd_lin_y,sd_density_g,f50,f90,b0,b1,b2,b3,b4,b5,b6,b7"
+        );
+        let mut names: Vec<String> = grain_models()
+            .unwrap()
+            .iter()
+            .filter(|(_, m)| m.film_type.is_some())
+            .map(|(n, _)| n.clone())
+            .collect();
+        names.sort();
+        for name in &names {
+            for &tone in &tones {
+                let v16 = tone * 257;
+                let base = Photo::from_pixel(width, height, Rgba([v16, v16, v16, 65535]));
+                for &seed in &seeds {
+                    let (mut p, mut scan) = recipe(name, 0.);
+                    p.seed = seed;
+                    scan.layered = true;
+                    scan.rms_reference = true;
+                    scan.dye_clouds = true;
+                    let (out, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+                    let (mut sum, mut sq, mut cross) = ([0f64; 3], [0f64; 3], [0f64; 3]);
+                    let (mut m3, mut m4) = (0f64, 0f64);
+                    let (mut sum_y, mut sq_y) = (0f64, 0f64);
+                    let (mut sum_lin, mut sq_lin) = (0f64, 0f64);
+                    let (mut clip_lo, mut clip_hi) = (0usize, 0usize);
+                    let mut res_g = vec![0f64; npix];
+                    for (idx, (bo, oo)) in base.pixels().zip(out.pixels()).enumerate() {
+                        let r = [
+                            f64::from(oo[0]) - f64::from(bo[0]),
+                            f64::from(oo[1]) - f64::from(bo[1]),
+                            f64::from(oo[2]) - f64::from(bo[2]),
+                        ];
+                        for ch in 0..3 {
+                            sum[ch] += r[ch];
+                            sq[ch] += r[ch] * r[ch];
+                        }
+                        cross[0] += r[0] * r[1];
+                        cross[1] += r[0] * r[2];
+                        cross[2] += r[1] * r[2];
+                        m3 += r[1].powi(3);
+                        m4 += r[1].powi(4);
+                        let y = 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2];
+                        sum_y += y;
+                        sq_y += y * y;
+                        let lin = |v: u16| f64::from(linear(f32::from(v) / 65535.));
+                        let y_lin = 0.2126 * lin(oo[0]) + 0.7152 * lin(oo[1]) + 0.0722 * lin(oo[2])
+                            - (0.2126 * lin(bo[0]) + 0.7152 * lin(bo[1]) + 0.0722 * lin(bo[2]));
+                        sum_lin += y_lin;
+                        sq_lin += y_lin * y_lin;
+                        if oo[0] == 0 || oo[1] == 0 || oo[2] == 0 {
+                            clip_lo += 1;
+                        }
+                        if oo[0] == 65535 || oo[1] == 65535 || oo[2] == 65535 {
+                            clip_hi += 1;
+                        }
+                        res_g[idx] = r[1];
+                    }
+                    let nf = npix as f64;
+                    let means = sum.map(|s| s / nf);
+                    let vars: [f64; 3] =
+                        std::array::from_fn(|ch| (sq[ch] / nf - means[ch].powi(2)).max(0.));
+                    let sds = vars.map(|v| v.sqrt());
+                    let var_g = vars[1].max(1e-12);
+                    let skew_g = m3 / nf / var_g.powf(1.5);
+                    let kurt_g = m4 / nf / (var_g * var_g) - 3.;
+                    let cov = [
+                        cross[0] / nf - means[0] * means[1],
+                        cross[1] / nf - means[0] * means[2],
+                        cross[2] / nf - means[1] * means[2],
+                    ];
+                    let corr = |c: f64, i: usize, j: usize| {
+                        if vars[i] > 1e-12 && vars[j] > 1e-12 {
+                            c / (vars[i] * vars[j]).sqrt()
+                        } else {
+                            f64::NAN
+                        }
+                    };
+                    let corr_rg = corr(cov[0], 0, 1);
+                    let corr_rb = corr(cov[1], 0, 2);
+                    let corr_gb = corr(cov[2], 1, 2);
+                    let corr_x = residual_corr_shift(&res_g, width as usize, height as usize, 1, 0);
+                    let corr_y = residual_corr_shift(&res_g, width as usize, height as usize, 0, 1);
+                    let sd_luma = (sq_y / nf - (sum_y / nf).powi(2)).max(0.).sqrt() / 257.;
+                    let sd_lin_y = (sq_lin / nf - (sum_lin / nf).powi(2)).max(0.).sqrt();
+                    let t = f64::from(tone) / 255.;
+                    let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+                    let sd_density_g = (sds[1] / 65535.) / slope;
+                    let (bands, f50, f90) =
+                        residual_spectrum(&res_g, width as usize, height as usize, pitch);
+                    let mean_shift: [f64; 3] = means.map(|m| m / 257.);
+                    let mean_abs_shift =
+                        (mean_shift[0].abs() + mean_shift[1].abs() + mean_shift[2].abs()) / 3.;
+                    println!(
+                        "{name},{tone},{seed},{width},{height},{pitch:.3},\"{}\",{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.6},{:.6},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.6},{:.6},{:.4},{:.3},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5}",
+                        info.strength,
+                        mean_shift[0], mean_shift[1], mean_shift[2],
+                        sds[0] / 257., sds[1] / 257., sds[2] / 257.,
+                        mean_abs_shift,
+                        clip_lo as f64 / nf, clip_hi as f64 / nf,
+                        skew_g, kurt_g, corr_x, corr_y, corr_rg, corr_rb, corr_gb,
+                        sd_luma, sd_lin_y, sd_density_g, f50, f90,
+                        bands[0], bands[1], bands[2], bands[3], bands[4], bands[5], bands[6], bands[7]
+                    );
+                }
+            }
+        }
+    }
+
+    fn aperture_granularity(
+        out: &Photo,
+        mid: u16,
+        slope: f64,
+        diameter_um: f64,
+        pitch_um: f64,
+        channel: impl Fn(&Rgba<u16>) -> f64,
+    ) -> f64 {
+        // Circular aperture integrated over pixel area with 25x25 sub-pixel
+        // samples; support derived from the actual radius and pitch.
+        let radius = diameter_um / 2.;
+        let reach = (radius / pitch_um).ceil() as i32 + 1;
+        let samples = 25;
+        let mut disc = Vec::new();
+        for y in -reach..=reach {
+            for x in -reach..=reach {
+                let mut covered = 0;
+                for j in 0..samples {
+                    for i in 0..samples {
+                        let dx = x as f64 + (i as f64 + 0.5) / samples as f64 - 0.5;
+                        let dy = y as f64 + (j as f64 + 0.5) / samples as f64 - 0.5;
+                        if dx.hypot(dy) * pitch_um < radius {
+                            covered += 1;
+                        }
+                    }
+                }
+                if covered > 0 {
+                    disc.push((x, y, covered as f64));
+                }
+            }
+        }
+        let area: f64 = disc.iter().map(|(_, _, w)| w).sum();
+        let (mut sum, mut energy, mut count) = (0., 0., 0.);
+        let step = (reach as usize + 1).max(2);
+        for y in (reach..out.height() as i32 - reach).step_by(step) {
+            for x in (reach..out.width() as i32 - reach).step_by(step) {
+                let reading = disc
+                    .iter()
+                    .map(|&(dx, dy, weight)| {
+                        let s = out.get_pixel((x + dx) as u32, (y + dy) as u32);
+                        (channel(s) - mid as f64) * weight
+                    })
+                    .sum::<f64>()
+                    / (area * 65535. * slope);
+                count += 1.;
+                sum += reading;
+                energy += reading * reading;
+            }
+        }
+        1000. * (energy / count - (sum / count).powi(2)).sqrt()
+    }
+
+    fn measured_lag_targets(profile: &str, density: f32) -> Option<[f64; 4]> {
+        let mut samples: Vec<(f32, [f64; 4])> = profiles()
+            .get(profile)?
+            .iter()
+            .filter_map(|b| {
+                if !(0.05..=2.95).contains(&b.d) {
+                    return None;
+                }
+                let norm = b.taps.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>();
+                if norm <= 0. {
+                    return None;
+                }
+                let mut lag = [0.; 4];
+                for row in 0..SIDE {
+                    for col in 0..SIDE {
+                        let i = row * SIDE + col;
+                        let v = f64::from(b.taps[i]);
+                        if col > 0 {
+                            lag[0] += v * f64::from(b.taps[i - 1]);
+                            if col > 1 {
+                                lag[2] += v * f64::from(b.taps[i - 2]);
+                            }
+                        }
+                        if row > 0 {
+                            lag[1] += v * f64::from(b.taps[i - SIDE]);
+                            if row > 1 {
+                                lag[3] += v * f64::from(b.taps[i - 2 * SIDE]);
+                            }
+                        }
+                    }
+                }
+                Some((b.d, lag.map(|x| x / norm)))
+            })
+            .collect();
+        samples.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        if samples.is_empty() {
+            return None;
+        }
+        if density <= samples[0].0 {
+            return Some(samples[0].1);
+        }
+        for pair in samples.windows(2) {
+            if density <= pair[1].0 {
+                let t = ((density - pair[0].0) / (pair[1].0 - pair[0].0).max(1e-6)).clamp(0., 1.)
+                    as f64;
+                return Some(std::array::from_fn(|i| {
+                    pair[0].1[i] + (pair[1].1[i] - pair[0].1[i]) * t
+                }));
+            }
+        }
+        Some(samples[samples.len() - 1].1)
+    }
+
+    #[test]
+    #[ignore = "manual shape-prior vs baseline benchmark"]
+    fn shape_prior_benchmark() {
+        let base = gray(6000, 4000);
+        for (name, push) in [("Ilford HP5 Plus", 0.), ("CineStill BwXX", -1.)] {
+            for (label, shape) in [("baseline", false), ("shape_prior", true)] {
+                let (p, mut scan) = recipe(name, push);
+                scan.layered = true;
+                let start = std::time::Instant::now();
+                let out = if shape {
+                    render_proof_with_shape_prior(&base, &p, &scan, &|| false)
+                        .unwrap()
+                        .0
+                } else {
+                    render_proof_with_spatial_axes(&base, &p, &scan, &|| false, None, false)
+                        .unwrap()
+                        .0
+                };
+                println!(
+                    "{name} push={push} {label} 24 MP: {:?} ({:?})",
+                    start.elapsed(),
+                    out.dimensions()
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual shape-prior softness/DPI/size stress check"]
+    fn shape_prior_edge_report() {
+        for (name, push) in [("Ilford HP5 Plus", 0.), ("CineStill BwXX", -1.)] {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            for (softness, dpi, size_mul) in [
+                (0., 4000, 1.),
+                (4., 4000, 1.),
+                (8., 4000, 1.),
+                (0., 2000, 1.),
+                (4., 2000, 1.),
+                (0., 4000, 0.5),
+                (0., 4000, 2.),
+            ] {
+                let density = 1.03f64;
+                let t = ((density - 0.03) / 2.57).powf(1.45);
+                let mid = (t * 65535.).round() as u16;
+                let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+                let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                let mut scan = recipe(name, push).1;
+                scan.layered = true;
+                scan.softness = softness;
+                scan.dpi = dpi;
+                let mut p = recipe(name, push).0;
+                p.size_multiplier = size_mul;
+                let old = render_proof_with_spatial_axes(&base, &p, &scan, &|| false, None, false)
+                    .unwrap()
+                    .0;
+                let new = render(&base, &p, &scan, &|| false).unwrap();
+                let r_old = read_granularity(&old, mid, slope, |v| f64::from(v[1]));
+                let r_new = read_granularity(&new, mid, slope, |v| f64::from(v[1]));
+                println!(
+                    "{name} push={push} softness={softness} dpi={dpi} size={size_mul}: old={r_old:.3} new={r_new:.3} ratio={:.4}",
+                    r_new / r_old
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual normalized-kernel shape-prior experiment"]
+    fn shape_prior_experiment_report() {
+        println!(
+            "kind,stock,push,candidate,tone,density,reading_48,ratio_20_48,ratio_100_48,lag_x1,lag_y1,lag_x2,lag_y2,skew,kurt,target_lag_x1,target_lag_y1,target_lag_x2,target_lag_y2"
+        );
+        for (name, profile, pushes) in [
+            (
+                "Ilford HP5 Plus",
+                "hp5-plus-ei1600-1pass",
+                &[0.0f32, -1.0, 1.5][..],
+            ),
+            ("CineStill BwXX", "bwxx-1pass", &[-1.0f32, -2.0][..]),
+        ] {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let pitch = 36000. / f64::from(width);
+            for &push in pushes {
+                let (probe, probe_scan) = recipe(name, push);
+                let density = rms_reference(&probe, &probe_scan).map_or(1.03, |t| t.density as f64);
+                let t = ((density - 0.03) / 2.57).powf(1.45);
+                let mid = (t * 65535.).round() as u16;
+                let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+                for (candidate, use_shape_prior) in [("baseline", false), ("shape_prior", true)] {
+                    let render = |base: &Photo, p: &GrainParams, scan: &Scan| {
+                        if use_shape_prior {
+                            render_proof_with_shape_prior(base, p, scan, &|| false)
+                                .unwrap()
+                                .0
+                        } else {
+                            render_proof_with_spatial_axes(base, p, scan, &|| false, None, false)
+                                .unwrap()
+                                .0
+                        }
+                    };
+                    let (p, mut scan) = recipe(name, push);
+                    scan.layered = true;
+                    let base = Photo::from_pixel(width, 720, Rgba([mid, mid, mid, 65535]));
+                    let out = render(&base, &p, &scan);
+                    let readings: Vec<f64> = [20., 48., 100.]
+                        .into_iter()
+                        .map(|d| {
+                            aperture_granularity(&out, mid, slope, d, pitch, |v| f64::from(v[1]))
+                        })
+                        .collect();
+                    let target = measured_lag_targets(profile, density as f32).unwrap_or([0.; 4]);
+                    let (skew, kurt) = gray_moments(&out);
+                    println!(
+                        "aperture,{name},{push},{candidate},mid,{density:.4},{:.3},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{skew:.4},{kurt:.4},{:.4},{:.4},{:.4},{:.4}",
+                        readings[1],
+                        readings[0] / readings[1],
+                        readings[2] / readings[1],
+                        corr(&out, 1, 0, 1),
+                        corr(&out, 0, 1, 1),
+                        corr(&out, 2, 0, 1),
+                        corr(&out, 0, 2, 1),
+                        target[0],
+                        target[1],
+                        target[2],
+                        target[3]
+                    );
+                    for tone in [31u8, 115, 204] {
+                        let value = u16::from(tone) * 257;
+                        let tf = f64::from(tone) / 255.;
+                        let d = negative_density(tf as f32);
+                        let slope_t = 1.45 / 2.57 * tf.powf(0.45 / 1.45);
+                        let (p, mut scan) = recipe(name, push);
+                        scan.layered = true;
+                        let base =
+                            Photo::from_pixel(width, 360, Rgba([value, value, value, 65535]));
+                        let out = render(&base, &p, &scan);
+                        let reading = aperture_granularity(&out, value, slope_t, 48., pitch, |v| {
+                            f64::from(v[1])
+                        });
+                        let target = measured_lag_targets(profile, d).unwrap_or([0.; 4]);
+                        let (skew, kurt) = gray_moments(&out);
+                        println!(
+                            "tone,{name},{push},{candidate},{tone},{d:.4},{reading:.3},,,{:.4},{:.4},{:.4},{:.4},{skew:.4},{kurt:.4},{:.4},{:.4},{:.4},{:.4}",
+                            corr(&out, 1, 0, 1),
+                            corr(&out, 0, 1, 1),
+                            corr(&out, 2, 0, 1),
+                            corr(&out, 0, 2, 1),
+                            target[0],
+                            target[1],
+                            target[2],
+                            target[3]
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual anisotropic spatial-prior experiment"]
+    fn spatial_prior_experiment_report() {
+        // Raw axes from the two single-pass profiles (0.662, 0.460 cells) and
+        // axes adjusted so the synthetic three-scale mixture reproduces the
+        // measured midtone pixel correlations after its per-filter 48 µm
+        // calibration (HP5 0.648/0.449; BwXX 0.840/0.612).
+        let raw = [0.662f32, 0.460];
+        // Discrete 7x7 Gaussian axes matching the measured median lag-1
+        // correlations (0.565 horizontal, 0.307 vertical) on the 6.35 µm grid.
+        let discrete = [0.685f32, 0.524];
+        println!(
+            "kind,stock,push,candidate,tone,density,reading_10,reading_20,reading_48,reading_100,ratio_20_48,ratio_100_48,lag_x1,lag_y1,lag_x2,lag_y2,target_lag_x1,target_lag_y1,target_lag_x2,target_lag_y2,skew,kurt"
+        );
+        for (name, profile, pushes, fitted) in [
+            (
+                "Ilford HP5 Plus",
+                "hp5-plus-ei1600-1pass",
+                &[0.0f32, -1.0, 1.5][..],
+                [0.648f32, 0.449],
+            ),
+            (
+                "CineStill BwXX",
+                "bwxx-1pass",
+                &[-1.0f32, -2.0][..],
+                [0.840f32, 0.612],
+            ),
+        ] {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let pitch = 36000. / f64::from(width);
+            let relative_size = (size / 0.85).sqrt();
+            let measured_width = spatial_prior_width(name, false).unwrap();
+            let candidates = [
+                ("three_iso", None, false),
+                ("three_aniso_raw", Some(raw), false),
+                ("three_aniso_fitted", Some(fitted), false),
+                (
+                    "single_iso",
+                    Some([measured_width / relative_size; 2]),
+                    true,
+                ),
+                (
+                    "single_aniso",
+                    Some([raw[0] / relative_size, raw[1] / relative_size]),
+                    true,
+                ),
+                (
+                    "single_aniso_discrete",
+                    Some([discrete[0] / relative_size, discrete[1] / relative_size]),
+                    true,
+                ),
+            ];
+            for &push in pushes {
+                let (probe, probe_scan) = recipe(name, push);
+                let density = rms_reference(&probe, &probe_scan).map_or(1.03, |t| t.density as f64);
+                let t = ((density - 0.03) / 2.57).powf(1.45);
+                let mid = (t * 65535.).round() as u16;
+                let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+                for (candidate, candidate_axes, single_scale) in candidates {
+                    let (p, mut scan) = recipe(name, push);
+                    scan.layered = true;
+                    let base = Photo::from_pixel(width, 720, Rgba([mid, mid, mid, 65535]));
+                    let (out, _) = render_proof_with_spatial_axes(
+                        &base,
+                        &p,
+                        &scan,
+                        &|| false,
+                        candidate_axes,
+                        single_scale,
+                    )
+                    .unwrap();
+                    let mut readings = [0.; 4];
+                    for (i, diameter) in [10., 20., 48., 100.].into_iter().enumerate() {
+                        readings[i] =
+                            aperture_granularity(&out, mid, slope, diameter, pitch, |v| {
+                                f64::from(v[1])
+                            });
+                    }
+                    let target = measured_lag_targets(profile, density as f32).unwrap_or([0.; 4]);
+                    let (skew, kurt) = gray_moments(&out);
+                    println!(
+                        "aperture,{name},{push},{candidate},mid,{density:.4},{:.3},{:.3},{:.3},{:.3},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{skew:.4},{kurt:.4}",
+                        readings[0],
+                        readings[1],
+                        readings[2],
+                        readings[3],
+                        readings[1] / readings[2],
+                        readings[3] / readings[2],
+                        corr(&out, 1, 0, 1),
+                        corr(&out, 0, 1, 1),
+                        corr(&out, 2, 0, 1),
+                        corr(&out, 0, 2, 1),
+                        target[0],
+                        target[1],
+                        target[2],
+                        target[3]
+                    );
+                    for tone in [31u8, 115, 204] {
+                        let (p, mut scan) = recipe(name, push);
+                        scan.layered = true;
+                        let value = u16::from(tone) * 257;
+                        let base =
+                            Photo::from_pixel(width, 360, Rgba([value, value, value, 65535]));
+                        let (out, _) = render_proof_with_spatial_axes(
+                            &base,
+                            &p,
+                            &scan,
+                            &|| false,
+                            candidate_axes,
+                            single_scale,
+                        )
+                        .unwrap();
+                        let d = negative_density(f32::from(tone) / 255.);
+                        let target = measured_lag_targets(profile, d).unwrap_or([0.; 4]);
+                        let (skew, kurt) = gray_moments(&out);
+                        println!(
+                            "tone,{name},{push},{candidate},{tone},{d:.4},,,,,,,{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{skew:.4},{kurt:.4}",
+                            corr(&out, 1, 0, 1),
+                            corr(&out, 0, 1, 1),
+                            corr(&out, 2, 0, 1),
+                            corr(&out, 0, 2, 1),
+                            target[0],
+                            target[1],
+                            target[2],
+                            target[3],
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual multi-aperture readback diagnostic"]
+    fn multi_aperture_readback_report() {
+        println!("stock,push,layered,diameter_um,pitch_um,width_px,reading,ratio_to_48");
+        let mut names: Vec<String> = grain_models().unwrap().keys().cloned().collect();
+        names.sort();
+        for owned in &names {
+            let name = owned.as_str();
+            let push = if name == "Ilford HP5 Plus" { 2.0 } else { 0.0 };
+            let model = &grain_models().unwrap()[name];
+            let reversal = model.film_type.as_deref() == Some("color_rev");
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let pitch = 36000. / f64::from(width);
+            let (probe, mut probe_scan) = recipe(name, push);
+            probe_scan.layered = true;
+            let density = rms_reference(&probe, &probe_scan).map_or(1.03, |t| t.density as f64);
+            let t = ((density - 0.03) / 2.57).powf(1.45);
+            let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+            let positive = if reversal { 1. - t } else { t };
+            let mid = (positive * 65535.).round() as u16;
+            for layered in [true, false] {
+                let (p, mut scan) = recipe(name, push);
+                scan.layered = layered;
+                let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                let out = render(&base, &p, &scan, &|| false).unwrap();
+                let mut readings = Vec::new();
+                for diameter in [10., 20., 48., 100.] {
+                    let g = aperture_granularity(&out, mid, slope, diameter, pitch, |v| {
+                        f64::from(v[1])
+                    });
+                    readings.push((diameter, g));
+                }
+                let g48 = readings[2].1;
+                for (diameter, g) in readings {
+                    println!(
+                        "{name},{push},{layered},{diameter},{pitch:.3},{width},{g:.3},{:.4}",
+                        g / g48
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual clustering / squared-sample correlation diagnostic"]
+    fn clustering_excess_report() {
+        // For a zero-mean Gaussian field the correlation of squared samples at
+        // lag r equals rho(r)^2. Compare with the rendered Layered output to see
+        // whether the non-Gaussian layer shaping creates excess clustering.
+        let (width, height) = (6000u32, 720u32);
+        println!("stock,lag,rho,rho_squared,squared_sample_corr,excess,skew,excess_kurtosis");
+        let stocks = [
+            "Kodak Tri-X 400",
+            "Kodak T-Max 400",
+            "Ilford Delta 400",
+            "Ilford HP5 Plus",
+            "CineStill BwXX",
+            "Kodak Portra 400",
+            "Kodak Vision3 500T",
+            "Kodak Ektachrome E100",
+        ];
+        for name in stocks {
+            let (mut p, mut scan) = recipe(name, 0.);
+            p.seed = 1776;
+            scan.layered = true;
+            let base = Photo::from_pixel(
+                width,
+                height,
+                Rgba([119 * 257, 119 * 257, 119 * 257, 65535]),
+            );
+            let out = render(&base, &p, &scan, &|| false).unwrap();
+            let w = width as usize;
+            let h = height as usize;
+            let n = (w * h) as f64;
+            let mut z = vec![0f64; w * h];
+            for (i, px) in out.pixels().enumerate() {
+                z[i] = f64::from(px[1]) - f64::from(119u16 * 257);
+            }
+            let mean = z.iter().sum::<f64>() / n;
+            for v in &mut z {
+                *v -= mean;
+            }
+            let var = z.iter().map(|v| v * v).sum::<f64>() / n;
+            let sd = var.sqrt();
+            let skew = z.iter().map(|v| (v / sd).powi(3)).sum::<f64>() / n;
+            let kurt = z.iter().map(|v| (v / sd).powi(4)).sum::<f64>() / n - 3.;
+            let z2: Vec<f64> = z.iter().map(|v| v * v / var - 1.0).collect();
+            // Standardize the squared sample so corr(z^2_i, z^2_j) equals rho^2
+            // for a zero-mean Gaussian field.
+            let var_z2 = z2.iter().map(|v| v * v).sum::<f64>() / n;
+            for (label, dx, dy) in [
+                ("x1", 1usize, 0usize),
+                ("x2", 2, 0),
+                ("y1", 0, 1),
+                ("y2", 0, 2),
+            ] {
+                let mut sxy = 0.;
+                let mut s22 = 0.;
+                let mut count = 0.;
+                for y in dy..h {
+                    for x in dx..w {
+                        let a = y * w + x;
+                        let b = (y - dy) * w + (x - dx);
+                        sxy += z[a] * z[b];
+                        s22 += z2[a] * z2[b];
+                        count += 1.;
+                    }
+                }
+                let rho = sxy / count / var;
+                let corr22 = s22 / count / var_z2;
+                println!(
+                    "{name},{label},{rho:.4},{:.4},{corr22:.4},{:.4},{skew:.4},{kurt:.4}",
+                    rho * rho,
+                    corr22 - rho * rho
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual dense neutral-ramp clipping / mean-shift diagnostic"]
+    fn dense_ramp_report() {
+        println!("stock,tone,mean_shift_g,sd_g,clip_lo,clip_hi,skew_g,kurt_g,headroom");
+        let stocks = [
+            "Kodak Tri-X 400",
+            "Ilford HP5 Plus",
+            "CineStill BwXX",
+            "Kodak Portra 400",
+            "Kodak Vision3 500T",
+            "Kodak Ektachrome E100",
+        ];
+        let tones = [
+            0u8, 8, 16, 24, 32, 48, 64, 96, 128, 160, 192, 224, 236, 244, 250, 254, 255,
+        ];
+        for name in stocks {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            for tone in tones {
+                let v = u16::from(tone) * 257;
+                let base = Photo::from_pixel(width, 96, Rgba([v, v, v, 65535]));
+                let (out, _) = render_proof(&base, &p, &scan, &|| false).unwrap();
+                let n = (width as f64) * 96.;
+                let (mut sum, mut sq, mut m3, mut m4) = (0., 0., 0., 0.);
+                let (mut lo, mut hi) = (0u64, 0u64);
+                for px in out.pixels() {
+                    let x = (f64::from(px[1]) - f64::from(v)) / 257.;
+                    sum += x;
+                    sq += x * x;
+                    if px[1] == 0 {
+                        lo += 1;
+                    }
+                    if px[1] == 65535 {
+                        hi += 1;
+                    }
+                }
+                let mean = sum / n;
+                let var = (sq / n - mean * mean).max(0.);
+                let sd = var.sqrt();
+                for px in out.pixels() {
+                    let x = (f64::from(px[1]) - f64::from(v)) / 257. - mean;
+                    if sd > 0. {
+                        m3 += (x / sd).powi(3);
+                        m4 += (x / sd).powi(4);
+                    }
+                }
+                let skew = if sd > 0. { m3 / n } else { 0. };
+                let kurt = if sd > 0. { m4 / n - 3. } else { 0. };
+                let t = f64::from(tone) / 255.;
+                let headroom = (t.min(1. - t) * 12.).clamp(0., 1.);
+                println!(
+                    "{name},{tone},{mean:+.4},{sd:.4},{:.6},{:.6},{skew:+.4},{kurt:+.4},{headroom:.3}",
+                    lo as f64 / n,
+                    hi as f64 / n
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual CineStill 800T branch / 800T-vs-500T diagnostic"]
+    fn cinestill_800t_branch_report() {
+        // 1. Analytic ingredients: Cs41 chart fill vs default fill, and the
+        // gamma_ratio_at multiplier that the dye path bypasses in RMS mode.
+        let cs = layers::chart("CineStill 800T").unwrap();
+        let toe = cs.density(0.);
+        let anchor = srgb(0.18);
+        println!(
+            "ingredient,tone,d_model,fill_default,fill_cs_r,fill_cs_g,fill_cs_b,cs_density_r,cs_density_g,cs_density_b,q_r,q_g,q_b"
+        );
+        for v in [31u16, 115, 204] {
+            let tone = f32::from(v) / 255.;
+            let d = negative_density(tone);
+            let dens = cs.density(tone);
+            let fill: [f32; 3] =
+                std::array::from_fn(|ch| 1. - (-((dens[ch] - toe[ch]).max(0.) / 0.7)).exp2());
+            let q = cs.gamma_ratio_at(tone, anchor);
+            println!(
+                "cs41,{v},{d:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}",
+                tone.powf(1. / 1.45),
+                fill[0],
+                fill[1],
+                fill[2],
+                dens[0],
+                dens[1],
+                dens[2],
+                q[0],
+                q[1],
+                q[2]
+            );
+        }
+        // 2. 800T vs 500T renders on flat patches with halo disabled.
+        println!("render,mode,stock,patch,sd_r,sd_g,sd_b,ratio_r_over_g,ratio_b_over_g,corr_rg,corr_rb,corr_gb");
+        let patches = [
+            ("neutral", 115u16, 115, 115),
+            ("red", 204, 64, 48),
+            ("green", 80, 180, 80),
+            ("blue", 64, 96, 204),
+            ("skin", 200, 150, 120),
+            ("sky", 120, 160, 204),
+        ];
+        for rms in [true, false] {
+            for stock in ["CineStill 800T", "Kodak Vision3 500T"] {
+                for (label, r, g, b) in patches {
+                    let base =
+                        Photo::from_pixel(1200, 96, Rgba([r * 257, g * 257, b * 257, 65535]));
+                    let (p, mut scan) = recipe(stock, 0.);
+                    scan.layered = true;
+                    scan.rms_reference = rms;
+                    scan.halo = 0.;
+                    let out = render(&base, &p, &scan, &|| false).unwrap();
+                    let sds: [f64; 3] = std::array::from_fn(|ch| stats(&out, ch).1 / 257.);
+                    println!(
+                        "render,{},{stock},{label},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}",
+                        if rms { "rms" } else { "relative" },
+                        sds[0],
+                        sds[1],
+                        sds[2],
+                        sds[0] / sds[1],
+                        sds[2] / sds[1],
+                        channel_corr(&out, 0, 0, 0, 1),
+                        channel_corr(&out, 0, 0, 0, 2),
+                        channel_corr(&out, 0, 0, 1, 2)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn evidence_rows_describe_the_active_sources_for_every_stock() {
+        let base = gray(64, 32);
+        let properties = [
+            "Film",
+            "Strength",
+            "Texture",
+            "Tone",
+            "Colour",
+            "Development",
+            "Halation",
+            "Size",
+            "Uncertainty",
+        ];
+        for name in grain_models().unwrap().keys() {
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            assert_eq!(info.evidence.len(), properties.len(), "{name}");
+            for prop in properties {
+                let row = info
+                    .evidence
+                    .iter()
+                    .find(|e| e.property == prop)
+                    .unwrap_or_else(|| panic!("{name}: missing {prop}"));
+                assert!(
+                    !row.source.is_empty() && !row.detail.is_empty() && !row.evidence.is_empty(),
+                    "{name} {prop}"
+                );
+            }
+        }
+        let row = |name: &str, push: f32, layered: bool, rms: bool, property: &str| {
+            let (p, mut scan) = recipe(name, push);
+            scan.layered = layered;
+            scan.rms_reference = rms;
+            let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            info.evidence
+                .iter()
+                .find(|e| e.property == property)
+                .unwrap_or_else(|| panic!("{name} {property}"))
+                .clone()
+        };
+        // HP5: measured profile at +2, relative estimate + extra curve elsewhere.
+        let hp5 = row("Ilford HP5 Plus", 2., true, true, "Strength");
+        assert!(hp5.source.contains("Measured scan profile") && hp5.evidence == "measured");
+        assert_eq!(
+            row("Ilford HP5 Plus", 2., true, true, "Tone").source,
+            "Measured density bins"
+        );
+        assert!(row("Ilford HP5 Plus", 2., true, true, "Development")
+            .source
+            .contains("Measured profile fixed"));
+        assert!(row("Ilford HP5 Plus", 0., true, true, "Strength")
+            .source
+            .contains("Relative stock scale"));
+        assert!(row("Ilford HP5 Plus", 0., true, true, "Tone")
+            .source
+            .contains("HP5 Plus ILFOTEC HC"));
+        // BwXX: interpolated 0–2, derived parent RMS + class fallback below 0.
+        let bw = row("CineStill BwXX", 0.5, true, true, "Strength");
+        assert!(bw.source.contains("Interpolated scan profile") && bw.evidence == "interpolated");
+        assert!(row("CineStill BwXX", -1., true, true, "Strength")
+            .source
+            .contains("Double-X 5222 datasheet"));
+        assert_eq!(
+            row("CineStill BwXX", -1., true, true, "Tone").source,
+            "Class H&D slope fallback"
+        );
+        assert!(row("CineStill BwXX", -1., true, true, "Texture")
+            .source
+            .contains("normalized scan-kernel shape prior"));
+        // Portra 800: PGI relative strength + push curves for tone.
+        assert!(row("Kodak Portra 800", 2., true, true, "Tone")
+            .source
+            .contains("E-4040 Push 1/2"));
+        assert!(row("Kodak Portra 800", 0., true, true, "Strength")
+            .source
+            .contains("Print Grain Index"));
+        // CineStill 800T: Cs41 only fills in RMS mode; Relative mode applies slope too.
+        let tone = row("CineStill 800T", 0., true, true, "Tone");
+        assert!(tone.source.contains("Cs41") && tone.source.contains("layer fill only"));
+        assert!(tone.detail.contains("bypassed"));
+        assert!(row("CineStill 800T", 0., true, false, "Tone")
+            .source
+            .contains("Relative mode"));
+        assert!(row("CineStill 800T", 0., true, true, "Colour")
+            .source
+            .contains("ECN-2 proxy"));
+        // E100: curve + 5294 sibling proxy note.
+        let e100 = row("Kodak Ektachrome E100", 0., true, true, "Tone");
+        assert!(e100.source.contains("E100") && e100.detail.contains("5294"));
+        // Tri-X: datasheet RMS anchor + vector curve.
+        assert!(row("Kodak Tri-X 400", 0., true, true, "Strength")
+            .source
+            .contains("48 µm diffuse RMS"));
+        assert!(row("Kodak Tri-X 400", 0., true, true, "Tone")
+            .source
+            .contains("Tri-X 400 D-76"));
+        // Classic drops curves and uses a flat tone mapping.
+        assert_eq!(
+            row("Kodak Tri-X 400", 0., false, true, "Tone").source,
+            "Flat density mapping"
+        );
+        assert_eq!(
+            row("Ilford HP5 Plus", 0., false, true, "Texture").source,
+            "Modelled single scale"
+        );
+        // Film row carries the catalogue granularity with units.
+        let film = row("Kodak Ektachrome E100", 0., true, true, "Film");
+        assert!(film.detail.contains("RMS 8 diffuse"));
+        assert!(film.detail.contains("48 µm aperture"));
+        assert!(film.detail.contains("gross D=1"));
+    }
+
+    #[test]
+    fn neutral_strength_measurement_matches_scale_and_separates_chroma() {
+        let (width, height) = (4096u32, 96u32);
+        for name in ["Kodak Portra 400", "Ilford HP5 Plus"] {
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            let full = measure_neutral_strength(width, height, &p, &scan, &|| false).unwrap();
+            assert!(full.sigma > 0.05, "{name} sigma {}", full.sigma);
+            assert!(full.clipped < 0.001, "{name} clipped {}", full.clipped);
+            if name == "Ilford HP5 Plus" {
+                assert!(full.chroma < 1e-4, "B&W chroma {}", full.chroma);
+            } else {
+                assert!(full.chroma > 0.005, "colour chroma {}", full.chroma);
+            }
+            // Halving the strength scale halves the measured residual amplitude.
+            let mid = u16::from(STRENGTH_TONE_SRGB) * 257;
+            let base = Photo::from_pixel(width, height, Rgba([mid, mid, mid, 65535]));
+            let full_out = render(&base, &p, &scan, &|| false).unwrap();
+            let half_out = render_proof_scaled(&base, &p, &scan, &|| false, 0.5)
+                .unwrap()
+                .0;
+            let ratio = stats(&half_out, 1).1 / stats(&full_out, 1).1;
+            assert!((ratio - 0.5).abs() < 0.01, "{name} ratio {ratio}");
+        }
+        // 0.25x and 2x stay finite and monotonic on a colour negative.
+        let (p, mut scan) = recipe("Kodak Portra 400", 0.);
+        scan.layered = true;
+        let a = measure_neutral_strength(width, height, &p, &scan, &|| false).unwrap();
+        let mid = u16::from(STRENGTH_TONE_SRGB) * 257;
+        let base = Photo::from_pixel(width, height, Rgba([mid, mid, mid, 65535]));
+        let low = render_proof_scaled(&base, &p, &scan, &|| false, 0.25)
+            .unwrap()
+            .0;
+        let high = render_proof_scaled(&base, &p, &scan, &|| false, 2.0)
+            .unwrap()
+            .0;
+        assert!(stats(&low, 1).1 < stats(&high, 1).1 * 0.2);
+        assert!(a.sigma > 0.);
     }
 }

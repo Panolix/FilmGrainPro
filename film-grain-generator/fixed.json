@@ -618,7 +618,7 @@
       ],
       "processing": [
         "E-6",
-        "push up to 1 stops (EI 100-200)"
+        "push up to 1 stop (EI 100-200)"
       ],
       "era": "2018-present (revived)",
       "price_category": "premium",
@@ -709,7 +709,7 @@
       ],
       "processing": [
         "E-6",
-        "push up to 1 stops (EI 50-100)"
+        "push up to 1 stop (EI 50-100)"
       ],
       "era": "1990-2005; reintroduced 2007-present",
       "price_category": "premium",
@@ -799,7 +799,8 @@
         "long exposure"
       ],
       "processing": [
-        "B&W"
+        "B&W",
+        "push up to 1 stop (EI 80-200)"
       ],
       "era": "1998-2018; Fujifilm Acros II 2019-present",
       "price_category": "mid-range",
@@ -1513,7 +1514,8 @@
         "studio flash"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "push up to 2 stops (EI 50-200)"
       ],
       "era": "2014-present",
       "price_category": "premium",
@@ -1603,7 +1605,8 @@
         "neon"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "push up to 2 stops (EI 800-3200)"
       ],
       "era": "2013-present",
       "price_category": "premium",
@@ -2783,7 +2786,7 @@
       ],
       "processing": [
         "E-6",
-        "push up to 1 stops (EI 100-200)"
+        "push up to 1 stop (EI 100-200)"
       ],
       "era": "2005-2021 (discontinued in most markets)",
       "price_category": "premium",
@@ -3360,7 +3363,7 @@
         "min": 0.1,
         "max": 0.6
       },
-      "contrast": "high",
+      "contrast": "medium",
       "color_cast": "neutral_gray",
       "prominence": {
         "highlights": "low",
@@ -3600,7 +3603,8 @@
         "bright outdoor light"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "EI 80-125 (push up to 0.6 stops)"
       ],
       "era": "2009-present",
       "price_category": "specialty",
@@ -4217,7 +4221,8 @@
         "bright outdoor light"
       ],
       "processing": [
-        "E-6"
+        "E-6",
+        "push up to 3.5 stops (EI 280-4800)"
       ],
       "era": "1990s-2000s (discontinued)",
       "price_category": "premium",
@@ -4480,7 +4485,8 @@
         "5500 K daylight"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "push up to 0.68 stops (EI 100-160)"
       ],
       "era": "2000s (Agfa-Gevaert)",
       "price_category": "specialty",
@@ -4880,7 +4886,7 @@
         "min": 0.2,
         "max": 0.6
       },
-      "contrast": "low-medium",
+      "contrast": "medium",
       "color_cast": "slight green bias",
       "prominence": {
         "highlights": "low",

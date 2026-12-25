@@ -1,0 +1,30 @@
+=== hp5-plus-ei1600-1pass (Ilford HP5 Plus EI 1600)
+frames=114 bins=29/29
+sigma max error (kernel vs measured_profiles)=4.97e-06
+kernel norm^2 max error=1.25e-07
+lag-1 correlation (kernel vs stored full-spectrum x/y): max x=0.0245 max y=0.0070; interior 0.75-1.95 max=0.0031
+effective spatial-width prior (D 0.25-2.25): median=0.5477 cells (21 bins), range=0.5283-0.5654
+bins with scanner share >50%: 5/29, starting D=2.45 (share 54.7%, common 0.08503, total 0.10129); at last bin D=2.85 share=97.2%, common=0.00757
+  HP5 interpolated common at D=1.0: 0.117970
+  D=1.05: total=0.11859 common=0.11819 scanner=0.01103 scanner/total=9.3%
+  D=1.55: total=0.12787 common=0.12729 scanner=0.01395 scanner/total=10.9%
+  D=2.25: total=0.11773 common=0.11120 scanner=0.03881 scanner/total=33.0%
+  D=2.55: total=0.08808 common=0.05311 scanner=0.06578 scanner/total=74.7%
+=== bwxx-1pass (Kodak Double-X 5222 EI 250)
+frames=124 bins=30/30
+sigma max error (kernel vs measured_profiles)=4.96e-06
+kernel norm^2 max error=1.31e-07
+lag-1 correlation (kernel vs stored full-spectrum x/y): max x=0.0226 max y=0.0086; interior 0.75-1.95 max=0.0030
+effective spatial-width prior (D 0.25-2.25): median=0.5515 cells (21 bins), range=0.5384-0.5573
+bins with scanner share >50%: 6/30, starting D=2.45 (share 56.9%, common 0.08034, total 0.09770); at last bin D=2.95 share=98.4%, common=0.00847
+  D=1.05: total=0.10786 common=0.10705 scanner=0.01136 scanner/total=10.5%
+  D=1.55: total=0.12871 common=0.12751 scanner=0.01384 scanner/total=10.8%
+  D=2.25: total=0.10288 common=0.09612 scanner=0.03790 scanner/total=36.8%
+  D=2.55: total=0.09235 common=0.06373 scanner=0.06612 scanner/total=71.6%
+
+=== Per-roll / pass uncertainty
+ilford_hp5_plus: clean at D~1=0.117971, mixed=0.090247, per-pixel ratio=0.765, aperture-invariant median ratio=1.0083
+  clean roll sigma range=0.1119-0.1236 median=0.1198; clean profile lies -1.51% vs roll median
+cinestill_bwxx: clean at D~1=0.108284, mixed=0.080518, per-pixel ratio=0.744, aperture-invariant median ratio=0.9791
+  clean roll sigma range=0.0872-0.1351 median=0.1016; clean profile lies +6.59% vs roll median
+3-pass registration blur: x=2.7 um, y=3.2 um

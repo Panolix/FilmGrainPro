@@ -340,6 +340,59 @@
         #previewInfo:empty,
         .performance-info:empty { display: none; }
 
+        /* Matched-strength toggle and info */
+        .match-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+            padding: 5px 9px;
+            border: 1px solid var(--border-control);
+            border-radius: var(--radius-sm);
+            background: var(--bg-control);
+            transition: border-color 130ms ease, color 130ms ease, background 130ms ease;
+        }
+        .match-toggle:hover { color: var(--text-primary); border-color: rgba(255, 179, 102, 0.72); }
+        .match-toggle input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+        .match-toggle:has(input:checked) { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+
+        .strength-match-info {
+            max-width: 780px;
+            padding: 5px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--accent-border);
+            background: var(--accent-soft);
+            color: var(--text-secondary);
+            font-size: 11.5px;
+            line-height: 1.45;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Collapsible research / diagnostic / creative groups */
+        .advanced-details { border-top: 1px solid var(--border-subtle); padding: 9px 0; margin: 0; }
+        .advanced-details > summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            list-style: none;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            user-select: none;
+        }
+        .advanced-details > summary::-webkit-details-marker { display: none; }
+        .advanced-details > summary::before { content: '▸'; font-size: 10px; color: var(--text-subtle); width: 10px; }
+        .advanced-details[open] > summary::before { content: '▾'; }
+        .advanced-details > summary:hover { color: var(--text-primary); }
+        .summary-tag { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-subtle); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 1px 6px; font-weight: 500; }
+        .advanced-details[open] { padding-bottom: 4px; }
+        .advanced-details[open] > summary { margin-bottom: 8px; }
+
         /* Minimalist Film Info Popover (replaces left sidebar wall) */
         .film-info-popover {
             position: absolute;
@@ -928,12 +981,17 @@
                 <option value="off">Single view</option>
                 <option value="source">Before / after</option>
                 <option value="stock">Compare stocks</option>
+                <option value="development">Compare development</option>
             </select>
             <select id="previewZoom" aria-label="Zoom">
                 <option value="fit">Fit</option>
                 <option value="native">100%</option>
                 <option value="double">200%</option>
             </select>
+            <label class="match-toggle" id="matchStrengthWrap" hidden title="Scale both sides so their grain has the same luminance SD at 18% gray, then apply that one factor across the whole image">
+                <input type="checkbox" id="matchStrength">
+                <span>Match strength</span>
+            </label>
         </div>
 
         <div id="previewViewport">
@@ -972,6 +1030,7 @@
                     <div class="info-section"><strong>Grain Structure</strong><span id="filmInfoMorphology"></span></div>
                     <div class="info-section"><strong>Grain Size</strong><span id="filmInfoGrainSize"></span></div>
                     <div class="info-section"><strong>Resolving Power</strong><span id="filmInfoResolving"></span></div>
+                    <div class="info-section"><strong>Measured Profile</strong><span id="filmInfoMeasuredProfile"></span></div>
                     <div class="film-uses" id="filmInfoUses"></div>
                 </div>
             </section>
@@ -985,6 +1044,7 @@
                 <input type="range" id="split" min="0" max="100" value="50" aria-label="Comparison divider">
                 <span id="rightName"></span>
             </div>
+            <div id="strengthMatchInfo" class="strength-match-info" role="status" hidden></div>
             <div class="status-line">
                 <span id="previewInfo" role="status"></span>
                 <span class="performance-info" id="performanceInfo"></span>
@@ -1036,8 +1096,15 @@
                     <p class="helper" id="developmentHint">0 is normal development. Push (+) or pull (−) in stops to change grain without changing exposure.</p>
                 </div>
 
-                <div class="control-group">
-                    <label for="grainDensity">Grain density</label>
+                <div class="control-group" data-film>
+                    <label for="strengthGain">Strength</label>
+                    <div class="value-display" id="strengthGainValue" title="Click to edit, double-click slider to reset">100%</div>
+                    <input type="range" id="strengthGain" min="14" max="224" step="0.1" value="100">
+                    <p class="helper">Creative grain strength multiplier on top of the calibrated film reference. 100% is the stock reference; change Development to model push or pull.</p>
+                </div>
+
+                <div class="control-group" data-plate hidden>
+                    <label for="grainDensity">Particle density</label>
                     <div class="value-display" id="grainDensityValue" title="Click to edit, double-click slider to reset">1.00×</div>
                     <input type="range" id="grainDensity" min="0" max="100" value="25" step="0.5">
                     <div class="density-labels">
@@ -1049,16 +1116,16 @@
                     </div>
                 </div>
 
+                <div class="control-group" data-plate hidden>
+                    <label for="contrast">Particle opacity</label>
+                    <div class="value-display" id="contrastValue" title="Click to edit, double-click slider to reset">100%</div>
+                    <input type="range" id="contrast" min="20" max="100" value="100">
+                </div>
+
                 <div class="control-group">
                     <label for="grainSize">Grain size</label>
                     <div class="value-display" id="grainSizeValue" title="Click to edit, double-click slider to reset">1.0×</div>
                     <input type="range" id="grainSize" min="0.2" max="5.0" step="0.1" value="1.0">
-                </div>
-
-                <div class="control-group">
-                    <label for="contrast">Grain strength</label>
-                    <div class="value-display" id="contrastValue" title="Click to edit, double-click slider to reset">100%</div>
-                    <input type="range" id="contrast" min="20" max="100" value="100">
                 </div>
 
                 <div class="section-divider"></div>
@@ -1100,78 +1167,95 @@
             <!-- Advanced Tab -->
             <div class="tab-panel" role="tabpanel" id="advanced-tab" aria-labelledby="tab-advanced">
                 <div class="control-group" data-film>
-                    <label for="grainBasis">Grain strength reference</label>
-                    <select id="grainBasis">
-                        <option value="rms" selected>48 µm RMS when available</option>
-                        <option value="relative">Relative stock scale</option>
-                    </select>
-                    <p class="helper">RMS uses published values or VISION3 curves with calculated dye overlap. Relative uses estimated color mixing. Scan profiles take priority.</p>
-                </div>
-
-                <div class="control-group" id="developerControl" hidden>
-                    <label for="developer">B&amp;W developer reference</label>
-                    <select id="developer" aria-describedby="developerHint">
-                        <option value="" selected>Stock default</option>
-                        <option>D-76</option>
-                        <option>XTOL</option>
-                        <option>Rodinal</option>
-                    </select>
-                    <p class="helper" id="developerHint"></p>
-                </div>
-
-                <div class="control-group" id="cloudControl" hidden>
-                    <label for="colorTexture">Color negative texture</label>
-                    <select id="colorTexture">
-                        <option value="clouds" selected>Dye clouds and clusters</option>
-                        <option value="single">Single scale per layer</option>
-                    </select>
-                    <p class="helper">Choose one or two grain sizes per layer. Both options use estimated sizes and keep the selected strength reference.</p>
-                </div>
-
-                <div class="section-divider" data-film></div>
-
-                <div class="control-group" data-film>
                     <label for="exposure">Exposure (EV)</label>
                     <div class="value-display" id="exposureValue" title="Click to edit, double-click slider to reset">0</div>
                     <input class="is-bipolar" id="exposure" type="range" min="-2" max="2" step="0.1" value="0">
-                </div>
-
-                <div class="control-group">
-                    <label for="filmAge">Aged Film Look (years)</label>
-                    <div class="value-display" id="filmAgeValue" title="Click to edit, double-click slider to reset">Fresh</div>
-                    <input type="range" id="filmAge" min="0" max="10" value="0" step="0.5">
-                </div>
-
-                <div class="control-group">
-                    <label for="storageType">Storage</label>
-                    <select id="storageType">
-                        <option value="20">Room Temperature</option>
-                        <option value="4">Refrigerated</option>
-                    </select>
-                </div>
-
-                <div class="section-divider" data-film></div>
-
-                <div class="control-group" data-film>
-                    <label for="dpi">Scanner sampling</label>
-                    <select id="dpi">
-                        <option value="2000">2000 dpi · soft</option>
-                        <option value="4000" selected>4000 dpi · reference</option>
-                    </select>
-                    <p class="helper">Simulated optics. Your photo keeps its original dimensions. Profiles were measured at 4000 dpi.</p>
-                </div>
-
-                <div class="control-group" data-film>
-                    <label for="softness">Extra scan softness (µm)</label>
-                    <div class="value-display" id="softnessValue" title="Click to edit, double-click slider to reset">0.0 µm</div>
-                    <input id="softness" type="range" min="0" max="8" step="0.1" value="0">
+                    <p class="helper">Exposure is independent of development and does not move the grain reference.</p>
                 </div>
 
                 <div class="control-group" data-film>
                     <label for="halo">Halation · CineStill color</label>
                     <div class="value-display" id="haloValue" title="Click to edit, double-click slider to reset">1.0×</div>
                     <input id="halo" type="range" min="0" max="2" step="0.05" value="1">
+                    <p class="helper">Estimated red highlight scatter for CineStill colour stocks; disabled when no CineStill stock is active. No measured halo profile exists.</p>
                 </div>
+
+                <div class="section-divider" data-film></div>
+
+                <details class="advanced-details" data-film>
+                    <summary>Strength reference override <span class="summary-tag">diagnostic</span></summary>
+                    <div class="control-group">
+                        <label for="grainBasis">Strength reference</label>
+                        <select id="grainBasis">
+                            <option value="rms" selected>Automatic · best available evidence</option>
+                            <option value="relative">Relative stock scale · comparison only</option>
+                        </select>
+                        <p class="helper">Automatic resolves per stock: measured scan profile → VISION3 H-1 curves → 48 µm RMS or developer study → Print Grain Index → relative scale. The Active evidence panel shows the chosen source and why.</p>
+                    </div>
+                </details>
+
+                <details class="advanced-details" data-film id="textureDetails" hidden>
+                    <summary>Colour texture override <span class="summary-tag">diagnostic</span></summary>
+                    <div class="control-group" id="cloudControl" hidden>
+                        <label for="colorTexture">Color negative texture</label>
+                        <select id="colorTexture">
+                            <option value="clouds" selected>Automatic · dye clouds and clusters</option>
+                            <option value="single">Single scale per layer · diagnostic</option>
+                        </select>
+                        <p class="helper">Both options are estimates; the selected strength reference is unaffected.</p>
+                    </div>
+                </details>
+
+                <details class="advanced-details" data-film>
+                    <summary>Scanner emulation <span class="summary-tag">research</span></summary>
+                    <div class="control-group">
+                        <label for="dpi">Scanner sampling</label>
+                        <select id="dpi">
+                            <option value="2000">2000 dpi · soft</option>
+                            <option value="4000" selected>4000 dpi · reference</option>
+                        </select>
+                        <p class="helper">Simulated optics; your photo keeps its original dimensions. Profiles were measured at 4000 dpi. Kept for inspection, not needed for normal use.</p>
+                    </div>
+                    <div class="control-group">
+                        <label for="softness">Extra scan softness (µm)</label>
+                        <div class="value-display" id="softnessValue" title="Click to edit, double-click slider to reset">0.0 µm</div>
+                        <input id="softness" type="range" min="0" max="8" step="0.1" value="0">
+                    </div>
+                </details>
+
+                <details class="advanced-details" id="developerControl" hidden>
+                    <summary>Developer study override <span class="summary-tag">research</span></summary>
+                    <div class="control-group">
+                        <label for="developer">B&amp;W developer reference</label>
+                        <select id="developer" aria-describedby="developerHint">
+                            <option value="" selected>Automatic · best available reference</option>
+                            <option>D-76</option>
+                            <option>XTOL</option>
+                            <option>Rodinal</option>
+                            <option>FX-39 II</option>
+                            <option>Wehner/Jobo Alpha</option>
+                            <option>SPUR SD2525</option>
+                        </select>
+                        <p class="helper" id="developerHint"></p>
+                    </div>
+                </details>
+
+                <details class="advanced-details">
+                    <summary>Aged-film look <span class="summary-tag">creative</span></summary>
+                    <div class="control-group">
+                        <label for="filmAge">Aged Film Look (years)</label>
+                        <div class="value-display" id="filmAgeValue" title="Click to edit, double-click slider to reset">Fresh</div>
+                        <input type="range" id="filmAge" min="0" max="10" value="0" step="0.5">
+                    </div>
+                    <div class="control-group">
+                        <label for="storageType">Storage</label>
+                        <select id="storageType">
+                            <option value="20">Room Temperature</option>
+                            <option value="4">Refrigerated</option>
+                        </select>
+                        <p class="helper">Optional creative aging model; it cannot be inferred from a photograph.</p>
+                    </div>
+                </details>
 
                 <div class="section-divider"></div>
 

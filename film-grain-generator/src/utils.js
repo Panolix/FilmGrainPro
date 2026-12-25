@@ -1,8 +1,34 @@
 // Pure helpers shared by the UI and unit tests.
 import study from '../developer_rms.json';
 
-export function proofLabels(comparison, stock, otherStock) {
-    return [comparison === 'source' ? 'Original' : otherStock, stock];
+export function proofLabels(comparison, stock, otherStock, stops = 0) {
+    if (comparison === 'source') return ['Original', stock];
+    if (comparison === 'development') {
+        const value = Number.isFinite(Number(stops)) ? Number(stops) : 0;
+        const label = `${value > 0 ? '+' : ''}${value}`;
+        return [`${stock} · normal`, `${stock} · ${label} stop${Math.abs(value) === 1 ? '' : 's'}`];
+    }
+    return [otherStock, stock];
+}
+
+// One user-facing strength control for Film Simulation. The renderer gain is
+// contrast/100 * sqrt(grain_density/1000); these pairs reproduce any gain in
+// [0.141, 2.236] exactly while keeping the existing backend parameter ranges.
+export const STRENGTH_GAIN_MIN = 14;
+export const STRENGTH_GAIN_MAX = 224;
+// Backend limits: contrast [20, 100], grain_density [500, 5000].
+export const STRENGTH_GAIN_FLOOR = 0.2 * Math.sqrt(0.5);
+export const STRENGTH_GAIN_CEILING = Math.sqrt(5);
+
+export function strengthParamsFromGain(percent) {
+    const raw = Number(percent);
+    const requested = Number.isFinite(raw) ? raw / 100 : 1;
+    const gain = Math.min(STRENGTH_GAIN_CEILING, Math.max(STRENGTH_GAIN_FLOOR, requested));
+    // Ceil so the required contrast never exceeds its 100% ceiling; contrast
+    // then absorbs the integer density rounding and the gain is reproduced exactly.
+    const grain_density = Math.min(5000, Math.max(500, Math.ceil(1000 * gain * gain)));
+    const contrast = Math.min(100, Math.max(20, (100 * gain) / Math.sqrt(grain_density / 1000)));
+    return { contrast, grain_density };
 }
 
 export function developerOptions(stocks, basis, stops) {
