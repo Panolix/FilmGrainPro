@@ -192,10 +192,14 @@ lines.append(
     "labelled `bwxx-interpolated`; this is an engineering interpolation, not a separate measurement."
 )
 lines.append(
-    "- VISION3 50D/250D/500T use digitized ECN-2 RGB curves and calculated dye overlap. "
-    "CineStill 50D/400D use the corresponding Kodak ECN-2 proxies. CineStill 800T has a digitized "
-    "official Cs41 characteristic curve for tone/slope, while its grain strength and dye overlap "
-    "remain VISION3 500T ECN-2 proxies."
+    "- VISION3 50D/250D/500T use digitized ECN-2 RGB granularity curves, calculated dye overlap, and digitized "
+    "H-1 RGB sensitometric curves (`vision3_response.json`, built by `tools/build_vision3_response.py` from "
+    "`tools/extracted/manual_curves.json`) for density indexing, per-channel local inverse slopes and a bounded "
+    "highlight residual in Layered RMS. CineStill 50D/400D use the corresponding Kodak ECN-2 proxies and keep "
+    "generic density indexing/slope. CineStill 800T has a digitized official Cs41 characteristic curve for density "
+    "indexing, local inverse slopes and layer fill in RMS (tone/slope in Relative), while its grain strength, "
+    "H-1 granularity/dye table and spatial shape remain VISION3 500T ECN-2 proxies; its RMS highlight residual "
+    "uses the same bound."
 )
 lines.append(
     f"- `c41_response.json` holds {len(c41_curves)} mean-density curve sets: 6 Kodak print stocks, "

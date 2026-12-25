@@ -114,7 +114,6 @@ def main():
         "|---|---:|---:|---|---|",
     ]
     for stock in stocks:
-        rs = [r for stock in [stock] for tone in range(0)]
         rs = [r for r in rows if r["stock"] == stock]
         max_sd = max(float(r["sd_g"]) for r in rs)
         interior = [r for r in rs if 8 <= int(r["tone"]) <= 250]
@@ -186,7 +185,7 @@ def main():
         "| Channel | Core weight | Spread weight | r50 (µm) | r90 (µm) |",
         "|---|---:|---:|---:|---:|",
     ]
-    for channel, core, wide, sc, ss, r50, r90 in halation_metrics():
+    for channel, core, wide, _sc, _ss, r50, r90 in halation_metrics():
         lines.append(f"| {channel} | {core:.2f} | {wide:.2f} | {r50:.1f} | {r90:.1f} |")
     lines += [
         "",

@@ -208,7 +208,6 @@ def gauss_kernel_gain(rho_x, rho_y, half=20):
 FREQ = np.fft.fftfreq(N)
 FX = FREQ[None, :]
 FY = FREQ[:, None]
-F2 = FX * FX + FY * FY
 
 
 def gaussian_shape(params):
@@ -280,7 +279,7 @@ def validate_profile(name, profile, bundled_kernels):
         psd = half_to_full(spec)
         target = psd / psd.mean()
         full = normalized_full_kernel(psd)
-        row = {
+        row: dict[object, object] = {
             "d": float(b["d_mid"]),
             "n_sel": int(b["n_sel"]),
             "sigma_common": float(b["sigma_grain_common"]),
@@ -445,7 +444,7 @@ def validate_profile(name, profile, bundled_kernels):
             ]
             if not cand:
                 continue
-            k7 = row["_kernels"][7]
+            k7 = row["_kernels"][7]  # type: ignore[index]
             kt = np.array(cand[0]["taps"]).reshape(7, 7)
             # truncate_kernel stores its n x n crop at the shifted central
             # position (N/2 is the zero-lag tap); compare that crop directly.
@@ -471,7 +470,7 @@ FACTOR_NAMES = [
 
 
 def sobol_indices(evaluate, k, n=8192, seed=20261225):
-    sampler = qmc.Sobol(d=2 * k, scramble=True, seed=seed)
+    sampler = qmc.Sobol(d=2 * k, scramble=True, seed=seed)  # type: ignore[call-arg]
     base = sampler.random(n)
     a = base[:, :k]
     b = base[:, k:]
@@ -603,7 +602,6 @@ def monte_carlo_profile(name, profile, roll_prior_profile=None):
 
     def evaluate(u):
         u = np.atleast_2d(u)
-        m = u.shape[0]
         z = norm.ppf(np.clip(u, 1e-6, 1 - 1e-6))
         roll_amp = np.exp(sigma_log_sd * z[:, 0])
         width_x = np.exp(width_x_sd * z[:, 1])
@@ -646,7 +644,6 @@ def monte_carlo_profile(name, profile, roll_prior_profile=None):
     rng = np.random.default_rng(20261225)
     mc_u = rng.random((32768, len(FACTOR_NAMES)))
     mc_y = evaluate(mc_u)
-    k = len(FACTOR_NAMES)
     return {
         "profile": name,
         "nominal": nominal,

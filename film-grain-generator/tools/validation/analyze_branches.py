@@ -145,10 +145,11 @@ def branch_report():
     )
     lines.append("")
     lines.append(
-        "Rust diagnostic `cinestill_800t_branch_report`. Question from the validation plan: in `render_proof`, a "
-        "present `dye_table` selects `dye_mix` and bypasses the separate `gamma_ratio_at` amplitude multiplier, while "
-        "the Cs41 chart still reaches `layers::Model::new` for 800T layer fill. Determine the actual effect before "
-        "changing documentation or arithmetic."
+        "Rust diagnostic `cinestill_800t_branch_report` (regenerated after the Cs41 density-indexing follow-up). Initial "
+        "question from the validation plan: in `render_proof`, a present `dye_table` selects `dye_mix` and bypasses the "
+        "separate `gamma_ratio_at` amplitude multiplier, while the Cs41 chart still reaches `layers::Model::new` for "
+        "800T layer fill. The table below reflects the current code; the follow-up uses Cs41 for RMS density indexing "
+        "and local slopes as well as fill."
     )
     lines.append("")
     lines.append("## 1. What the Cs41 chart would contribute")
@@ -208,35 +209,35 @@ def branch_report():
     lines.append("## 3. Findings")
     lines.append("")
     lines.append(
-        f"- **RMS mode (default):** 800T and 500T share the same VISION3 500T dye table and calibration; the only "
-        f"difference is the Cs41 chart's layer fill in `Model::new`. Measured effect: SD(800T)/SD(500T) ranges "
-        f"{min(rms_ratios):.3f}–{max(rms_ratios):.3f} across all patches/channels (neutral: "
+        f"- **RMS mode (current, after Cs41 follow-up):** CineStill 800T now uses its own digitized Cs41 curve for "
+        f"density indexing and per-channel local inverse slopes in the shared H-1/Cs41 path, while its granularity/dye "
+        f"table and spatial shape stay the labelled VISION3 500T proxy. Measured SD(800T)/SD(500T) across patches/channels "
+        f"is {min(rms_ratios):.3f}–{max(rms_ratios):.3f} (neutral: "
         f"{by[('rms', 'CineStill 800T', 'neutral')]['sd'][0] / by[('rms', 'Kodak Vision3 500T', 'neutral')]['sd'][0]:.3f} / "
         f"{by[('rms', 'CineStill 800T', 'neutral')]['sd'][1] / by[('rms', 'Kodak Vision3 500T', 'neutral')]['sd'][1]:.3f} / "
-        f"{by[('rms', 'CineStill 800T', 'neutral')]['sd'][2] / by[('rms', 'Kodak Vision3 500T', 'neutral')]['sd'][2]:.3f}). "
-        "RGB correlations differ by ≤0.002. So the Cs41 chart's fill reaches the renderer but is a small layer-balance "
-        "adjustment, not a duplicate of the dye table's density-dependent RGB amplitudes."
+        f"{by[('rms', 'CineStill 800T', 'neutral')]['sd'][2] / by[('rms', 'Kodak Vision3 500T', 'neutral')]['sd'][2]:.3f}); "
+        "channel ratios and saturation response differ from 500T because the Cs41 curve and slope differ from the "
+        "500T ECN-2 H-1 curve. Before the follow-up, when only Cs41 layer fill differed, the RMS ratio was 0.984–0.992; "
+        "that historical result is superseded."
     )
     lines.append(
         f"- **Relative mode:** the dye table is bypassed, so the H1 relative ratios are multiplied by the ordinary "
-        f"`chart` path — i.e. both Cs41 fill and `gamma_ratio_at` are applied on 800T. SD(800T)/SD(500T) now ranges "
+        f"`chart` path — i.e. both Cs41 fill and `gamma_ratio_at` are applied on 800T. SD(800T)/SD(500T) ranges "
         f"{min(rel_ratios):.3f}–{max(rel_ratios):.3f} (neutral ≈ +7.6% on all channels), and channel ratios change more "
-        "on saturated patches (e.g. red patch R/G 0.955 vs 1.096). Relative mode is therefore not a pure scale variant "
-        "for 800T; it is the pre-existing comparison mode and its Cs41 influence is larger."
+        "on saturated patches. Relative mode is therefore not a pure scale variant for 800T; it is the pre-existing "
+        "comparison mode and its Cs41 influence is larger."
     )
     lines.append(
-        "- **Double counting check:** `dye_response.json` for 500T is already indexed by green net density and its RGB "
-        "amplitudes come from H-1 granularity-vs-density curves. Adding the Cs41 mean-slope factor in RMS mode would "
-        "stack a second density-shape multiplier from a different process (C-41 vs ECN-2) on top of that. With no "
-        "independent Cs41 noise data, there is no evidence that the added slope improves noise prediction; the default "
-        "bypass is the conservative choice."
+        "- **No double counting in RMS:** the follow-up replaces the generic density indexing and generic slope with "
+        "the stock's own Cs41 density curve and local inverse slopes; it does not stack the Relative `gamma_ratio_at` "
+        "multiplier on top of the dye table (that multiplier remains bypassed in RMS). Residual differences from 500T "
+        "are therefore expected, and 800T's granularity/dye table remains a VISION3 500T ECN-2 proxy until independent "
+        "CineStill/Cs41 granularity data exist. See `vision3-sensitometric.md` for readback/clipping numbers."
     )
     lines.append(
-        "- **Decision:** keep the arithmetic unchanged. Documentation clarification (accurate as of this pass): for "
-        "CineStill 800T in RMS/dye mode the Cs41 curve influences only layer-fill weights inside `layers::Model`; the "
-        "`gamma_ratio_at` slope multiplier is bypassed by the dye table and is applied only in Relative mode. Grain "
-        "strength, spatial shape and dye overlap remain the labelled VISION3 500T ECN-2 proxy. Independent C-41/Cs41 "
-        "colour-negative covariance or granularity-vs-density measurements would be needed to revisit this."
+        "- **Decision:** Cs41 density indexing/local inverse slopes adopted for CineStill 800T Layered RMS with the "
+        "VISION3 500T H-1 granularity/dye proxy and the bounded highlight residual; Relative mode unchanged. This "
+        "extends Cs41's earlier layer-fill-only role."
     )
     lines.append("")
     (VAL / "cinestill-800t-branch.md").write_text(

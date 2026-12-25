@@ -6,6 +6,7 @@ the gray-card exposure anchor. Net density is compared after a free constant
 log-H shift and subtracting the first sampled density of each curve. Prints the
 aligned RMSE, bias and central slopes; numpy is not required.
 """
+
 import json
 import math
 from pathlib import Path
@@ -36,8 +37,14 @@ def slope(xs, ys, lo=-0.5, hi=0.5):
 
 
 def main():
-    cs2 = json.loads((ROOT / "tools/extracted/cinestill_800t_cs2_curve.json").read_text(encoding="utf8"))
-    manual = json.loads((ROOT / "tools/extracted/manual_curves.json").read_text(encoding="utf8"))
+    cs2 = json.loads(
+        (ROOT / "tools/extracted/cinestill_800t_cs2_curve.json").read_text(
+            encoding="utf8"
+        )
+    )
+    manual = json.loads(
+        (ROOT / "tools/extracted/manual_curves.json").read_text(encoding="utf8")
+    )
     v3 = manual["Kodak Vision3 500T"]["sensitometric_curves"]["curves"]
     grid = [cs2["first_log_h"] + 0.1 * i for i in range(len(cs2["rgb"]))]
     ours = [[row[c] for row in cs2["rgb"]] for c in range(3)]
@@ -49,7 +56,7 @@ def main():
         v3_x.append([p[0] * LOG2 for p in pts])
         v3_y.append([p[1] for p in pts])
 
-    best = (float("inf"), None)
+    best: tuple[float, float, list[float]] = (float("inf"), 0.0, [])
     for step in range(-500, 501):
         s = step * 0.002
         diffs = []
@@ -72,7 +79,9 @@ def main():
             if rmse < best[0]:
                 best = (rmse, s, diffs)
     rmse, shift, diffs = best
-    per_channel = [[diffs[c * len(grid) + i] for i in range(len(grid))] for c in range(3)]
+    per_channel = [
+        [diffs[c * len(grid) + i] for i in range(len(grid))] for c in range(3)
+    ]
     bias = [sum(vals) / len(vals) for vals in per_channel]
     rmse_ch = [math.sqrt(sum(v * v for v in vals) / len(vals)) for vals in per_channel]
     print(f"best shift logH={shift:+.3f} ({shift / LOG2:+.2f} stops)")

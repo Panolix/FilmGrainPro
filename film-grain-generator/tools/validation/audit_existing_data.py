@@ -27,7 +27,6 @@ BWXX = "CineStill BwXX"
 E100 = "Kodak Ektachrome E100"
 PORTRA800 = "Kodak Portra 800"
 CINESTILL800T = "CineStill 800T"
-TRIX = "Kodak Tri-X 400"
 
 H1_MAP = {
     "Kodak Vision3 50D": "Kodak Vision3 50D",
@@ -56,13 +55,9 @@ class Data:
         self.c41 = read_json("c41_response.json")
         self.developer = read_json("developer_rms.json")
         self.profiles = read_json("measured_profiles.json")
-        self.scan_profiles = self.profiles["scan_profiles"]
-        self.reference_profiles = self.profiles["reference_scan_profiles"]
-        self.h1_curves = self.profiles["datasheet_granularity_curves"]
         self.extra = read_json("tools/extracted/reversal_bw_curves.json")
         self.extra_films = self.extra["films"]
         self.manual = read_json("tools/extracted/manual_curves.json")
-        self.portra_push = read_json("tools/extracted/kodak_portra800_push_curves.json")
         self.sibling = read_json("tools/extracted/kodak_5294_granularity_curves.json")
         self.dye = read_json("dye_response.json")
         self.kernels = read_json("scan_kernels.json")
@@ -177,18 +172,6 @@ def make_row(**kw):
     return row
 
 
-def grain_fields(g):
-    return {
-        "density": g.get("at_density", ""),
-        "density_basis": g.get("density_basis") or "",
-        "aperture_um": g.get("aperture_um", ""),
-        "units": "RMS diffuse (48 um)"
-        if g.get("metric") == "rms_diffuse"
-        else "Print Grain Index",
-        "source_conditions": g.get("conditions", ""),
-    }
-
-
 def build_rows(d: Data):
     rows = []
     for name in sorted(d.films):
@@ -212,9 +195,7 @@ def build_rows(d: Data):
         has_profile = d.profile_available(name)
         has_dev_series = f.get("development_series") is not None
         sci = fixed["density_distribution"].get("clustering")
-        contrast_runtime = fixed["visual_properties"].get("contrast")
 
-        g_rms = grain_fields(g)
         g_source = g["source"]
         g_src = d.sources.get(g_source, {})
         g_value = g.get("value")
@@ -228,7 +209,6 @@ def build_rows(d: Data):
         for c in conditions:
             cond = condition_label(c)
             layered = c["kind"] == "layered"
-            classic = not layered
             rms = c["rms"]
             push = c["push"]
             dev = c["developer"]
@@ -511,15 +491,6 @@ def build_rows(d: Data):
                         )
                     )
                 else:
-                    reason = (
-                        "relative mode ignores developer study"
-                        if not rms
-                        else (
-                            "no explicit developer selected"
-                            if not dev
-                            else "explicit developer applies only at push 0"
-                        )
-                    )
                     rows.append(
                         make_row(
                             stock=name,
@@ -906,7 +877,6 @@ def build_rows(d: Data):
             if has_c41:
                 chart = d.c41[name]
                 chart_src = chart.get("source", "")
-                chart_label = chart_src
                 if name == PORTRA800 and push > 0:
                     extra_note = "chart_for(): E-4040 Push 1/2 curves selected (linear interpolation at half stops)"
                     chart_value = (
@@ -1169,9 +1139,7 @@ def build_rows(d: Data):
                         candidate_source_id=f["morphology"].get("source", ""),
                         evidence_type="class_estimate",
                         source_conditions=f"family={f['morphology'].get('family')}, sigma={sz.get('sigma')}",
-                        raw_value=f"spread {spread:.3f}, scales {spread**0.5:.0f}"
-                        if False
-                        else f"spread={spread:.3f}",
+                        raw_value=f"spread={spread:.3f}",
                         transformation="spread = 1.10*sigma*family_factor; scales [e^spread, 1, e^-spread]; skew damping by family",
                         generated_field="grain_model.json (morphology.family, grain_size_um.sigma)",
                         runtime_function="layers::morphology_profile()",

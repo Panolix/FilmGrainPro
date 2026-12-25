@@ -198,6 +198,16 @@ impl Chart {
         });
         [luma(rgb), rgb[0], rgb[1], rgb[2]]
     }
+
+    // Cs41 is stored on the same 0.1 log-H grid and is reused by the VISION3
+    // density-indexing path for CineStill 800T so there is one copy of the curve.
+    pub(super) fn first_log_h(&self) -> f32 {
+        self.first_log_h
+    }
+
+    pub(super) fn rgb(&self) -> &[[f32; 3]] {
+        &self.rgb
+    }
 }
 
 // Three independently seeded populations. Their widths and occupancy are

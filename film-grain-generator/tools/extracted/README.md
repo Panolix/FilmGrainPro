@@ -1,16 +1,18 @@
 # Datasheet curve reference data
 
 Curves digitized from manufacturer datasheets and stored under `tools/extracted/`.
-Curves used by the renderer are copied into `../c41_response.json`, attached to
-`../grain_data.json`, or read directly for the Portra 800 push and Ektachrome
-5294 sibling paths. Purely reference-only extractions are not read by the app.
+Curves used by the renderer are converted into `../vision3_response.json`, copied into
+`../c41_response.json`, attached to `../grain_data.json`, or read directly for the Portra 800
+push and Ektachrome 5294 sibling paths. CineStill 800T's Cs41 curve is read from `c41_response.json`
+for RMS density indexing/local slopes as well as layer fill. Purely reference-only extractions are
+not read by the app.
 
 | File | Contents | Used by renderer? |
 |---|---|---|
-| `manual_curves.json` | Kodak Vision3 50D / 500T / 250D sensitometric curves (raster-traced from embedded H-1 chart bitmaps) and Kodak T-Max 100 characteristic curves (manual visual read) | Vision3 curves feed the grain-response tables in `build_grain_data.py`; T-Max is reference/class context |
+| `manual_curves.json` | Kodak Vision3 50D / 500T / 250D sensitometric curves (raster-traced from embedded H-1 chart bitmaps) and Kodak T-Max 100 characteristic curves (manual visual read) | Vision3 curves are converted by `../build_vision3_response.py` into `../../vision3_response.json` and drive density indexing/local slopes plus the bounded highlight residual for exact VISION3 50D/250D/500T in Layered RMS; T-Max 100 is reference only (the live 7.5 min curve is the vector trace in `reversal_bw_curves.json`) |
 | `fuji_c41_curves.json` | 7 Fujifilm C-41 characteristic curve sets vector-traced by `../extract_fuji_c41.py`: Pro 400H, Pro 160S, Superia 400, Natura 1600, Pro 800Z, Superia 1600, Superia X-TRA 800 | Copied to `c41_response.json`; Layered uses them for layer balance/H&D slope |
 | `fuji_c200_curve.json` | Fuji C200 p. 6 raster trace | Copied to `c41_response.json`; **reproducible** via `../extract_c200_c41.py PDF` |
-| `cinestill_800t_cs41_curve.json` | CineStill 800T official Cs41 panel raster trace | Copied to `c41_response.json`; **reproducible** via `../extract_cinestill_cs41.py IMAGE` |
+| `cinestill_800t_cs41_curve.json` | CineStill 800T official Cs41 panel raster trace | Copied to `c41_response.json`; drives density indexing, local inverse slopes and layer fill for CineStill 800T in Layered RMS (tone/slope in Relative); **reproducible** via `../extract_cinestill_cs41.py IMAGE` |
 | `cinestill_800t_cs2_curve.json` | CineStill 800T official Cs2 (ECN-2) panel raster trace | **Reference only**; compared with Vision3 500T via `../compare_cinestill_cs2.py` |
 | `../c41_response.json` | 15 complete curve sets: the 6 Kodak print stocks, the 7 vector Fujifilm sets, raster-traced Fuji C200, and the official CineStill 800T Cs41 panel | Yes (Layered) |
 | `kodak_portra800_push_curves.json` | Kodak E-4040 p. 4 Portra 800 EI 800 / EI 1600 (Push 1) / EI 3200 (Push 2) curves, vector-traced | **Yes** — Layered selects push 1/2 at positive push and interpolates at half stops |
@@ -42,7 +44,9 @@ Curves used by the renderer are copied into `../c41_response.json`, attached to
   the official 21-step chart image (top-left Cs41, top-right Cs2; 3200 K,
   1/50 s, camera stops −8…+8). Camera stop 0 is the exposure anchor; 49 samples
   from relative log H −2.4. Cs41 central slopes ≈0.59/0.60/0.64 R/G/B (approx.
-  ±0.03 D) and is merged into `c41_response.json`; the script reproduces the
+  ±0.03 D), is merged into `c41_response.json`, and is reused by the
+  sensitometric path for density indexing/local inverse slopes (VISION3 500T H-1
+  granularity/dye table proxy) as well as layer fill. The script reproduces the
   existing entry byte-for-byte. Cs2 is saved as reference-only
   `cinestill_800t_cs2_curve.json`; `../compare_cinestill_cs2.py` reports its
   comparison with Kodak Vision3 500T ECN-2: shift −0.03 stops, RMSE 0.0476 D,
@@ -51,9 +55,14 @@ Curves used by the renderer are copied into `../c41_response.json`, attached to
   proxies.
 - **Vision3 50D/500T/250D:** H-1 charts are embedded bitmaps, traced against
   camera stops −8…+8 and Status M density 0–3. The 50D red curve is dotted and
-  interpolated over gaps. Approx. ±0.02–0.03 D; 0.5-stop samples.
-- **T-Max 100:** manual visual read (±0.05 D) of the 6/7.5/10 min D-76 curves; not
-  a process-matched substitute.
+  interpolated over gaps. Approx. ±0.02–0.03 D; 0.5-stop samples. They are
+  converted by `../build_vision3_response.py` to relative log H (stop 0 = 18%
+  grey) at 0.1 spacing and used for VISION3 Layered RMS density indexing/local
+  slopes and the bounded highlight residual; CineStill 50D/400D proxies keep
+  generic indexing while CineStill 800T uses its own Cs41 curve for indexing.
+- **T-Max 100:** manual visual read (±0.05 D) of the 6/7.5/10 min D-76 curves;
+  not used at runtime (the 7.5 min vector curve in `reversal_bw_curves.json` is
+  live). No time-to-push-stop mapping exists for the other two.
 - **Portra 800 push:** vector-traced from E-4040 p. 4, aligned at zero shift to the
   existing normal curve (RMSE 0.0061 D, max 0.009 D). Relative log H 0 is the
   same gray-card exposure anchor; push curves raise red density at x=0 from
@@ -68,7 +77,9 @@ Curves used by the renderer are copied into `../c41_response.json`, attached to
   `curve(D)/curve(1.4)` is applied above D=1.4 (exact identity at/below 1.4).
   At D=2.0 the factors are roughly 1.26/1.51/2.80 R/G/B. Kodak does not declare
   E100 and 5294 identical, so this is labelled a **sibling proxy**, not an E100
-  measurement, in coverage and provenance.
+  measurement, in coverage and provenance. Do not extend it to E100VS/E200 or
+  other reversal stocks without independent evidence (tested and rejected in
+  `docs/research/validation/unused-data-review.md`).
 - **Reversal and B&W curves (`reversal_bw_curves.json`):**
   `../extract_reversal_bw_curves.py --pdf-dir PDF_DIRECTORY` reads all source PDFs
   and writes 26 entries. Vector charts use the printed tick labels or frame axes

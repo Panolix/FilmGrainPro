@@ -888,6 +888,55 @@ check(
     "CineStill Cs2 reference: implausible central slope",
 )
 
+v3_path = os.path.join(ROOT, "vision3_response.json")
+v3 = read_json(v3_path)
+vision3_names = ("Kodak Vision3 50D", "Kodak Vision3 250D", "Kodak Vision3 500T")
+check(
+    v3.get("schema_version") == 1 and set(v3.get("films", {})) == set(vision3_names),
+    "vision3_response: unexpected schema/stock set",
+)
+for name in vision3_names:
+    record = v3["films"][name]
+    manual = manual_curves[name]["sensitometric_curves"]
+    check(
+        record.get("source") == manual["source"] and record.get("source") in sources,
+        f"vision3_response {name}: source mismatch",
+    )
+    check(
+        record.get("first_log_h") == -2.4
+        and record.get("step_log_h") == 0.1
+        and len(record.get("densities", [])) == 49,
+        f"vision3_response {name}: unexpected log-H grid",
+    )
+    check(
+        len(record.get("min_density", [])) == 3
+        and len(record.get("densities", [[]])[0]) == 3
+        and all(
+            math.isfinite(v) and 0 <= v <= 4 for row in record["densities"] for v in row
+        ),
+        f"vision3_response {name}: non-finite or out-of-range density",
+    )
+    for ch_index, ch in enumerate(("R", "G", "B")):
+        curve_min = min(p[1] for p in manual["curves"][ch])
+        check(
+            abs(record["min_density"][ch_index] - curve_min) < 0.002,
+            f"vision3_response {name}/{ch}: min_density mismatch",
+        )
+        xs = [p[0] for p in manual["curves"][ch]]
+        ys = [p[1] for p in manual["curves"][ch]]
+        for log_h, row in zip((-2.4 + 0.1 * i for i in range(49)), record["densities"]):
+            stop = log_h / math.log10(2.0)
+            stop = max(xs[0], min(xs[-1], stop))
+            for a, b in pairwise(zip(xs, ys, strict=True)):
+                if a[0] <= stop <= b[0]:
+                    t = (stop - a[0]) / (b[0] - a[0])
+                    expected = a[1] + t * (b[1] - a[1])
+                    check(
+                        abs(row[ch_index] - expected) < 0.001,
+                        f"vision3_response {name}/{ch}: sample mismatch at logH {log_h}",
+                    )
+                    break
+
 if errors:
     print(f"Data validation failed with {len(errors)} problem(s):", file=sys.stderr)
     for err in errors:

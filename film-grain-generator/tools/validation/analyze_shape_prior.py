@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from analyze_spatial_prior import aperture_gain_kernel, acf_at_physical, load_log
+from analyze_spatial_prior import aperture_gain_kernel, load_log
 
 HERE = Path(__file__).resolve().parent
 GEN = HERE.parents[1]

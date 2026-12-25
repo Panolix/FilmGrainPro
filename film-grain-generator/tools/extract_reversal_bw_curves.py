@@ -24,7 +24,6 @@ import argparse
 import json
 import math
 import os
-import sys
 
 import numpy as np
 import pymupdf
@@ -1397,7 +1396,6 @@ def finish_entry(spec, channels, method, point_notes=None):
     film = spec["film"]
     iso = spec["iso"]
     is_rev = spec["type"] == "color_rev"
-    chart_key = "rgb" if is_rev else "density"
     # Common chart-log-H grid across channels.
     if is_rev:
         keys = ["red", "green", "blue"]
@@ -1414,18 +1412,17 @@ def finish_entry(spec, channels, method, point_notes=None):
             vals = np.interp(grid, cg, cv)
             raw[k] = vals
             rows.append(vals)
-        if is_rev:
-            gray_log_h = crossing_log_h(grid, raw["green"], REVERSAL_MIDGRAY_D)
-            gray_basis = (
-                "Assumed 18% scene-gray projection reference: the 18% gray card projects "
-                "as 18% transmittance, i.e. D = -log10(0.18) = 0.745 on the green/visual "
-                "curve. That chart log H is treated as the 18% gray exposure. This is a "
-                "tone-mapping anchor assumption, not a film-speed claim; slope is "
-                "normalized at the stock RMS reference density."
-            )
-            chart_at_gray = [
-                round(float(np.interp(gray_log_h, grid, raw[k])), 3) for k in keys
-            ]
+        gray_log_h = crossing_log_h(grid, raw["green"], REVERSAL_MIDGRAY_D)
+        gray_basis = (
+            "Assumed 18% scene-gray projection reference: the 18% gray card projects "
+            "as 18% transmittance, i.e. D = -log10(0.18) = 0.745 on the green/visual "
+            "curve. That chart log H is treated as the 18% gray exposure. This is a "
+            "tone-mapping anchor assumption, not a film-speed claim; slope is "
+            "normalized at the stock RMS reference density."
+        )
+        chart_at_gray = [
+            round(float(np.interp(gray_log_h, grid, raw[k])), 3) for k in keys
+        ]
         data = {
             "rgb": [[round(float(v), 3) for v in row] for row in zip(*rows)],
         }
@@ -1504,8 +1501,6 @@ def save_debug(debug_dir, arr, spec, pts, grid, values, to_lh, to_d):
 
     def y_px(L, D):
         return ybot - (D / spec["dt"]) * (ybot - ytop)
-
-    xleft, xright = min(cols), max(cols)
 
     def x_px(L):
         return cols[0] + (L - spec.get("x0", 0.0)) / 0.5 * spec.get("xstep", 100.0)

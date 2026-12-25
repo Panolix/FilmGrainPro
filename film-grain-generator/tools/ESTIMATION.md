@@ -35,7 +35,11 @@ overlap on supported ECN-2 curves and proxies, or fixed RGB correlation.
 
 **Characteristic-curve and proxy layers** - 15 C-41/ECN-2 mean-density curve sets
 guide Layered layer balance and local H&D slope (six Kodak print stocks, eight
-Fujifilm C-41 stocks including C200, and CineStill 800T Cs41). E-4040 Portra 800
+Fujifilm C-41 stocks including C200, and CineStill 800T Cs41); three VISION3 H-1
+RGB sensitometric curves drive density indexing, per-channel local inverse
+slopes and a bounded highlight residual for exact VISION3 50D/250D/500T in
+Layered RMS, and CineStill 800T's own Cs41 curve does the same for 800T (with
+the VISION3 500T H-1 granularity/dye table as a labelled proxy). E-4040 Portra 800
 Push 1/2 curves are selected at positive push and linearly interpolated at half
 stops. Ektachrome 5294 granularity is an explicitly labelled sibling proxy for
 Ektachrome E100 Layered texture above D≈1.4 (identity at/below 1.4; RMS 8 anchor

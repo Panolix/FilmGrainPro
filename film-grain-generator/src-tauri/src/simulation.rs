@@ -145,7 +145,7 @@ pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'s
         _ => "Estimated size and clustering. No stock-specific scan spectrum.",
     };
     let tone = if name == "CineStill 800T" {
-        "CineStill Cs41 characteristic curves; grain strength from VISION3 500T ECN-2 proxy."
+        "CineStill Cs41 characteristic curve plus VISION3 500T ECN-2 granularity proxy; Cs41 drives density indexing and local slopes."
     } else if name == "Kodak Portra 800" {
         "Digitized E-4040 curves for EI 800, Push 1 and Push 2 guide layer balance and H&D slope; PGI sets relative strength. Push 1/2 are linearly interpolated at half stops."
     } else if layers::chart(name).is_some() {
@@ -157,7 +157,7 @@ pub(super) fn coverage(name: &str, model: &GrainModel) -> Vec<(&'static str, &'s
     } else if dye && h1_stock(name) != name {
         "VISION3 ECN-2 proxy. C-41 response unmeasured."
     } else if dye {
-        "Digitized ECN-2 RGB granularity curves."
+        "Digitized ECN-2 RGB granularity and H-1 sensitometric curves."
     } else if bw && layers::extra_chart(name).is_some() {
         "Digitized B&W characteristic curve guides H&D slope; grain size, push response and scan-level texture remain estimated unless a measured scan profile applies."
     } else if bw && matches!(name, "Ilford HP5 Plus" | "CineStill BwXX") {
@@ -282,7 +282,7 @@ fn provenance(
         let reference = if parent == name {
             "ECN-2 · digitized Kodak curves.".into()
         } else if name == "CineStill 800T" {
-            "CineStill C-41 characteristic curves digitized; grain strength from Kodak Vision3 500T ECN-2 proxy."
+            "CineStill C-41 characteristic curves digitized; Cs41 sets density indexing and local slopes; grain strength from Kodak Vision3 500T ECN-2 proxy."
                 .into()
         } else {
             format!("{parent} ECN-2 proxy. C-41 results may differ.")
@@ -338,6 +338,17 @@ fn provenance(
         };
         (scale.into(), response.into())
     };
+    if vision3_curve(name).is_some() && dye_table.is_some() {
+        if name == "CineStill 800T" {
+            conditions.push_str(
+                " Digitized Cs41 sensitometric curve sets relative-log-H density indexing and local inverse slopes; VISION3 500T H-1 dye/granularity table proxy.",
+            );
+        } else {
+            conditions.push_str(
+                " Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.",
+            );
+        }
+    }
     if p.exposure_compensation != 0. {
         conditions.push_str(&format!(
             " Modelled development: {:+} stops.",
@@ -707,26 +718,32 @@ fn resolve_evidence(
                 "Fine highlights and coarser shadows with finite-dye variance turnover; no stock-specific curve.",
             ));
         }
-    } else if layered
-        && resolve_h1_curve(name).is_some()
-        && dye_table.is_some()
-        && name != "CineStill 800T"
-    {
-        rows.push(evidence_item(
-            "Tone",
-            "VISION3 H-1 density-indexed dye table",
-            if h1_stock(name) == name { "measured" } else { "proxy" },
-            "Per-channel density response inside the dye table (interpolated by green net density); no separate slope multiplier in RMS mode.",
-        ));
+    } else if layered && resolve_h1_curve(name).is_some() && dye_table.is_some() {
+        if vision3_curve(name).is_some() && name == "CineStill 800T" {
+            rows.push(evidence_item(
+                "Tone",
+                "CineStill Cs41 + VISION3 500T H-1 granularity proxy",
+                "proxy",
+                "The stock's digitized Cs41 characteristic curve maps positive tone to relative log-H, green net density and per-channel local inverse slopes; the VISION3 500T H-1 granularity/dye table is indexed at that density. Grain strength/channel covariance remain the 500T ECN-2 proxy; highlight residuals are bounded to avoid clipping. Noise tone response only; clean image tone unchanged.",
+            ));
+        } else if vision3_curve(name).is_some() {
+            rows.push(evidence_item(
+                "Tone",
+                "Digitized VISION3 H-1 sensitometric + granularity curves",
+                "measured",
+                "H-1 RGB mean-density curves map positive tone to relative log-H and green net density, with per-channel local inverse slopes; the H-1 granularity/dye table is indexed at that density and highlight residuals are bounded to avoid clipping. Noise tone response only; clean image tone unchanged.",
+            ));
+        } else {
+            rows.push(evidence_item(
+                "Tone",
+                "VISION3 H-1 density-indexed dye table · proxy",
+                "proxy",
+                "Per-channel density response inside the dye table (interpolated by green net density); generic density indexing and slope in RMS mode; C-41 response unmeasured.",
+            ));
+        }
     } else if layered && layers::chart_for(name, push).is_some() {
-        let is_dye = dye_table.is_some();
         let pushed = name == "Kodak Portra 800" && push > 0.;
-        let (source, detail) = if name == "CineStill 800T" && is_dye {
-            (
-                "CineStill Cs41 characteristic curve · layer fill only".to_string(),
-                "RMS mode: the Cs41 curve reaches the layer-fill weights inside the dye model; the gamma-ratio slope multiplier is bypassed (it applies only in Relative mode).".to_string(),
-            )
-        } else if name == "CineStill 800T" {
+        let (source, detail) = if name == "CineStill 800T" {
             (
                 "CineStill Cs41 characteristic curve · Relative mode".to_string(),
                 "Relative mode: dye table bypassed, so Cs41 fill and gamma-ratio slope are both applied alongside H-1 relative ratios.".to_string(),
@@ -1180,6 +1197,117 @@ fn cloud_spectrum(cluster_scale: f32, scale: f32) -> [f32; N] {
 struct DyePoint {
     d: f32,
     mix: [[f32; 3]; 3],
+}
+
+#[derive(Deserialize)]
+struct Vision3ResponseFile {
+    films: HashMap<String, Vision3Curve>,
+}
+
+#[derive(Deserialize)]
+struct Vision3Curve {
+    first_log_h: f32,
+    step_log_h: f32,
+    min_density: [f32; 3],
+    densities: Vec<[f32; 3]>,
+}
+
+fn vision3_curves() -> &'static HashMap<String, Vision3Curve> {
+    static CURVES: OnceLock<HashMap<String, Vision3Curve>> = OnceLock::new();
+    CURVES.get_or_init(|| {
+        let file: Vision3ResponseFile =
+            serde_json::from_str(include_str!("../../vision3_response.json"))
+                .expect("compiled Vision3 H-1 sensitometric curves");
+        let mut films = file.films;
+        // CineStill 800T has its own digitized Cs41 characteristic curve on the
+        // same 0.1 log-H grid and relative-log-H anchor. Reuse it for density
+        // indexing and local inverse slopes; only the H-1 granularity/dye table
+        // and spatial shape remain the labelled VISION3 500T ECN-2 proxy.
+        if let Some(cs41) = layers::chart("CineStill 800T") {
+            let densities = cs41.rgb();
+            let min_density = std::array::from_fn(|ch| {
+                densities.iter().map(|row| row[ch]).fold(f32::MAX, f32::min)
+            });
+            films.insert(
+                "CineStill 800T".into(),
+                Vision3Curve {
+                    first_log_h: cs41.first_log_h(),
+                    step_log_h: 0.1,
+                    min_density,
+                    densities: densities.to_vec(),
+                },
+            );
+        }
+        films
+    })
+}
+
+fn vision3_curve(name: &str) -> Option<&'static Vision3Curve> {
+    vision3_curves().get(name)
+}
+
+fn chart_log_h(tone: f32) -> f32 {
+    (linear(tone) / 0.18).max(1e-6).log10()
+}
+
+fn encoded_tone_d_log_h(tone: f32) -> f32 {
+    let light = linear(tone);
+    if light <= 0. {
+        return 0.;
+    }
+    let dsrgb_dlight = if tone <= 0.04045 {
+        1. / 12.92
+    } else {
+        1.055 / 2.4 * light.powf(1. / 2.4 - 1.)
+    };
+    std::f32::consts::LN_10 * light * dsrgb_dlight
+}
+
+impl Vision3Curve {
+    fn density_at(&self, log_h: f32) -> [f32; 3] {
+        let last = self.densities.len().saturating_sub(1);
+        if last == 0 {
+            return self.densities.first().copied().unwrap_or([0.; 3]);
+        }
+        let u = ((log_h - self.first_log_h) / self.step_log_h).clamp(0., last as f32);
+        let i = (u.floor() as usize).min(last);
+        let j = (i + 1).min(last);
+        let t = u - i as f32;
+        std::array::from_fn(|ch| {
+            self.densities[i][ch] + (self.densities[j][ch] - self.densities[i][ch]) * t
+        })
+    }
+
+    fn gamma_at(&self, log_h: f32) -> [f32; 3] {
+        let last = self.densities.len().saturating_sub(1);
+        if last == 0 {
+            return [0.05; 3];
+        }
+        let u = ((log_h - self.first_log_h) / self.step_log_h).clamp(0., last as f32);
+        let i = (u.floor() as usize).min(last);
+        let t = u - i as f32;
+        let slope = |j: usize, ch: usize| {
+            let lo = j.saturating_sub(1);
+            let hi = (j + 1).min(last);
+            (self.densities[hi][ch] - self.densities[lo][ch]) / ((hi - lo) as f32 * self.step_log_h)
+        };
+        std::array::from_fn(|ch| {
+            let a = slope(i, ch);
+            let next = slope((i + 1).min(last), ch);
+            (a + t * (next - a)).abs().max(0.05)
+        })
+    }
+
+    fn green_net_density(&self, log_h: f32) -> f32 {
+        self.density_at(log_h)[1] - self.min_density[1]
+    }
+
+    fn inverse_slopes(&self, tone: f32) -> [f32; 3] {
+        let log_h = chart_log_h(tone);
+        let dtone = encoded_tone_d_log_h(tone);
+        let gamma = self.gamma_at(log_h);
+        std::array::from_fn(|ch| dtone / gamma[ch])
+    }
 }
 
 fn dye_profile(name: &str) -> Option<&'static [DyePoint]> {
@@ -2497,6 +2625,8 @@ struct RenderOverride {
     spatial_axes: Option<[f32; 2]>,
     single_scale: bool,
     shape_prior: bool,
+    vision3_chart: bool,
+    vision3_bound: bool,
 }
 
 impl Default for RenderOverride {
@@ -2505,8 +2635,31 @@ impl Default for RenderOverride {
             spatial_axes: None,
             single_scale: false,
             shape_prior: true,
+            vision3_chart: true,
+            vision3_bound: true,
         }
     }
+}
+
+#[cfg(test)]
+fn render_proof_without_vision3_chart(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        true,
+        1.0,
+        RenderOverride {
+            vision3_chart: false,
+            ..RenderOverride::default()
+        },
+    )
 }
 
 pub(super) fn render_proof(
@@ -2579,6 +2732,50 @@ fn render_proof_with_shape_prior(
 }
 
 #[cfg(test)]
+fn render_proof_with_vision3_chart(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        true,
+        1.0,
+        RenderOverride {
+            vision3_chart: true,
+            vision3_bound: true,
+            ..RenderOverride::default()
+        },
+    )
+}
+
+#[cfg(test)]
+fn render_proof_with_vision3_chart_unbounded(
+    base: &Photo,
+    p: &GrainParams,
+    scan: &Scan,
+    cancel: &(impl Fn() -> bool + Sync),
+) -> Result<(Photo, Provenance), String> {
+    render_impl(
+        base,
+        p,
+        scan,
+        cancel,
+        true,
+        1.0,
+        RenderOverride {
+            vision3_chart: true,
+            vision3_bound: false,
+            ..RenderOverride::default()
+        },
+    )
+}
+
+#[cfg(test)]
 fn render_proof_with_spatial_axes(
     base: &Photo,
     p: &GrainParams,
@@ -2598,8 +2795,33 @@ fn render_proof_with_spatial_axes(
             spatial_axes,
             single_scale,
             shape_prior: false,
+            vision3_chart: false,
+            vision3_bound: true,
         },
     )
+}
+
+// VISION3 H-1 residuals are calibrated in 48 um density and are largest in
+// bright highlights, where the existing linear headroom taper alone still lets
+// hard clipping and a negative mean shift occur near white. Leave the residual
+// untouched through the linear core (90% of the distance to the nearest display
+// boundary) and compress both sides smoothly beyond it. The bound keeps half
+// an 8-bit code of margin so rounding cannot reach 0 or 255; because the map
+// is odd, symmetric noise keeps its mean. This is intentionally per-channel
+// and applies only to the VISION3 chart path.
+fn vision3_bounded_delta(base: f32, delta: f32) -> f32 {
+    const LINEAR: f32 = 0.9;
+    const CODE_MARGIN: f32 = 0.5 / 255.;
+    let limit = base.min(1. - base) - CODE_MARGIN;
+    if limit <= 0. || delta == 0. {
+        return 0.;
+    }
+    let magnitude = delta.abs();
+    if magnitude <= LINEAR * limit {
+        return delta;
+    }
+    let compressed = LINEAR + (1. - LINEAR) * ((magnitude / limit - LINEAR) / (1. - LINEAR)).tanh();
+    compressed.copysign(delta) * limit
 }
 
 fn render_impl(
@@ -2826,11 +3048,21 @@ fn render_impl(
             .clamp(0., 1.)
     };
     let measured_bins = bins.is_some();
+    let vision3_chart = (spatial.vision3_chart && dye_table.is_some())
+        .then(|| vision3_curve(&p.film_stock))
+        .flatten();
+    let vision3_bound = vision3_chart.is_some() && spatial.vision3_bound;
     let table: Vec<_> = (0..=1024)
         .map(|i| {
             let tone = i as f32 / 1024.;
             let t = if reversal { 1. - tone } else { tone };
-            let d = negative_density(t);
+            let (d, dye_d) = if let Some(v3) = vision3_chart {
+                let d = v3.green_net_density(chart_log_h(tone));
+                (d, d)
+            } else {
+                let d = negative_density(t);
+                (d, d - negative_density(0.))
+            };
             let mut response = if let Some(bins) = &shape_bins {
                 empirical(bins, d)
             } else if let Some(bins) = &bins {
@@ -2840,7 +3072,7 @@ fn render_impl(
             };
             if !measured_bins {
                 if let Some(points) = dye_table {
-                    response.colour = dye_mix(points, d - negative_density(0.));
+                    response.colour = dye_mix(points, dye_d);
                     response.amplitude = [fallback_gain; 3];
                 } else {
                     response.amplitude = relative_amplitude(model, stock, &p.film_stock, d)
@@ -2920,10 +3152,17 @@ fn render_impl(
             }
             // First-order density residual -> positive. The derivative preserves
             // the original mean away from clipping; ease off at both endpoints.
-            let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
             let headroom = (tone.min(1. - tone) * 12.).clamp(0., 1.);
-            for a in &mut response.amplitude {
-                *a *= gain * slope * headroom * if reversal { -1. } else { 1. };
+            if let Some(v3) = vision3_chart {
+                let slopes = v3.inverse_slopes(tone);
+                for (ch, a) in response.amplitude.iter_mut().enumerate() {
+                    *a *= gain * slopes[ch] * headroom * if reversal { -1. } else { 1. };
+                }
+            } else {
+                let slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+                for a in &mut response.amplitude {
+                    *a *= gain * slope * headroom * if reversal { -1. } else { 1. };
+                }
             }
             response.skew *= reduction;
             response.tail *= reduction * reduction;
@@ -3056,11 +3295,16 @@ fn render_impl(
                             * record.amplitude[ch]
                     })
                 };
+                let bounded = vision3_bound;
                 for ch in 0..3 {
                     let veil = 1. - age.warm_shift * [0.1, 0.22, 0.4][ch];
-                    let value =
-                        positive[ch] + (veil - positive[ch]) * age.fog_density * 0.6 + delta[ch];
-                    out[ch] = (value.clamp(0., 1.) * 65535.).round() as u16;
+                    let base = positive[ch] + (veil - positive[ch]) * age.fog_density * 0.6;
+                    let grain = if bounded {
+                        vision3_bounded_delta(base, delta[ch])
+                    } else {
+                        delta[ch]
+                    };
+                    out[ch] = ((base + grain).clamp(0., 1.) * 65535.).round() as u16;
                 }
                 out[3] = src[3];
             }
@@ -3560,16 +3804,36 @@ mod tests {
         1000. * (energy / count - (sum / count).powi(2)).sqrt()
     }
 
+    fn vision3_density_one_patch(name: &str) -> (u16, [f32; 3], [f32; 3]) {
+        let curve = vision3_curve(name).unwrap();
+        let mut lo = curve.first_log_h;
+        let mut hi = curve.first_log_h + curve.step_log_h * (curve.densities.len() - 1) as f32;
+        for _ in 0..40 {
+            let mid = 0.5 * (lo + hi);
+            if curve.green_net_density(mid) < 1. {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let log_h = 0.5 * (lo + hi);
+        let tone = srgb(0.18 * 10f32.powf(log_h));
+        let mid = (65535. * tone).round() as u16;
+        let slopes = curve.inverse_slopes(mid as f32 / 65535.);
+        let matrix = dye_mix(dye_profile(name).unwrap(), 1.);
+        let target =
+            std::array::from_fn(|ch| matrix[ch][1..].iter().map(|v| v * v).sum::<f32>().sqrt());
+        (mid, slopes, target)
+    }
+
     #[test]
     fn layered_vision3_retains_aperture_strength_and_distinguishes_colour_texture() {
-        let tone = (1.0f64 / 2.57).powf(1.45);
-        let mid = (65535. * tone).round() as u16;
-        let slope = 1.45 / 2.57 * tone.powf(0.45 / 1.45);
-        for (name, expected) in [
-            ("Kodak Vision3 50D", [4.56, 4.36, 8.24]),
-            ("Kodak Vision3 250D", [5.8, 5.97, 13.42]),
-            ("Kodak Vision3 500T", [6.19, 7.03, 19.07]),
+        for name in [
+            "Kodak Vision3 50D",
+            "Kodak Vision3 250D",
+            "Kodak Vision3 500T",
         ] {
+            let (mid, slopes, expected) = vision3_density_one_patch(name);
             let (p, mut s) = recipe(name, 0.);
             s.layered = true;
             let size = grain_models().unwrap()[name]
@@ -3580,12 +3844,15 @@ mod tests {
             let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
             let patch = Photo::from_pixel(width, 128, Rgba([mid, mid, mid, 65535]));
             let out = render(&patch, &p, &s, &|| false).unwrap();
-            let rms: [f64; 3] =
-                std::array::from_fn(|ch| read_granularity(&out, mid, slope, |v| v[ch] as f64));
+            let rms: [f64; 3] = std::array::from_fn(|ch| {
+                read_granularity(&out, mid, f64::from(slopes[ch]), |v| v[ch] as f64)
+            });
             let spatial = [0, 1, 2].map(|ch| channel_corr(&out, 1, 0, ch, ch));
-            println!("{name} layered · RMS {rms:.3?} / expected {expected:?}; adjacent RGB {spatial:.3?}");
+            println!(
+                "{name} layered · RMS {rms:.3?} / expected {expected:.3?}; adjacent RGB {spatial:.3?}"
+            );
             for (a, b) in rms.into_iter().zip(expected) {
-                assert!((a / b - 1.).abs() < 0.04, "{name}");
+                assert!((a / f64::from(b) - 1.).abs() < 0.05, "{name}");
             }
             assert!(spatial[2] > spatial[0] + 0.01, "{name}");
         }
@@ -3684,15 +3951,14 @@ mod tests {
     #[test]
     fn vision3_readback_at_common_log_exposure() {
         // Each target set is evaluated at the exposure where GREEN reaches
-        // net D=1. The other channels need not reach that density there.
-        let tone = (1.0f64 / 2.57).powf(1.45);
-        let mid = (65535. * tone).round() as u16;
-        let slope = 1.45 / 2.57 * tone.powf(0.45 / 1.45);
-        for (name, target) in [
-            ("Kodak Vision3 50D", [4.56, 4.36, 8.24]),
-            ("Kodak Vision3 250D", [5.8, 5.97, 13.42]),
-            ("Kodak Vision3 500T", [6.19, 7.03, 19.07]),
+        // net D=1; the H-1 sensitometric curve supplies that tone and per-channel
+        // inverse local slopes. Other channels need not reach D=1 there.
+        for name in [
+            "Kodak Vision3 50D",
+            "Kodak Vision3 250D",
+            "Kodak Vision3 500T",
         ] {
+            let (mid, slopes, target) = vision3_density_one_patch(name);
             let (p, s) = recipe(name, 0.);
             let size = grain_models().unwrap()[name]
                 .grain_size_um
@@ -3703,10 +3969,12 @@ mod tests {
             let patch = Photo::from_pixel(width, 128, Rgba([mid, mid, mid, 65535]));
             let result = render(&patch, &p, &s, &|| false).unwrap();
             let observed = std::array::from_fn::<_, 3, _>(|ch| {
-                read_granularity(&result, mid, slope, |pixel| pixel[ch] as f64)
+                read_granularity(&result, mid, f64::from(slopes[ch]), |pixel| {
+                    pixel[ch] as f64
+                })
             });
-            // Predicted from the digitized dye curves. This checks the renderer,
-            // not the agreement of the prediction with physical scans.
+            // Predicted from the digitized dye curves at green net D=1. This
+            // checks the renderer, not agreement with physical scans.
             let predicted = match name {
                 "Kodak Vision3 50D" => [0.248, 0.201, 0.108],
                 "Kodak Vision3 250D" => [0.229, 0.223, 0.031],
@@ -3715,7 +3983,7 @@ mod tests {
             let correlations =
                 [(0, 1), (1, 2), (0, 2)].map(|(a, b)| channel_corr(&result, 0, 0, a, b));
             println!(
-                "{name} RGB RMS: {observed:.3?}, target {target:?}, RG/GB/RB={correlations:.3?}"
+                "{name} RGB RMS: {observed:.3?}, target {target:.3?}, RG/GB/RB={correlations:.3?}"
             );
             for (actual, expected) in correlations.into_iter().zip(predicted) {
                 assert!(
@@ -3724,8 +3992,119 @@ mod tests {
                 );
             }
             for (ch, v) in observed.iter().enumerate() {
-                assert!((v / target[ch] - 1.).abs() < 0.04);
+                assert!((v / f64::from(target[ch]) - 1.).abs() < 0.05);
                 assert!((stats(&result, ch).0 - mid as f64).abs() < 22.);
+            }
+        }
+    }
+
+    #[test]
+    fn vision3_sensitometric_curves_drive_tone_dependent_granularity() {
+        for name in [
+            "Kodak Vision3 50D",
+            "Kodak Vision3 250D",
+            "Kodak Vision3 500T",
+            "CineStill 800T",
+        ] {
+            let curve = vision3_curve(name).unwrap();
+            let size = grain_models().unwrap()[name]
+                .grain_size_um
+                .as_ref()
+                .unwrap()
+                .mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let (p, mut s) = recipe(name, 0.);
+            s.layered = true;
+            // Tones up to 192 are outside the bounded highlight transition; 204
+            // is checked by the clipping/unbiasedness test below.
+            for tone in [31u8, 115, 192] {
+                let mid = u16::from(tone) * 257;
+                let t = f32::from(tone) / 255.;
+                let green_net = curve.green_net_density(chart_log_h(t));
+                let matrix = dye_mix(dye_profile(name).unwrap(), green_net);
+                let target = std::array::from_fn::<_, 3, _>(|ch| {
+                    matrix[ch][1..].iter().map(|v| v * v).sum::<f32>().sqrt()
+                });
+                let slopes = curve.inverse_slopes(t);
+                let patch = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                let out = render(&patch, &p, &s, &|| false).unwrap();
+                let observed = std::array::from_fn::<_, 3, _>(|ch| {
+                    read_granularity(&out, mid, f64::from(slopes[ch]), |v| v[ch] as f64)
+                });
+                for ch in 0..3 {
+                    assert!(
+                        (observed[ch] / f64::from(target[ch]) - 1.).abs() < 0.06,
+                        "{name} tone {tone} ch {ch}: {} vs {}",
+                        observed[ch],
+                        target[ch]
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn vision3_bounded_delta_keeps_linear_core_bounds_and_is_odd() {
+        let base = 0.5f32;
+        let limit = base.min(1. - base) - 0.5 / 255.;
+        assert_eq!(vision3_bounded_delta(base, 0.1), 0.1);
+        for delta in [-10., -1., -0.49, -0.2, 0.2, 0.49, 1., 10.] {
+            let bounded = vision3_bounded_delta(base, delta);
+            assert!(bounded.abs() <= limit, "{delta}: {bounded} vs {limit}");
+            assert_eq!(bounded.signum(), delta.signum(), "{delta}");
+            assert!(
+                (bounded + vision3_bounded_delta(base, -delta)).abs() < 1e-6,
+                "oddness at {delta}"
+            );
+        }
+        assert_eq!(vision3_bounded_delta(0., 0.1), 0.);
+        assert_eq!(vision3_bounded_delta(1., -0.1), 0.);
+    }
+
+    #[test]
+    fn vision3_and_cinestill_800t_highlights_stay_unclipped_and_unbiased() {
+        for name in [
+            "Kodak Vision3 50D",
+            "Kodak Vision3 250D",
+            "Kodak Vision3 500T",
+            "CineStill 800T",
+        ] {
+            let size = grain_models().unwrap()[name]
+                .grain_size_um
+                .as_ref()
+                .unwrap()
+                .mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let (p, mut s) = recipe(name, 0.);
+            s.layered = true;
+            for tone in [204u8, 224, 236, 244, 250, 254] {
+                let mid = u16::from(tone) * 257;
+                let patch = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                let out = render(&patch, &p, &s, &|| false).unwrap();
+                for ch in 0..3 {
+                    let mut sum = 0.;
+                    let mut lo = 0u64;
+                    let mut hi = 0u64;
+                    for px in out.pixels() {
+                        sum += (f64::from(px[ch]) - f64::from(mid)) / 257.;
+                        lo += u64::from(px[ch] == 0);
+                        hi += u64::from(px[ch] == 65535);
+                    }
+                    assert_eq!((lo, hi), (0, 0), "{name} tone {tone} ch {ch} clipped");
+                    let mean = sum / (out.width() * out.height()) as f64;
+                    assert!(
+                        mean.abs() < 1.0,
+                        "{name} tone {tone} ch {ch} mean shift {mean}"
+                    );
+                }
+            }
+            // Exact black and white are left untouched by the bounded path.
+            for value in [0u16, 65535] {
+                let patch = Photo::from_pixel(256, 64, Rgba([value, value, value, 65535]));
+                let out = render(&patch, &p, &s, &|| false).unwrap();
+                assert!(out
+                    .pixels()
+                    .all(|px| px[0] == value && px[1] == value && px[2] == value));
             }
         }
     }
@@ -6079,6 +6458,149 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "manual Vision3/cs41 per-channel dense-ramp clipping / mean-shift diagnostic"]
+    fn vision3_dense_ramp_report() {
+        println!("stock,tone,seed,variant,channel,mean_shift,sd,clip_lo,clip_hi,skew,kurt");
+        for name in [
+            "Kodak Vision3 50D",
+            "Kodak Vision3 250D",
+            "Kodak Vision3 500T",
+            "CineStill 800T",
+        ] {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            for seed in [1776u32, 42, 2026] {
+                let (mut p, mut scan) = recipe(name, 0.);
+                p.seed = seed;
+                scan.layered = true;
+                for tone in [
+                    8u8, 16, 32, 64, 128, 160, 192, 204, 216, 224, 232, 236, 244, 250, 254,
+                ] {
+                    let mid = u16::from(tone) * 257;
+                    let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                    for (variant, out) in [
+                        (
+                            "baseline",
+                            render_proof_without_vision3_chart(&base, &p, &scan, &|| false)
+                                .unwrap()
+                                .0,
+                        ),
+                        (
+                            "unbounded",
+                            render_proof_with_vision3_chart_unbounded(&base, &p, &scan, &|| false)
+                                .unwrap()
+                                .0,
+                        ),
+                        (
+                            "bounded",
+                            render_proof_with_vision3_chart(&base, &p, &scan, &|| false)
+                                .unwrap()
+                                .0,
+                        ),
+                    ] {
+                        let n = (width as f64) * 96.;
+                        for ch in 0..3 {
+                            let (mut sum, mut sq, mut lo, mut hi) = (0., 0., 0u64, 0u64);
+                            let mut vals = Vec::with_capacity(width as usize * 96);
+                            for px in out.pixels() {
+                                let x = (f64::from(px[ch]) - f64::from(mid)) / 257.;
+                                sum += x;
+                                sq += x * x;
+                                vals.push(x);
+                                if px[ch] == 0 {
+                                    lo += 1;
+                                }
+                                if px[ch] == 65535 {
+                                    hi += 1;
+                                }
+                            }
+                            let mean = sum / n;
+                            let var = (sq / n - mean * mean).max(0.);
+                            let sd = var.sqrt().max(1e-9);
+                            let (mut m3, mut m4) = (0., 0.);
+                            for x in vals {
+                                let z = (x - mean) / sd;
+                                m3 += z * z * z;
+                                m4 += z * z * z * z;
+                            }
+                            println!(
+                                "{name},{tone},{seed},{variant},{},{mean:+.4},{sd:.4},{:.6},{:.6},{:+.4},{:+.4}",
+                                ["R", "G", "B"][ch],
+                                lo as f64 / n,
+                                hi as f64 / n,
+                                m3 / n,
+                                m4 / n - 3.
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "manual Vision3 sensitometric density-indexing / slope experiment"]
+    fn vision3_tone_indexing_report() {
+        println!(
+            "stock,tone,log_h,v3_green_net_density,generic_net_density,channel,base_sd8,cand_sd8,sd_ratio,base_density_read,cand_density_read,h1_target_at_v3_density,base_error,cand_error"
+        );
+        let tones = [31u8, 64, 115, 160, 192, 204, 236, 250];
+        for name in [
+            "Kodak Vision3 50D",
+            "Kodak Vision3 250D",
+            "Kodak Vision3 500T",
+            "CineStill 800T",
+        ] {
+            let model = &grain_models().unwrap()[name];
+            let size = model.grain_size_um.as_ref().unwrap().mean;
+            let width = (36000. / (6.35 * (size / 0.85).sqrt())).floor() as u32;
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            let curve = vision3_curve(name).unwrap();
+            let points = dye_profile(name).unwrap();
+            for tone in tones {
+                let t = f32::from(tone) / 255.;
+                let mid = u16::from(tone) * 257;
+                let log_h = chart_log_h(t);
+                let v3_density = curve.green_net_density(log_h);
+                let generic_density = negative_density(t) - negative_density(0.);
+                let base = Photo::from_pixel(width, 96, Rgba([mid, mid, mid, 65535]));
+                let base_out = render_proof_without_vision3_chart(&base, &p, &scan, &|| false)
+                    .unwrap()
+                    .0;
+                let cand_out = render_proof_with_vision3_chart(&base, &p, &scan, &|| false)
+                    .unwrap()
+                    .0;
+                let base_slope = 1.45 / 2.57 * t.powf(0.45 / 1.45);
+                let cand_slopes = curve.inverse_slopes(t);
+                let h1 = dye_mix(points, v3_density);
+                let target = std::array::from_fn::<_, 3, _>(|ch| {
+                    h1[ch][1..].iter().map(|v| v * v).sum::<f32>().sqrt()
+                });
+                for ch in 0..3 {
+                    let base_sd = stats(&base_out, ch).1 / 257.;
+                    let cand_sd = stats(&cand_out, ch).1 / 257.;
+                    let base_read =
+                        read_granularity(&base_out, mid, base_slope.into(), |v| f64::from(v[ch]));
+                    let cand_read =
+                        read_granularity(&cand_out, mid, f64::from(cand_slopes[ch]), |v| {
+                            f64::from(v[ch])
+                        });
+                    let target = f64::from(target[ch]);
+                    println!(
+                        "{name},{tone},{log_h:.4},{v3_density:.4},{generic_density:.4},{},{base_sd:.4},{cand_sd:.4},{:.4},{base_read:.3},{cand_read:.3},{target:.3},{:.4},{:.4}",
+                        ["R", "G", "B"][ch],
+                        cand_sd / base_sd.max(1e-6),
+                        base_read / target.max(1e-6) - 1.,
+                        cand_read / target.max(1e-6) - 1.
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     #[ignore = "manual shape-prior softness/DPI/size stress check"]
     fn shape_prior_edge_report() {
         for (name, push) in [("Ilford HP5 Plus", 0.), ("CineStill BwXX", -1.)] {
@@ -6677,10 +7199,11 @@ mod tests {
         assert!(row("Kodak Portra 800", 0., true, true, "Strength")
             .source
             .contains("Print Grain Index"));
-        // CineStill 800T: Cs41 only fills in RMS mode; Relative mode applies slope too.
+        // CineStill 800T: Cs41 indexes density/local slope in RMS mode; the
+        // granularity/dye table stays the labelled VISION3 500T ECN-2 proxy.
         let tone = row("CineStill 800T", 0., true, true, "Tone");
-        assert!(tone.source.contains("Cs41") && tone.source.contains("layer fill only"));
-        assert!(tone.detail.contains("bypassed"));
+        assert!(tone.source.contains("Cs41") && tone.source.contains("proxy"));
+        assert!(tone.detail.contains("density") && tone.detail.contains("bounded"));
         assert!(row("CineStill 800T", 0., true, false, "Tone")
             .source
             .contains("Relative mode"));

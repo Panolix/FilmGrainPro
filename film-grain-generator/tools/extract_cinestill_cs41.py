@@ -17,6 +17,7 @@ curves.
 Raster masks follow the red/green/blue curve ink. Legend/text artifacts are
 excluded by density and x-position filters. Accuracy is approximately +/-0.03 D.
 """
+
 import json
 import math
 import os
@@ -83,7 +84,10 @@ def cs41_entry(rgb, anchor_index):
     anchor_red = rgb[anchor_index][0]
     return {
         "source": "cinestill_c41_curves",
-        "red_gray_range": [round(anchor_red - 0.0001, 4), round(anchor_red + 0.0001, 4)],
+        "red_gray_range": [
+            round(anchor_red - 0.0001, 4),
+            round(anchor_red + 0.0001, 4),
+        ],
         "first_log_h": -2.4,
         "rgb": rgb,
         "anchor_log_h": -1.535,
@@ -108,7 +112,10 @@ def cs2_entry(rgb, anchor_index):
         "process": "CineStill Cs2 (ECN-2); 3200 K tungsten, 1/50 s, 21-step chart",
         "first_log_h": -2.4,
         "anchor_log_h": -1.535,
-        "red_gray_range": [round(anchor_red - 0.0001, 4), round(anchor_red + 0.0001, 4)],
+        "red_gray_range": [
+            round(anchor_red - 0.0001, 4),
+            round(anchor_red + 0.0001, 4),
+        ],
         "anchor_basis": (
             "Raster-digitized top-right Cs2 panel of the same CineStill 21-step chart; "
             "camera-stop 0 / DlogH Ref -1.535 used as anchor for comparison."
@@ -124,7 +131,7 @@ def cs2_entry(rgb, anchor_index):
 
 def main(image_path):
     image = np.array(Image.open(image_path).convert("RGB"))
-    curves_cs41, rgb_cs41, anchor_cs41 = extract_panel(
+    _curves_cs41, rgb_cs41, anchor_cs41 = extract_panel(
         image, FRAME, x_legend=380, y_legend_cut=430
     )
     print(f"Cs41: anchor row {rgb_cs41[anchor_cs41]}, samples {len(rgb_cs41)}")

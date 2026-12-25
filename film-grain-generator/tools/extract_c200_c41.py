@@ -16,6 +16,7 @@ The 18% gray-card anchor is assumed at red density 0.85 (Fujifilm's published
 Superia X-TRA 400 gray-card range is 0.75-0.95; the C200 sheet gives no numeric
 gray-card density). Accuracy is approximately +/-0.02-0.05 D.
 """
+
 import io
 import json
 import math
@@ -66,7 +67,11 @@ def candidates(gray, x):
     for start, prev in runs:
         thickness = prev - start + 1
         center = (start + prev) / 2
-        if 5 <= thickness <= 25 and np.min(np.abs(center - GRID_ROWS)) > 5 and np.min(np.abs(x - GRID_COLS)) > 5:
+        if (
+            5 <= thickness <= 25
+            and np.min(np.abs(center - GRID_ROWS)) > 5
+            and np.min(np.abs(x - GRID_COLS)) > 5
+        ):
             density = (YB - center) / (YB - YT) * 4.0
             if -0.02 <= density <= 3.2:
                 out.append(density)
@@ -78,9 +83,36 @@ def trace(gray):
     # spline; all final samples are fitted to actual dark pixels in the PDF
     # bitmap. They are not stored as data.
     coarse = {
-        "red": [(-3.58, 0.14), (-3.0, 0.15), (-2.4, 0.32), (-2.0, 0.50), (-1.6, 0.73), (-1.0, 1.04), (-0.4, 1.45), (0.15, 1.79)],
-        "green": [(-3.58, 0.43), (-3.0, 0.45), (-2.4, 0.60), (-2.0, 0.83), (-1.6, 1.08), (-1.0, 1.42), (-0.4, 1.83), (0.15, 2.23)],
-        "blue": [(-3.58, 0.73), (-3.0, 0.77), (-2.4, 0.91), (-2.0, 1.18), (-1.6, 1.44), (-1.0, 1.79), (-0.4, 2.20), (0.15, 2.60)],
+        "red": [
+            (-3.58, 0.14),
+            (-3.0, 0.15),
+            (-2.4, 0.32),
+            (-2.0, 0.50),
+            (-1.6, 0.73),
+            (-1.0, 1.04),
+            (-0.4, 1.45),
+            (0.15, 1.79),
+        ],
+        "green": [
+            (-3.58, 0.43),
+            (-3.0, 0.45),
+            (-2.4, 0.60),
+            (-2.0, 0.83),
+            (-1.6, 1.08),
+            (-1.0, 1.42),
+            (-0.4, 1.83),
+            (0.15, 2.23),
+        ],
+        "blue": [
+            (-3.58, 0.73),
+            (-3.0, 0.77),
+            (-2.4, 0.91),
+            (-2.0, 1.18),
+            (-1.6, 1.44),
+            (-1.0, 1.79),
+            (-0.4, 2.20),
+            (0.15, 2.60),
+        ],
     }
     result = {}
     for name, prior_points in coarse.items():
@@ -91,15 +123,21 @@ def trace(gray):
             log_h = -4 + (x - XL) / (XR - XL) * 4.5
             if log_h < -3.58 or log_h > 0.15:
                 continue
+            seed_density = float(np.asarray(seed(log_h)).item())
             for density in candidates(gray, x):
-                if abs(density - float(seed(log_h))) < 0.07:
+                if abs(density - seed_density) < 0.07:
                     detections.append((log_h, density))
         detections = np.array(detections)
+        fit = seed
         for _ in range(3):
-            fit = UnivariateSpline(detections[:, 0], detections[:, 1], k=4, s=len(detections) * 0.0004)
+            fit = UnivariateSpline(
+                detections[:, 0], detections[:, 1], k=4, s=len(detections) * 0.0004
+            )
             residual = detections[:, 1] - fit(detections[:, 0])
             detections = detections[np.abs(residual) < 0.06]
-        print(f"{name}: {len(detections)} detections from {detections[:, 0].min():.2f} to {detections[:, 0].max():.2f}")
+        print(
+            f"{name}: {len(detections)} detections from {detections[:, 0].min():.2f} to {detections[:, 0].max():.2f}"
+        )
         xs = np.arange(-3.55, 0.16, 0.05)
         result[name] = (xs, fit(xs))
     return result

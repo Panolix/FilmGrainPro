@@ -47,10 +47,10 @@ prov	layered_rms_push0	CineStill 50D	48 µm RGB RMS curves	Modelled layers · dy
 prov	layered_rms_push+2	CineStill 50D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	Kodak Vision3 50D ECN-2 proxy. C-41 results may differ. Modelled development: +2 stops. Estimated color-dependent halation.
 prov	layered_relative_push0	CineStill 50D	Relative RGB curve ratios	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	Kodak Vision3 50D ECN-2 proxy. C-41 results may differ. Estimated color-dependent halation.
 prov	classic_rms_push0	CineStill 50D	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	Kodak Vision3 50D ECN-2 proxy. C-41 results may differ.
-prov	layered_rms_push0	CineStill 800T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	CineStill C-41 characteristic curves digitized; grain strength from Kodak Vision3 500T ECN-2 proxy. Estimated color-dependent halation.
-prov	layered_rms_push+2	CineStill 800T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	CineStill C-41 characteristic curves digitized; grain strength from Kodak Vision3 500T ECN-2 proxy. Modelled development: +2 stops. Estimated color-dependent halation.
-prov	layered_relative_push0	CineStill 800T	Relative RGB curve ratios	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	CineStill C-41 characteristic curves digitized; grain strength from Kodak Vision3 500T ECN-2 proxy. Estimated color-dependent halation.
-prov	classic_rms_push0	CineStill 800T	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	CineStill C-41 characteristic curves digitized; grain strength from Kodak Vision3 500T ECN-2 proxy.
+prov	layered_rms_push0	CineStill 800T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	CineStill C-41 characteristic curves digitized; Cs41 sets density indexing and local slopes; grain strength from Kodak Vision3 500T ECN-2 proxy. Digitized Cs41 sensitometric curve sets relative-log-H density indexing and local inverse slopes; VISION3 500T H-1 dye/granularity table proxy. Estimated color-dependent halation.
+prov	layered_rms_push+2	CineStill 800T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	CineStill C-41 characteristic curves digitized; Cs41 sets density indexing and local slopes; grain strength from Kodak Vision3 500T ECN-2 proxy. Digitized Cs41 sensitometric curve sets relative-log-H density indexing and local inverse slopes; VISION3 500T H-1 dye/granularity table proxy. Modelled development: +2 stops. Estimated color-dependent halation.
+prov	layered_relative_push0	CineStill 800T	Relative RGB curve ratios	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	CineStill C-41 characteristic curves digitized; Cs41 sets density indexing and local slopes; grain strength from Kodak Vision3 500T ECN-2 proxy. Estimated color-dependent halation.
+prov	classic_rms_push0	CineStill 800T	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	CineStill C-41 characteristic curves digitized; Cs41 sets density indexing and local slopes; grain strength from Kodak Vision3 500T ECN-2 proxy. Digitized Cs41 sensitometric curve sets relative-log-H density indexing and local inverse slopes; VISION3 500T H-1 dye/granularity table proxy.
 prov	layered_rms_push0	CineStill BwXX	Measured · Double-X EI 250	Fitted to measured scan spectra	Neutral grain	4000 dpi · 124 frames, single pass. Developer unspecified.
 prov	layered_rms_push+2	CineStill BwXX	Measured · Double-X EI 1000 (+2)	Fitted to measured scan spectra	Neutral grain	4000 dpi · 37 frames, three passes. Push and scanner softness cannot be separated. Developer unspecified.
 prov	layered_relative_push0	CineStill BwXX	Measured · Double-X EI 250	Fitted to measured scan spectra	Neutral grain	4000 dpi · 124 frames, single pass. Developer unspecified.
@@ -215,18 +215,18 @@ prov	layered_rms_push0	Kodak UltraMax 400	Relative · Print Grain Index	Modelled
 prov	layered_rms_push+2	Kodak UltraMax 400	Relative · Print Grain Index	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	Digitized C-41 curves available for layered texture. Grain response estimated. Modelled development: +2 stops.
 prov	layered_relative_push0	Kodak UltraMax 400	Relative · Print Grain Index	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	Digitized C-41 curves available for layered texture. Grain response estimated.
 prov	classic_rms_push0	Kodak UltraMax 400	Relative · Print Grain Index	Modelled dye clouds and clusters	Assumed RGB correlation (0.64)	Digitized C-41 curves available for layered texture. Grain response estimated.
-prov	layered_rms_push0	Kodak Vision3 250D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves.
-prov	layered_rms_push+2	Kodak Vision3 250D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Modelled development: +2 stops.
+prov	layered_rms_push0	Kodak Vision3 250D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.
+prov	layered_rms_push+2	Kodak Vision3 250D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes. Modelled development: +2 stops.
 prov	layered_relative_push0	Kodak Vision3 250D	Relative RGB curve ratios	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	ECN-2 · digitized Kodak curves.
-prov	classic_rms_push0	Kodak Vision3 250D	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves.
-prov	layered_rms_push0	Kodak Vision3 500T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves.
-prov	layered_rms_push+2	Kodak Vision3 500T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Modelled development: +2 stops.
+prov	classic_rms_push0	Kodak Vision3 250D	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.
+prov	layered_rms_push0	Kodak Vision3 500T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.
+prov	layered_rms_push+2	Kodak Vision3 500T	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes. Modelled development: +2 stops.
 prov	layered_relative_push0	Kodak Vision3 500T	Relative RGB curve ratios	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	ECN-2 · digitized Kodak curves.
-prov	classic_rms_push0	Kodak Vision3 500T	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves.
-prov	layered_rms_push0	Kodak Vision3 50D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves.
-prov	layered_rms_push+2	Kodak Vision3 50D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Modelled development: +2 stops.
+prov	classic_rms_push0	Kodak Vision3 500T	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.
+prov	layered_rms_push0	Kodak Vision3 50D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.
+prov	layered_rms_push+2	Kodak Vision3 50D	48 µm RGB RMS curves	Modelled layers · dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes. Modelled development: +2 stops.
 prov	layered_relative_push0	Kodak Vision3 50D	Relative RGB curve ratios	Modelled layers · dye clouds and clusters	Estimated RGB mixing and channel textures	ECN-2 · digitized Kodak curves.
-prov	classic_rms_push0	Kodak Vision3 50D	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves.
+prov	classic_rms_push0	Kodak Vision3 50D	48 µm RGB RMS curves	Modelled dye clouds and clusters	Calculated dye overlap	ECN-2 · digitized Kodak curves. Digitized H-1 sensitometric curves set relative-log-H density indexing and local inverse slopes.
 provdev	layered_rms_dev_push0	Ilford Delta 100	D-76	D-76 · 48 µm equivalent RMS 8.7	Modelled fine, medium and coarse silver grain	Neutral grain	Schmidt microscope fit · D=1 assumed gross. Modelled tone response. Tone slope follows digitized Ilford Delta 100 ILFOTEC HC characteristic curve (raster) (local H&D slope, normalized at the RMS reference density).
 provdev	layered_rms_dev_push+2	Ilford Delta 100	D-76	D-76 study baseline · 48 µm equivalent RMS 8.7	Modelled fine, medium and coarse silver grain	Neutral grain	Schmidt microscope fit · D=1 assumed gross. Stock default replaces the estimated Film Simulation RMS anchor; push/pull and tone response remain modelled. Modelled development: +2 stops. Tone slope follows digitized Ilford Delta 100 ILFOTEC HC characteristic curve (raster) (local H&D slope, normalized at the RMS reference density).
 provdev	layered_relative_dev_push0	Ilford Delta 100	D-76	Relative stock scale	Modelled fine, medium and coarse silver grain	Neutral grain	Digitized H&D characteristic curve available for layered texture. Grain response estimated. Tone slope follows digitized Ilford Delta 100 ILFOTEC HC characteristic curve (raster) (local H&D slope, normalized at the RMS reference density).
@@ -437,7 +437,7 @@ coverage	CineStill 50D	Texture	Estimated size and clustering. No stock-specific 
 coverage	CineStill 50D	RGB	Calculated dye overlap. Scan covariance unverified.
 coverage	CineStill 50D	Halation	Modelled red scatter. No measured halo profile.
 coverage	CineStill 50D	Development	Documented exposure range. Grain change outside scan profiles modelled.
-coverage	CineStill 800T	Tone	CineStill Cs41 characteristic curves; grain strength from VISION3 500T ECN-2 proxy.
+coverage	CineStill 800T	Tone	CineStill Cs41 characteristic curve plus VISION3 500T ECN-2 granularity proxy; Cs41 drives density indexing and local slopes.
 coverage	CineStill 800T	Texture	Estimated size and clustering. No stock-specific scan spectrum.
 coverage	CineStill 800T	RGB	Calculated dye overlap. Scan covariance unverified.
 coverage	CineStill 800T	Halation	Modelled red scatter. No measured halo profile.
@@ -619,17 +619,17 @@ coverage	Kodak UltraMax 400	Texture	Estimated size and clustering. No stock-spec
 coverage	Kodak UltraMax 400	RGB	Estimated channel mixing and spatial differences.
 coverage	Kodak UltraMax 400	Halation	Suppression assumed. Residual scatter unmeasured.
 coverage	Kodak UltraMax 400	Development	Estimated from film class.
-coverage	Kodak Vision3 250D	Tone	Digitized ECN-2 RGB granularity curves.
+coverage	Kodak Vision3 250D	Tone	Digitized ECN-2 RGB granularity and H-1 sensitometric curves.
 coverage	Kodak Vision3 250D	Texture	Estimated size and clustering. No stock-specific scan spectrum.
 coverage	Kodak Vision3 250D	RGB	Calculated dye overlap. Scan covariance unverified.
 coverage	Kodak Vision3 250D	Halation	Suppression assumed. Residual scatter unmeasured.
 coverage	Kodak Vision3 250D	Development	Estimated from film class.
-coverage	Kodak Vision3 500T	Tone	Digitized ECN-2 RGB granularity curves.
+coverage	Kodak Vision3 500T	Tone	Digitized ECN-2 RGB granularity and H-1 sensitometric curves.
 coverage	Kodak Vision3 500T	Texture	Estimated size and clustering. No stock-specific scan spectrum.
 coverage	Kodak Vision3 500T	RGB	Calculated dye overlap. Scan covariance unverified.
 coverage	Kodak Vision3 500T	Halation	Suppression assumed. Residual scatter unmeasured.
 coverage	Kodak Vision3 500T	Development	Estimated from film class.
-coverage	Kodak Vision3 50D	Tone	Digitized ECN-2 RGB granularity curves.
+coverage	Kodak Vision3 50D	Tone	Digitized ECN-2 RGB granularity and H-1 sensitometric curves.
 coverage	Kodak Vision3 50D	Texture	Estimated size and clustering. No stock-specific scan spectrum.
 coverage	Kodak Vision3 50D	RGB	Calculated dye overlap. Scan covariance unverified.
 coverage	Kodak Vision3 50D	Halation	Suppression assumed. Residual scatter unmeasured.

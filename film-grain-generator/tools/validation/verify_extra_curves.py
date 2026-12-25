@@ -14,8 +14,6 @@ from __future__ import annotations
 import csv
 import io
 import json
-import math
-import statistics
 from collections import defaultdict
 from pathlib import Path
 
@@ -39,7 +37,9 @@ def load_wedge():
                 "changed_frac": float(changed),
             }
     wedge_lines = [
-        l for l in lines if l.startswith("wedge\t") and not l.startswith("wedge\tstock")
+        line
+        for line in lines
+        if line.startswith("wedge\t") and not line.startswith("wedge\tstock")
     ]
     header = [
         "stock",
@@ -65,7 +65,7 @@ def load_wedge():
     ]
     wedge = list(
         csv.DictReader(
-            io.StringIO("\n".join(l[len("wedge\t") :] for l in wedge_lines)),
+            io.StringIO("\n".join(line[len("wedge\t") :] for line in wedge_lines)),
             fieldnames=header,
             delimiter="\t",
         )
@@ -167,7 +167,6 @@ def main():
             if frac_up < 0.9:
                 flags.append(f"{name}: B&W density array not monotone ({frac_up:.2f})")
         src = rec.get("source", "")
-        src_title = (sources.get(src) or {}).get("title", "")
         label = rec.get("label", "")
         if "\ufffd" in label or "\ufffd" in rec.get("conditions", ""):
             flags.append(

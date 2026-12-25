@@ -24,7 +24,7 @@ From `provenance-report.tsv`, the strength reference actually chosen for 57 stoc
 | Measured scan profile | 1 | CineStill BwXX at 0 (EI 250); at +2 another profile, 0<push<2 interpolated; HP5 Plus switches to its profile only at +2 |
 | 48 µm RMS scalar target | 34 | 33 datasheets + CineStill BwXX derived parent (overridden at 0/+2 by profiles, active outside 0–2) |
 | D-76 study default | 3 | Ilford Delta 100 (8.7), Delta 400 (9.9), Pan F Plus 50 (8.8) — replaces estimated catalogue anchor in Layered RMS at all developments |
-| VISION3 H-1 RGB curves + dye response | 6 | Vision3 50D/250D/500T and CineStill 50D/400D/800T proxies |
+| VISION3 H-1 RGB curves + dye response | 6 | Vision3 50D/250D/500T H-1 densitometry + granularity, and CineStill 50D/400D/800T proxies (800T also uses its own Cs41 curve for density indexing/local slopes) |
 | Relative · Print Grain Index | 6 | Kodak print stocks (Ektar 100, Gold 200, Portra 160/400/800, UltraMax 400) |
 | Relative stock scale | 7 | Agfa Vista 200/400, Fuji Neopan 400/1600, Ilford HP5 Plus, Delta 3200, FP4 Plus |
 
@@ -115,10 +115,10 @@ Class `color_neg`, ISO 800, morphology `tabular`, sources `kodak_vision3_500t`, 
 | Property | Normal (Layered RMS) active source | Notes |
 |---|---|---|
 | Strength | `resolve_h1_curve` maps CineStill 800T → **Kodak Vision3 500T** H-1 measured_profiles curve (`resolve_h1_curve` → `dye_profile`); 48 µm RGB RMS curves table (`dye_response.json["Kodak Vision3 500T"]`, 82 density rows) | label `48 µm RGB RMS curves`; graininess derived value 7.03 is the H-1 500T green RMS at D-min+1.0. `rms_reference` returns None (H1 short-circuit). |
-| Colour | `dye_mix(points, d − 0.03)` from `dye_response.json["Kodak Vision3 500T"]`; estimated RGB mixing bypassed; 3 independent dye fields, shared weight 0. | "Calculated dye overlap" — calculated prediction, not measured covariance. |
-| Tone | `c41_chart` Cs41 21-step curve (raster, `cinestill_c41_curves`, product image) → `Model::new` **fill only** in RMS mode (per-channel layer weights); `gamma_ratio_at` **bypassed** by the dye table. | In Relative mode the dye table is absent and `gamma_ratio_at` **is** applied. Quantified in `cinestill-800t-branch.md`: RMS-mode 800T vs 500T SD ratio 0.984–0.992; Relative mode 0.933–1.105 (neutral +7.6%). Keep default; document. |
-| Spatial | H1 → no measured profile; 500T-family dye-cloud layers with bias `[0,0.05,0,-0.19]`, cluster width 0.84 (fixed "heavy"), morphology spread 0.3465, `reference_pitch` present because `dye_table.is_some()` → per-layer aperture calibration active. | Cs41 curve's `gamma_ratio_at` is not applied in RMS; no 800T spatial data. |
-| Development | generic `push_response`, push latitude 2 stops (EI 800–3200 derived from `cinestill_800t_push`); push ≠ 0 adds size ×1+0.06·s, amp ×1+0.22·s. | 800T uses a 500T proxy, C-41 vs ECN-2 unmeasured. |
+| Colour | `dye_mix(points, d_G)` from `dye_response.json["Kodak Vision3 500T"]` (still a labelled proxy); estimated RGB mixing bypassed; 3 independent dye fields, shared weight 0. | "Calculated dye overlap" — calculated prediction, not measured covariance. |
+| Tone | `c41_chart` Cs41 21-step curve (raster, `cinestill_c41_curves`, product image) drives **density indexing, per-channel local inverse slopes and layer fill** in RMS mode via the shared sensitometric path (`vision3_response` logic), with the odd bounded highlight residual; the separate gamma-ratio multiplier remains Relative-only. | Follow-up supersedes the initial branch note: H-1 proxy readback error vs the 500T H-1 table at Cs41 green net density falls from mean ≈17% (max 35%) to ≈0.8% (max 4.5% at tone 204) for tones ≤204, while clipping is zero and ≤0.55 code residual mean across 3 seeds; see `vision3-sensitometric.md`. Relative mode unchanged. |
+| Spatial | H1 → no measured profile; 500T-family dye-cloud layers with bias `[0,0.05,0,-0.19]`, cluster width 0.84 (fixed "heavy"), morphology spread 0.3465, `reference_pitch` present because `dye_table.is_some()` → per-layer aperture calibration active. | Cs41 curve's fill still enters `Model::new`; no 800T spatial data. |
+| Development | generic `push_response`, push latitude 2 stops (EI 800–3200 derived from `cinestill_800t_push`); push ≠ 0 adds size ×1+0.06·s, amp ×1+0.22·s. | 800T uses a 500T granularity/dye proxy, C-41 vs ECN-2 granularity unmeasured. |
 | Halation | enabled: `halation::Reflection` (Layered) / `Glow` (Classic) — two Gaussian blurs (σ·0.42 and σ·1.6) with `radius_um` 120, gain 0.205 (strong), red-weighted return `[1,0.18,0.038]`; threshold knee 0.52. | label "Estimated color-dependent halation." No measured PSF. |
 | Morphology/size | tabular mean 0.99 µm, sigma 0.35; `grain_size_um` estimated. | |
 
@@ -162,11 +162,17 @@ Gaussian scale + fallback colour. **Unused/overridden:** manual_curves not appli
    (`provenance()` appended "Spatial width prior from measured scan profile…" even when `layers` was None). **Fixed in this pass**:
    the sentence is now only appended for Layered renders (`provenance(..., layered)`), with a regression check in
    `scan_profile_reference_switches_are_explained`. No render output changed.
-3. **CineStill 800T Cs41 branch** (see trace 5 and `cinestill-800t-branch.md`): RMS mode bypasses `gamma_ratio_at`, uses Cs41 fill
-   only; Relative mode applies both. Documented; no arithmetic change.
-4. **`tools/extracted/manual_curves.json` is runtime-unused.** It duplicates Vision3 curves (the renderer reads the H-1 curves in
-   `measured_profiles.json`) and holds a visual T-Max 100 reading; the vector "Kodak T-Max 100 D-76 7.5-minute characteristic
-   curve" in `reversal_bw_curves.json` is the T-Max 100 trace that actually wins in Layered. Keep as reference/duplicate.
+3. **CineStill 800T Cs41 branch** (initial branch: `cinestill-800t-branch.md`): initially RMS mode
+   bypassed `gamma_ratio_at` and used Cs41 fill only while Relative applied both. **Follow-up adopted:**
+   Cs41 now also drives absolute density indexing and per-channel local inverse slopes in RMS (with
+   the VISION3 500T H-1 granularity/dye table proxy and bounded highlight residual); the separate
+   relative gamma-ratio multiplier still applies only in Relative mode. Initial 800T-vs-500T SD
+   ratios therefore no longer describe the RMS path.
+4. **`tools/extracted/manual_curves.json` is now partly runtime-used.** Its three Vision3 sensitometric
+   curves are converted by `tools/build_vision3_response.py` into `vision3_response.json`; the
+   `measured_profiles.json` H-1 curves are granularity, not mean-density sensitometry. The manual
+   T-Max 100 visual reading remains reference-only (the vector 7.5-minute curve in
+   `reversal_bw_curves.json` is the live T-Max 100 trace; 6/10 min have no time→EI mapping).
 5. **`imagecolors.json` is never read by any runtime path**; `more.json.clustering_data` (fractal dimension, spatial correlation,
    cluster probability) is also unused. `color.json` (base grain colour/variation), `variation.json` (size/opacity variation) and
    `more.json.color_crossover` are used only by the Grain Overlay renderer. They are preserved as `app_baseline` snapshots for
@@ -185,6 +191,15 @@ Gaussian scale + fallback colour. **Unused/overridden:** manual_curves not appli
    scalar spatial-width prior + synthetic 3-population shape. The old synthetic model remains only as the 48 µm amplitude envelope,
    so 48 µm RMS versus tone is preserved within ±0.9%; measured-profile settings, Classic and all other stocks are unchanged.
    Details and limits: `shape-prior-experiment.md`.
+10. **Follow-up after this audit — VISION3 H-1 + CineStill 800T Cs41 sensitometric curves:** the three Vision3 RGB sensitometric curves
+    previously reference-only in `manual_curves.json` are converted to `vision3_response.json`; CineStill 800T's own digitized Cs41
+    curve is reused from `c41_response.json`. All four now drive Layered RMS density indexing and per-channel local inverse slopes
+    (CineStill 800T keeps the VISION3 500T H-1 granularity/dye table proxy). A per-channel review found the unbounded path clipped blue
+    highlights up to 16–30% at tone 254 with −1.3 to −5 code mean bias; an odd bounded highlight residual now gives 0% clipping, exact
+    0/255 clean and ≤0.55 code seed-averaged residual mean. H-1 granularity readback error through tone 192 falls from mean 14–19%
+    (max 37%) to mean 0.6–0.9% (max ≤3.5%) for all four stocks; tone 204 is boundary-limited (CineStill 800T −4.5%, 250D blue −5.4%,
+    500T blue −9.7%). Midtone/highlight grain is stronger than the old generic mapping. CineStill 50D/400D, Classic and other stocks
+    keep generic indexing. Details: `vision3-sensitometric.md`.
 
 ## Coverage snapshot (57 stocks)
 

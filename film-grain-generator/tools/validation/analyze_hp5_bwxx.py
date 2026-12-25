@@ -167,7 +167,6 @@ def main():
             com = {round(b["d_mid"], 2): b["sigma_grain_common"] for b in pb}
             c1 = com.get(1.05, com.get(1.0, float("nan")))
             rel = max(sig) / (c1 or float("nan"))
-            has = ""
         else:
             first_hi = "profile detail in reference data"
             c1 = float("nan")
@@ -420,7 +419,10 @@ def main():
                 f"{abs_const_rmse(tr_bw_int, a_hp, f):.4f} | {abs_transfer_rmse(tr_bw_int, tr_hp_int, f):.4f} | "
                 f"{abs_const_rmse(tr_hp_int, g_bw, f):.4f} | {abs_const_rmse(tr_hp_int, a_bw, f):.4f} |"
             )
-        mean_abs = lambda fn: float(np.mean([fn(f) for f in shape_features]))
+
+        def mean_abs(fn):
+            return float(np.mean([fn(f) for f in shape_features]))
+
         lines.append(
             f"| **mean over all shape features** | **{mean_abs(lambda f: abs_transfer_rmse(tr_hp_int, tr_bw_int, f)):.4f}** | "
             f"**{mean_abs(lambda f: abs_const_rmse(tr_bw_int, g_hp, f)):.4f}** | "
@@ -469,9 +471,6 @@ def main():
     anneal = {
         pid: bin_features(aniso_gaussian_taps(*aniso_lags[pid])) for pid in (HP5, BW1)
     }
-
-    def mean_std(err):
-        return float(np.mean(list(err.values())))
 
     hp_int = features_for(HP5, 0.75, 1.95)
     bw_int = features_for(BW1, 0.75, 1.95)

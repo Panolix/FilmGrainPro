@@ -396,11 +396,17 @@ def portra800_push():
         "|---:|---:|---:|---:|---:|---|---|---:|---:|",
     ]
     anchor_slope = chart_slope(normal["rgb"], normal["first_log_h"], 0.0)
+    if anchor_slope is None:
+        raise ValueError("normal Portra 800 curve has no slope around log H 0")
     toe = normal["rgb"][0]
     for p in (0.0, 0.5, 1.0, 1.5, 2.0):
         chart = at(p)
         d = chart_density(chart["rgb"], chart["first_log_h"], 0.0)
         s = chart_slope(chart["rgb"], chart["first_log_h"], 0.0)
+        if d is None or s is None:
+            raise ValueError(
+                f"Portra 800 curve at push {p} has no density/slope at log H 0"
+            )
         net = [max(v - toe[c], 0.0) for c, v in enumerate(d)]
         fill_rgb = [1.0 - 2.0 ** (-v / 0.7) for v in net]
         fill_luma = sum(w * v for w, v in zip((0.2126, 0.7152, 0.0722), fill_rgb))

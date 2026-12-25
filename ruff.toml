@@ -1,0 +1,5 @@
+# Keep the repository's established Ruff rule set (E4/E7/E9/F, the historical
+# Ruff defaults). Newer Ruff releases enable additional rule families by
+# default; the analysis scripts predate those and are reviewed separately.
+[lint]
+select = ["E4", "E7", "E9", "F"]
