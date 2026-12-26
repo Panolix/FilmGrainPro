@@ -121,7 +121,7 @@ The profile audit, developer pilot and catalogue key counts were checked during 
 ### v1.3.0 release preparation · 2026-12-24
 
 - **Version and patch notes:** synchronised `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock` to **1.3.0**. Added `docs/releases/v1.3.0.md` and copied it to `RELEASE_NOTES.md`; release covers 57 stocks, scan/pass uncertainty, AF3-207U corroboration, realism/perf/GPU work, UI refresh, docs tidy-up and refreshed screenshots.
-- **README and screenshots:** rewrote `README.md` for the 57-stock catalogue and current UI. Replaced the main screenshots with current-build captures: `Images Readme/overview-2026.png`, `Images Readme/comparison-2026.png`, `Images Readme/provenance-2026.png` (all captured from the real debug app at 1704 × 1041 in an isolated HOME), plus existing `hp5-test-chart.png` and `vision3-comparison.png`. Earlier UI screenshots moved to `Images Readme/legacy/` and remain in a collapsible archive.
+- **README and screenshots:** rewrote `README.md` for the 57-stock catalogue and current UI. Replaced the main screenshots with current-build captures: `docs/screenshots/overview-2026.png`, `docs/screenshots/comparison-2026.png`, `docs/screenshots/provenance-2026.png` (all captured from the real debug app at 1704 × 1041 in an isolated HOME), plus existing `hp5-test-chart.png` and `vision3-comparison.png`. Earlier UI screenshots moved to `docs/screenshots/legacy/` and remain in a collapsible archive.
 - **Research docs consolidated:** created `docs/research/README.md` and moved `docs/AUDIT_REPORT.md` → `docs/research/codebase-audits-and-realism-roadmap.md#legacy-remediation`, `docs/GEMINI_DEEP_RESEARCH.md` → `docs/research/grain-research-review.md#original-research-brief`, `docs/GRAIN_RESEARCH_REVIEW.md` → `docs/research/grain-research-review.md`; moved the user-supplied report Markdown/PDF and realism roadmap into `docs/research/` as `35mm-film-grain-and-optics.md/.pdf` and `codebase-audits-and-realism-roadmap.md#native-roadmap`. Updated relative links and HANDOFF references.
 - **Release action (completed 2026-12-24):** commit `952b594` (`Release v1.3.0: 57 stocks, scan-pass validation, GPU acceleration and amber UI`) was pushed to `main` and tagged `v1.3.0`. Two small CI-only follow-ups landed on `main`: `f088061` (executable bit for `tools/scan_pass_uncertainty.py`) and `85d7943` (Bandit-safe key name `covers_measured_blur`; regenerated `scan_pass_uncertainty.json` and `validate_data.py`). Main CI run [51579486779](https://github.com/Panolix/FilmGrainPro/actions/runs/51579486779) passed.
 - **Installers and release (completed):** Build Installers run [51578207480](https://github.com/Panolix/FilmGrainPro/actions/runs/51578207480) passed. [FilmGrainPro v1.3.0](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.3.0) was published as Latest at 2026-12-24T12:03:38Z with:
@@ -422,8 +422,8 @@ Implemented:
 - `film-grain-generator/developer_rms.json` — manually transcribed microscope fits at optical D=1. This is an input file; the catalogue builder does not generate it.
 - `film-grain-generator/scan_kernels.json` — generated measured spatial kernels (89 density bins across 3 scan profiles).
 - `film-grain-generator/public/rocket.jpg` — public-domain reference photograph; attribution is in `THIRD_PARTY_ATTRIBUTION.md`.
-- `Images Readme/hp5-test-chart.png` — generated HP5 Plus test-chart preview.
-- `Images Readme/vision3-comparison.png` — generated VISION3 500T/50D comparison crop.
+- `docs/screenshots/hp5-test-chart.png` — generated HP5 Plus test-chart preview.
+- `docs/screenshots/vision3-comparison.png` — generated VISION3 500T/50D comparison crop.
 
 ### Existing files updated
 

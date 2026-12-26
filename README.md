@@ -18,42 +18,42 @@ Everything runs locally on your machine.
 
 ## Screenshots
 
-![FilmGrainPro current workspace with Portra 400 on the reference photograph](Images%20Readme/overview-2026.png)
+![FilmGrainPro current workspace with Portra 400 on the reference photograph](docs/screenshots/overview-2026.png)
 
 **Current workspace** — live 35 mm preview at 100% with Kodak Portra 400 on the built-in reference photograph, the minimalist film-info popover, and the unified amber precision toolbox.
 
-![FilmGrainPro stock comparison: Kodak Portra 400 vs CineStill 800T](Images%20Readme/comparison-2026.png)
+![FilmGrainPro stock comparison: Kodak Portra 400 vs CineStill 800T](docs/screenshots/comparison-2026.png)
 
 **Compare stocks** — Kodak Portra 400 (left) and CineStill 800T (right) on the same reference photograph at 100%. Drag the divider across the shared preview; the controls on the right edit the active stock (CineStill 800T).
 
-![Film information popover for Ilford Delta 400](Images%20Readme/provenance-2026.png)
+![Film information popover for Ilford Delta 400](docs/screenshots/provenance-2026.png)
 
 **Film information popover** — click the circled `i` beside Film Stock to view the stock summary, graininess or estimated RMS, push range, era, price, characteristics, users, grain structure, grain size, resolving power and primary uses. Shown for Ilford Delta 400 at 18% Gray / 100%.
 
-![Photographic test chart with HP5 Plus grain](Images%20Readme/hp5-test-chart.png)
+![Photographic test chart with HP5 Plus grain](docs/screenshots/hp5-test-chart.png)
 
 **Film Simulation test chart, HP5 Plus EI 1600 (+2)** — built-in chart including the eleven-step wedge, smooth ramp, 18% grey, skin tones, sky/detail and highlight targets. B&W grain keeps the underlying colours for judging texture.
 
-![VISION3 grain comparison on gray, blue and warm patches](Images%20Readme/vision3-comparison.png)
+![VISION3 grain comparison on gray, blue and warm patches](docs/screenshots/vision3-comparison.png)
 
 **VISION3 50D (left) and 500T (right)** — a 100% crop showing the colour-channel grain difference. Open at full size to inspect the fine grain.
 
 <details>
 <summary>Earlier interface and overlay samples (archive)</summary>
 
-![Earlier FilmGrainPro interface](Images%20Readme/legacy/Overview.png)
+![Earlier FilmGrainPro interface](docs/screenshots/legacy/Overview.png)
 
 **Earlier interface** — film stock info panel, grain canvas, toolbox and performance metrics from an older three-column layout.
 
 <table align="center">
   <tr>
     <td align="center" width="50%">
-      <img src="Images%20Readme/legacy/Fuji%20Acros%20100.png" alt="Fuji Acros 100 grain sample" width="100%"><br>
+      <img src="docs/screenshots/legacy/Fuji%20Acros%20100.png" alt="Fuji Acros 100 grain sample" width="100%"><br>
       <b>Fuji Acros 100 (B&amp;W)</b><br>
       <sub>Fine, sharp sigma-crystal grains with tight clustering.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="Images%20Readme/legacy/Fuji%20Pro%20400H.png" alt="Fuji Pro 400H grain sample" width="100%"><br>
+      <img src="docs/screenshots/legacy/Fuji%20Pro%20400H.png" alt="Fuji Pro 400H grain sample" width="100%"><br>
       <b>Fuji Pro 400H (Colour)</b><br>
       <sub>Larger, softer colour grains with organic distribution.</sub>
     </td>
