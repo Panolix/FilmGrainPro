@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.5.0 — 2026-12-26
+
+- Update Simulation only to FilmGrainPro v1.4.0: 57 film stocks, updated film models and data, optimized CPU convolution and optional GPU compute.
+- Add persistent GPU Acceleration On/Off with actual preview backend reporting and per-export backend selection. Preserve CPU fallback for unavailable or ineligible GPU workloads.
+- Add elapsed wall time and average FPS to both engines’ MOV export, including final encoder drain.
+- Standardize both output resolution menus: Full HD, UHD, DCI, Current Canvas; retain existing defaults.
+- Resolve Windows D3D12 dependency compatibility; retain Classic rendering, portable settings and existing export workflows.
+
 ## v2.4.0 — 2026-12-24
 
 - Add the independent Simulation engine based on FilmGrainPro v1.2.0: 50 film stocks, updated data and layered film simulation, transparent Grain Overlay and native-pixel proof comparisons.

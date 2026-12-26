@@ -6,16 +6,18 @@ A desktop application for generating film grain overlays and simulating the text
 ![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue)
 ![Built with](https://img.shields.io/badge/Built%20with-Rust%20%7C%20Tauri%20%7C%20JavaScript-orange)
 
-Windows portable fork release: [Film Grain Generator v2.4.0](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.4.0). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
+Windows portable fork release: [Film Grain Generator v2.5.0](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.5.0). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
 
 ## Dual Engines
 
 - **Classic**: the established 37-stock FGG grain generator, with native-pixel UHD-calibrated grain and the existing PNG/MOV workflows.
-- **Simulation**: the new 57-stock FilmGrainPro v1.4.0 model (test branch; CPU and optional GPU compute), including film simulation, transparent grain overlay, 1:1 preview, proof comparison, PNG/TIFF still export and MOV plates up to 4K DCI.
+- **Simulation**: the 57-stock FilmGrainPro v1.4.0 model (CPU and optional GPU compute), including film simulation, transparent grain overlay, 1:1 preview, proof comparison, PNG/TIFF still export and MOV plates up to 4K DCI.
 - Switch freely using the header buttons. Engine parameters and window placement are independent, while FFmpeg and output directories are shared.
 - For neutral-gray MOV from Film Simulation, adjust residual gain from 1× to 4×; the preview updates at the same seed.
 
-Keep the existing `settings.json` when upgrading. FFmpeg is external. See [MOV export](MOV_EXPORT.md), [integration notes](UPSTREAM_120.md) and [maintenance policy](AGENTS.md).
+Simulation has a persistent GPU Acceleration On (automatic) / Off (CPU) setting and reports the actual preview backend. GPU compute is workload-dependent; it may not accelerate every preview. Both engines show elapsed time and average FPS for MOV export and use the same output preset order: Full HD, UHD, DCI, Current Canvas.
+
+Keep the existing `settings.json` when upgrading. FFmpeg is external. See [MOV export](MOV_EXPORT.md), [Simulation integration notes](UPSTREAM_140.md) and [maintenance policy](AGENTS.md).
 
 ## 📸 **Classic App Overview**
 

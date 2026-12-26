@@ -1,4 +1,4 @@
-# Simulation upstream v1.4.0 integration — test branch
+# Simulation upstream v1.4.0 integration — FGG v2.5.0
 
 Base FGG v2.4.0 (813e0f16132e250feb159235ccd054ec1ea6f2e6).
 Upstream FilmGrainPro v1.4.0 (62beb601699e87f05a0049eb94509ca908fab972).
@@ -47,3 +47,8 @@ an override. Switching does not change the seed, and each MOV job snapshots
 the selected backend. Both engines display elapsed wall time and average
 frames per second using a monotonic clock from start of IPC export through
 final file completion. The finished total includes encoder/container drain.
+
+Final test commit 3a1c5d0301c95b175a91318a8415bbeaba14a1d0 passed
+[Windows CI](https://github.com/rampageX/FilmGrain-Generator/actions/runs/51908029577).
+The maintainer accepted the GPU switch and export timer on RTX 4080.
+No T600 hardware result is claimed for this release.
