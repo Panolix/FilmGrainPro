@@ -316,7 +316,11 @@ export class FilmGrainGenerator {
             el(id).addEventListener('input', () => { el('movResolution').value = 'canvas'; });
             el(id).addEventListener('change', () => { el('movResolution').value = 'canvas'; });
         }
-        el('movMode').onchange = () => this.sync();
+        el('movMode').onchange = () => {
+            if (value('movMode') === 'chromatic_4444') el('previewMode').value = 'gray50';
+            if (value('previewMode') === 'gray50') this.schedule();
+            else { this.sync(); this.scheduleSettingsSave(); }
+        };
         el('saveMovBtn').onclick = () => this.saveMov();
         el('cancelMovBtn').onclick = async () => {
             try { await invoke('upstream_cancel_mov'); text('movStatus','Cancelling…'); }
@@ -430,9 +434,12 @@ export class FilmGrainGenerator {
         }
         const plate = value('workflow') === 'plate';
         el('movMode').querySelector('[value=transparent]').disabled = !plate;
-        if (!plate && value('movMode') === 'transparent') el('movMode').value = 'neutral_gray';
+        el('movMode').querySelector('[value=chromatic_4444]').disabled = plate;
+        if ((!plate && value('movMode') === 'transparent') || (plate && value('movMode') === 'chromatic_4444')) el('movMode').value = 'neutral_gray';
         text('movHint', plate ? 'Uses the original overlay RGBA or its mean-centred dark luma. FFmpeg and destination follow shared Settings.' :
-            'Extracts signed luma residuals from a uniform 18% gray simulation (no scene content or halation). Neutral gray only. FFmpeg and destination follow shared Settings.');
+            value('movMode') === 'chromatic_4444'
+                ? 'Retains the simulated color residuals (B&W stocks remain neutral). MOV only; Save Grain Only still exports neutral-gray PNG.'
+                : 'Extracts signed luma residuals from a uniform 18% gray simulation (no scene content or halation). FFmpeg and destination follow shared Settings.');
         const compare = el('comparison');
         if (this.isolated() || (plate && compare.value === 'stock')) compare.value = 'off';
         compare.disabled = this.isolated();
@@ -543,13 +550,14 @@ export class FilmGrainGenerator {
             if (id !== this.request) return;
             const params = settings();
             if (mode === 'gray50') {
-                const gray = parseGrainResponse(await invoke('upstream_neutral_preview', { params, scan: scanSettings(), engine: engine(), gain: number('grainGain') }));
+                const chromatic = workflow !== 'plate' && value('movMode') === 'chromatic_4444';
+                const gray = parseGrainResponse(await invoke('upstream_neutral_preview', { params, scan: scanSettings(), engine: engine(), gain: number('grainGain'), chromatic }));
                 if (id !== this.request) return;
                 this.result = { stock: params.film_stock };
                 await this.view.show({width:gray.width,height:gray.height,local:isolatedPlate(gray,mode)});
                 if (id !== this.request) return;
                 text('performanceInfo', `${gray.gpuUsed ? "GPU + CPU" : "CPU"} · ${gray.generationTimeMs} ms · Seed ${params.seed}`);
-                text('activeModel', workflow === 'plate' ? '50% Gray + Dark Grain · MOV luma reference' : 'Film Simulation · 18% gray signed residual · MOV luma reference');
+                text('activeModel', workflow === 'plate' ? '50% Gray + Dark Grain · MOV luma reference' : chromatic ? 'Film Simulation · chromatic residual · MOV reference' : 'Film Simulation · 18% gray signed residual · MOV luma reference');
                 this.previewReady = true; this.buttons(); return;
             }
             const plate =
@@ -614,7 +622,8 @@ export class FilmGrainGenerator {
     async saveMov() {
         if (this.exporting) return;
         const params = settings();
-        const options = { fps: number('movFps'), seconds: number('movSeconds'), mode: value('movMode'), gain: number('grainGain') };
+        const chromatic = value('movMode') === 'chromatic_4444';
+        const options = { fps: number('movFps'), seconds: number('movSeconds'), mode: chromatic ? 'neutral_gray_4444' : value('movMode'), gain: number('grainGain'), chromatic };
         if (!Number.isInteger(options.seconds) || options.seconds < 1 || options.seconds > 60 ||
             params.width < 512 || params.height < 512 || params.width % 2 || params.height % 2) {
             text('movStatus', 'Choose even canvas dimensions ≥512 and whole seconds from 1–60.'); return;

@@ -107,3 +107,17 @@ test('shared MOV timing reports throughput and elapsed time, including finalizat
     timing.stop();
     assert.equal(node.textContent, value);
 });
+
+test('chromatic MOV is opt-in Simulation-only and previews the same output type', async () => {
+    const {readFileSync} = await import('node:fs');
+    const html = readFileSync(new URL('../upstream-120/index.html', import.meta.url), 'utf8');
+    const classic = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const js = readFileSync(new URL('../upstream-120/main.js', import.meta.url), 'utf8');
+    assert.match(html, /<option value="neutral_gray" selected>/);
+    assert.match(html, /<option value="chromatic_4444">Chromatic Grain/);
+    assert.doesNotMatch(classic, /chromatic_4444/);
+    assert.match(js, /querySelector\('\[value=chromatic_4444\]'\)\.disabled = plate/);
+    assert.match(js, /plate && value\('movMode'\) === 'chromatic_4444'\)\) el\('movMode'\)\.value = 'neutral_gray'/);
+    assert.match(js, /invoke\('upstream_neutral_preview', \{[^}]*chromatic \}/);
+    assert.match(js, /mode: chromatic \? 'neutral_gray_4444' : value\('movMode'\)/);
+});

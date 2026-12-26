@@ -87,3 +87,17 @@ The default 50% Gray + Dark Grain view still matches the mean-centered neutral-g
 The film panel distinguishes manufacturer measurements, derived values and model estimates. The relative grain index is not a physical measurement. Layout and rendering changes are adapted from upstream FilmGrainPro v2.3.4 by Panagiotis Smponias: https://github.com/Panolix/FilmGrainPro/commit/c18c0112aca936f3ec5ed5c56c2a6b40253ee52b .
 
 MOV filenames use `Film_Stock_3840x2160_24fps.mov`, or `Film_Stock_3840x2160_24fps_Soft.mov` with Optical Softening enabled. The `grain_` prefix and timestamp suffix are removed. Existing or in-progress names are preserved by using `_2`, `_3`, etc., before `_Soft` where applicable. PNG filenames retain their previous format.
+
+## Simulation: optional chromatic grain plate
+
+**Chromatic Grain · ProRes 4444** exports the same simulated mid-tone grain
+as the neutral-gray format, retaining the spatially varying RGB residuals as
+BT.709 limited-range 10-bit Y'CbCr 4:4:4 (no alpha). Each component is centered
+on code 512 before quantization/clipping; the existing luma and 1×–4× gain are
+unchanged. B&W stocks retain neutral chroma. The 50% gray preview shows the
+pre-encode color residual, not the final overlay result. Save Grain Only still
+exports neutral-gray PNG. Classic and existing MOV modes remain unchanged.
+
+The filename includes `_Color4444` (and the existing gain suffix when applicable).
+This is a reusable uniform-target residual, not a scene-dependent physical
+film scan. Video compositors using 4:2:0/P010 can attenuate fine chroma detail.
