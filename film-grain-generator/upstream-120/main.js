@@ -16,6 +16,7 @@ import {
     proofLabels,
     sliderFromDensity
 } from './src/utils.js';
+import { MovTiming } from '../src/mov-timing.js';
 import { targetBytes } from './src/chart.js';
 import { ProofView } from './src/view.js';
 
@@ -66,6 +67,7 @@ function settings() {
 function scanSettings() {
     return {
         layered: value('workflow') === 'layered',
+        gpu_acceleration: value('gpuAcceleration') === 'on',
         rms_reference: value('grainBasis') === 'rms',
         developer: el('developer').disabled ? null : value('developer') || null,
         dye_clouds: value('colorTexture') === 'clouds',
@@ -283,7 +285,7 @@ export class FilmGrainGenerator {
         for (const id of ['storageType', 'dpi', 'previewBlend', 'grainBasis', 'colorTexture', 'developer']) {
             el(id).onchange = () => this.edit();
         }
-        for (const id of ['comparison', 'compareStock', 'previewMode'])
+        for (const id of ['comparison', 'compareStock', 'previewMode', 'gpuAcceleration'])
             el(id).onchange = () => this.schedule();
         el('workflow').onchange = () => {
             if (value('workflow') !== 'plate' && ['black','alpha'].includes(value('previewMode')))
@@ -323,7 +325,8 @@ export class FilmGrainGenerator {
         listen('upstream-mov-progress', ({payload}) => {
             if (!this.exporting) return;
             el('movProgress').max = payload.total; el('movProgress').value = payload.frame;
-            text('movStatus', `${payload.frame} / ${payload.total} frames`);
+            this.movTiming?.frame(payload.frame);
+            text('movStatus', payload.frame === payload.total ? 'Finalizing MOV…' : `${payload.frame} / ${payload.total} frames`);
         }).catch(error => console.error('MOV progress listener:',error));
         bindEngineSwitch('classic', () => this.persistSettings());
         for (const [field,button] of [['ffmpegDirectory','browseFfmpegBtn'],['outputDirectory','browseOutputBtn']]) {
@@ -616,16 +619,22 @@ export class FilmGrainGenerator {
             params.width < 512 || params.height < 512 || params.width % 2 || params.height % 2) {
             text('movStatus', 'Choose even canvas dimensions ≥512 and whole seconds from 1–60.'); return;
         }
+        const scan = scanSettings();
+        const exportEngine = engine();
         this.exporting = true; this.buttons();
+        this.movTiming = new MovTiming(el('movTiming'));
+        text('movTiming', '');
         el('movProgress').hidden = false;
         el('movProgress').max = options.fps * options.seconds; el('movProgress').value = 0;
         text('movStatus','Starting FFmpeg…');
         try {
             await this.persistSettings();
-            const saved = await invoke('upstream_save_mov',{params,scan:scanSettings(),engine:engine(),options});
+            this.movTiming.start();
+            const saved = await invoke('upstream_save_mov',{params,scan,engine:exportEngine,options});
+            this.movTiming.stop(options.fps * options.seconds);
             text('movStatus', `Saved: ${saved}`);
         } catch (e) { text('movStatus', String(e)); }
-        finally { this.exporting = false; this.buttons(); }
+        finally { this.movTiming.stop(); this.exporting = false; this.buttons(); }
     }
 
     async save(grainOnly) {

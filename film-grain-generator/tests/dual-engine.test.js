@@ -76,3 +76,34 @@ test('wgpu-hal and gpu-allocator use identical Windows bindings', async () => {
     };
     assert.equal(windows('wgpu-hal'), windows('gpu-allocator'));
 });
+
+test('GPU acceleration defaults on, persists, and switching preserves seed', async () => {
+    const {readFileSync} = await import('node:fs');
+    const html = readFileSync(new URL('../upstream-120/index.html', import.meta.url), 'utf8');
+    const js = readFileSync(new URL('../upstream-120/main.js', import.meta.url), 'utf8');
+    assert.match(html, /<select id="gpuAcceleration"><option value="on" selected>/);
+    assert.match(js, /gpu_acceleration: value\('gpuAcceleration'\) === 'on'/);
+    assert.match(js, /\['comparison', 'compareStock', 'previewMode', 'gpuAcceleration'\]\)\s*el\(id\)\.onchange = \(\) => this\.schedule\(\)/);
+    const field = {id:'gpuAcceleration',tagName:'SELECT',value:'on',options:[{value:'on'},{value:'off'}]};
+    restoreFields([field], {gpuAcceleration:'off'});
+    assert.equal(captureFields([field]).gpuAcceleration, 'off');
+});
+
+test('shared MOV timing reports throughput and elapsed time, including finalization', async () => {
+    const {movTimingText, MovTiming} = await import('../src/mov-timing.js');
+    assert.equal(movTimingText(240, 100000), 'Elapsed 100.00 s · Avg 2.40 fps');
+    assert.equal(movTimingText(0, 0), 'Elapsed 0.00 s · Avg 0.00 fps');
+    const node = {textContent:''};
+    const timing = new MovTiming(node);
+    timing.start();
+    timing.frame(5);
+    timing.frame(3);
+    assert.equal(timing.frames, 5);
+    timing.stop(24);
+    assert.equal(timing.frames, 24);
+    assert.equal(timing.running, false);
+    const value = node.textContent;
+    timing.frame(25);
+    timing.stop();
+    assert.equal(node.textContent, value);
+});

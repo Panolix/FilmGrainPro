@@ -40,7 +40,10 @@ fn engine_window(app: &tauri::AppHandle, engine: app_settings::Engine) -> Result
         if window.is_minimized().map_err(|e| e.to_string())? { window.unminimize().map_err(|e| e.to_string())?; }
         return window.set_focus().map_err(|e| e.to_string());
     }
-    if engine == app_settings::Engine::Simulation {
+    if engine == app_settings::Engine::Simulation
+        && app_settings::get_app_settings().map_or(true, |s|
+            s.simulation.ui_values.get("gpuAcceleration").map(String::as_str) != Some("off"))
+    {
         std::thread::spawn(upstream_engine::simulation::warm_gpu);
     }
     tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(page.into()))

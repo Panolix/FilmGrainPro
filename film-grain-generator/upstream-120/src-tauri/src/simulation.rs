@@ -32,6 +32,8 @@ fn pixel_pitch(w: u32, h: u32) -> f32 {
 pub(crate) struct Scan {
     #[serde(default)]
     pub layered: bool,
+    #[serde(default = "gpu_acceleration_default")]
+    pub gpu_acceleration: bool,
     pub rms_reference: bool,
     pub dye_clouds: bool,
     pub developer: Option<String>,
@@ -40,6 +42,8 @@ pub(crate) struct Scan {
     pub halo: f32,
     pub dpi: u32,
 }
+
+fn gpu_acceleration_default() -> bool { true }
 
 impl Scan {
     pub fn validate(&self) -> Result<(), String> {
@@ -3205,7 +3209,7 @@ fn render_impl(
     // platform compute backend (DX12/Vulkan/Metal). Any failure leaves the
     // precomputed option empty and uses the exact CPU low-rank path. On Apple
     // Silicon the CPU path is selected automatically; FGP_GPU=1 opts into GPU.
-    let gpu_eligible = gpu::auto_enabled()
+    let gpu_eligible = scan.gpu_acceleration && gpu::auto_enabled()
         && scan.layered
         && layers.is_some()
         && profile.is_none()
@@ -3464,6 +3468,7 @@ mod tests {
             },
             Scan {
                 layered: false,
+                gpu_acceleration: true,
                 rms_reference: true,
                 dye_clouds: true,
                 developer: None,
@@ -3473,6 +3478,24 @@ mod tests {
                 dpi: 4000,
             },
         )
+    }
+    #[test]
+    fn gpu_acceleration_option_defaults_on_and_honors_off() {
+        let mut settings = serde_json::json!({
+            "layered": true, "rms_reference": true, "dye_clouds": true,
+            "developer": null, "exposure": 0, "softness": 0, "halo": 0, "dpi": 2000
+        });
+        let scan: Scan = serde_json::from_value(settings.clone()).unwrap();
+        assert!(scan.gpu_acceleration);
+        settings["gpu_acceleration"] = serde_json::json!(false);
+        let scan: Scan = serde_json::from_value(settings).unwrap();
+        assert!(!scan.gpu_acceleration);
+        let (mut p, _) = recipe("Kodak Portra 400", 0.);
+        p.width = 2048;
+        p.height = 2048;
+        let base = gray(p.width, p.height);
+        let (_, info) = render_proof(&base, &p, &scan, &|| false).unwrap();
+        assert_eq!(info.compute_backend, "CPU");
     }
     fn gray(w: u32, h: u32) -> Photo {
         Photo::from_pixel(w, h, Rgba([32768, 32768, 32768, 65535]))

@@ -1,5 +1,6 @@
 import { computeCanvasSize, parseGrainResponse, buildSaveFilename, isSupportedImageFile } from './src/utils.js';
 import { invoke } from '@tauri-apps/api/core';
+import { MovTiming } from './src/mov-timing.js';
 import { bindEngineSwitch, SharedPaths } from './src/engine-shell.js';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, availableMonitors, PhysicalPosition, LogicalSize } from '@tauri-apps/api/window';
@@ -970,20 +971,26 @@ class FilmGrainGenerator {
         progress.max = options.fps * options.seconds;
         progress.value = 0;
         status.textContent = 'Preparing MOV Export…';
+        const timing = new MovTiming(document.getElementById('movTiming'));
+        document.getElementById('movTiming').textContent = '';
         let unlisten;
         try {
             unlisten = await listen('grain-mov-progress', ({ payload }) => {
                 progress.max = payload.total;
                 progress.value = payload.frame;
+                timing.frame(payload.frame);
                 status.textContent = payload.frame === payload.total
                     ? 'Finalizing MOV…' : `Generating Frame ${payload.frame} / ${payload.total}`;
             });
             await this.persistSettings();
+            timing.start();
             const path = await invoke('save_grain_mov', { params, options });
+            timing.stop(options.fps * options.seconds);
             status.textContent = 'Saved: ' + path;
         } catch (error) {
             status.textContent = String(error);
         } finally {
+            timing.stop();
             if (unlisten) unlisten();
             this.exportingMov = false;
             button.disabled = false;

@@ -595,6 +595,11 @@
                 </div>
 
                 <div class="control-group" data-film>
+                    <label for="gpuAcceleration">GPU Acceleration</label>
+                    <select id="gpuAcceleration"><option value="on" selected>On · automatic</option><option value="off">Off · CPU only</option></select>
+                    <p class="helper">Accelerates eligible Layered renders; unsupported cases use CPU.</p>
+                </div>
+                <div class="control-group" data-film>
                     <label for="dpi">Scanner sampling</label>
                     <select id="dpi"><option value="2000">2000 dpi · soft</option><option value="4000" selected>4000 dpi · reference</option></select>
                     <p class="helper">Simulated optics. Your photo keeps its original dimensions. Profiles were measured at 4000 dpi.</p>
@@ -677,6 +682,7 @@
                 <p class="helper" id="movHint"></p>
                 <button class="save-btn" id="saveMovBtn" type="button">Save Grain MOV</button>
                 <progress id="movProgress" max="1" value="0" style="width:100%" hidden></progress>
+                <p id="movTiming" class="helper" aria-live="off"></p>
                 <p id="movStatus" role="status" class="helper" style="overflow-wrap:anywhere"></p>
                 <button class="regenerate-btn" id="cancelMovBtn" type="button" hidden>Cancel MOV Export</button>
             </div>

@@ -33,3 +33,17 @@ Windows bindings used by Tauri remain isolated; no Tauri upgrade or GPU
 backend removal. The locked dependency graph is regression-checked in CI.
 Both engines now list Full HD, UHD, DCI, Current Canvas in that order while
 preserving their original defaults.
+
+## Hardware acceptance and final controls
+
+Owner-reported RTX 4080, 4K DCI, Portra 400, 2000 dpi, matching recipe:
+CPU preview 550 ms versus GPU + CPU 684 ms. MOV output file-timestamp
+estimate: CPU 113.90 s versus GPU + CPU 100.52 s (11.75% less time).
+These are indicative end-to-end measurements, not instrumented GPU kernels.
+
+Simulation now has a persisted GPU Acceleration On (automatic)/Off (CPU)
+selector; startup warmup respects the stored setting and FGP_GPU=0 remains
+an override. Switching does not change the seed, and each MOV job snapshots
+the selected backend. Both engines display elapsed wall time and average
+frames per second using a monotonic clock from start of IPC export through
+final file completion. The finished total includes encoder/container drain.

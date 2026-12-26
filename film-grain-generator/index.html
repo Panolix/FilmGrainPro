@@ -583,6 +583,7 @@
                            style="box-sizing:border-box;width:100%;background:#222;color:white;border:1px solid #444;padding:8px;border-radius:4px">
                     <p style="font-size:12px;color:#aaa;line-height:1.5">Choose the resolution of your final video to avoid resizing the grain during compositing. Neutral Gray uses 10-bit ProRes 422 HQ by default; ProRes 4444 is also available. Alpha requires ProRes 4444. Every frame uses the selected film and grain settings. Files save to the output directory in Settings.</p>
                     <progress id="movProgress" max="240" value="0" style="width:100%;display:none"></progress>
+                    <div id="movTiming" style="font-size:12px;color:#ccc" aria-live="off"></div>
                     <div id="movStatus" role="status" aria-live="polite" style="font-size:12px;color:#ccc;overflow-wrap:anywhere"></div>
                     <button class="regenerate-btn" id="cancelMovBtn" style="display:none">Cancel MOV Export</button>
                 </div>
