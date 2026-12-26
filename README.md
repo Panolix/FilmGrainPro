@@ -6,7 +6,7 @@ A desktop application for generating film grain overlays and simulating the text
 ![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue)
 ![Built with](https://img.shields.io/badge/Built%20with-Rust%20%7C%20Tauri%20%7C%20JavaScript-orange)
 
-Windows portable fork release: [Film Grain Generator v2.5.0](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.5.0). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
+Windows portable fork release: [Film Grain Generator v2.5.1](https://github.com/rampageX/FilmGrain-Generator/releases/tag/v2.5.1). See [Changelog](CHANGELOG.md) and [MOV Export](MOV_EXPORT.md). New fork features are validated on Windows only.
 
 ## Dual Engines
 

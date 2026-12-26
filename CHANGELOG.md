@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.5.1 — 2026-12-26
+
+- Add optional Chromatic Grain · ProRes 4444 MOV export to Simulation: preserve spatial RGB residuals using centered BT.709 limited-range 10-bit YCbCr 4:4:4 without alpha; B&W stocks retain neutral chroma.
+- Display the chromatic pre-encode residual on the 50% gray preview; retain existing gray/alpha MOV and PNG workflows, residual gain and Classic behavior.
+- Windows rendering and real MOV encoding regression tests passed on the accepted ece2dd64 candidate (CI 51935380179); maintainer accepted visual and export behavior.
+
 ## v2.5.0 — 2026-12-26
 
 - Update Simulation only to FilmGrainPro v1.4.0: 57 film stocks, updated film models and data, optimized CPU convolution and optional GPU compute.
