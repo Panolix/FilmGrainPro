@@ -490,16 +490,16 @@ fn generate_grains_advanced_cancellable(
             .unwrap_or(stock.size_metrics.size_variation_coeff); // Fallback to hardcoded
 
         let size_factor = {
-            let rand_val = rng.gen::<f32>();
+            let rand_val = rng.random::<f32>();
             if rand_val < 0.6 {
                 // 60% average size grains
-                rng.gen_range(1.0 - size_variation_coeff * 0.5..1.0 + size_variation_coeff * 0.5)
+                rng.random_range(1.0 - size_variation_coeff * 0.5..1.0 + size_variation_coeff * 0.5)
             } else if rand_val < 0.9 {
                 // 30% smaller grains
-                rng.gen_range(0.4..1.0 - size_variation_coeff * 0.3)
+                rng.random_range(0.4..1.0 - size_variation_coeff * 0.3)
             } else {
                 // 10% larger grains
-                rng.gen_range(1.0 + size_variation_coeff * 0.3..1.8)
+                rng.random_range(1.0 + size_variation_coeff * 0.3..1.8)
             }
         };
 
@@ -511,7 +511,7 @@ fn generate_grains_advanced_cancellable(
                 (sz.mean * (sigma * approx_normal(&mut rng) - 0.5 * sigma * sigma).exp())
                     .clamp(sz.min, sz.max)
             }
-            None => rng.gen_range(size_min_um..=size_max_um),
+            None => rng.random_range(size_min_um..=size_max_um),
         };
         let shape_size_factor = get_shape_size_factor(&shape_key, &mut rng);
         let base_size = size_range_um * 0.5 * shape_size_factor;
@@ -524,12 +524,12 @@ fn generate_grains_advanced_cancellable(
 
         // Amplitude anchored on published graininess: fine-grained films stay subtle,
         // coarse-grained films render stronger. The opacity slider still scales it.
-        let base_opacity = (0.15 + 0.40 * gi) * type_weight * rng.gen_range(0.85..1.15);
+        let base_opacity = (0.15 + 0.40 * gi) * type_weight * rng.random_range(0.85..1.15);
         let opacity_var = variation_data
             .map(|v| v.opacity_variation)
             .unwrap_or(stock.visual_properties.opacity_variation);
 
-        let opacity_variation = rng.gen_range(1.0 - opacity_var * 0.5..1.0 + opacity_var * 0.5);
+        let opacity_variation = rng.random_range(1.0 - opacity_var * 0.5..1.0 + opacity_var * 0.5);
         let user_contrast_factor = params.contrast / 100.0; // User opacity control
 
         // Apply film-specific contrast from JSON
@@ -561,7 +561,7 @@ fn generate_grains_advanced_cancellable(
         let base_shape_factor = get_shape_factor(&shape_key, &mut rng);
         let iso_irregularity = get_iso_irregularity_factor(iso);
         let shape_factor = base_shape_factor
-            * rng.gen_range(1.0 - iso_irregularity * 0.2..1.0 + iso_irregularity * 0.2);
+            * rng.random_range(1.0 - iso_irregularity * 0.2..1.0 + iso_irregularity * 0.2);
 
         grains.push(Grain {
             x,
@@ -632,26 +632,26 @@ fn apply_realistic_clustering(
     // subset to reposition; the rest keep their independent positions.
     let n = grains.len();
     for i in 0..n_clustered {
-        grains.swap(i, rng.gen_range(i..n));
+        grains.swap(i, rng.random_range(i..n));
     }
 
     // Copy parents out before their slots can be overwritten by offspring.
     let parents: Vec<Grain> = (0..n_parents)
-        .map(|_| grains[rng.gen_range(0..n)])
+        .map(|_| grains[rng.random_range(0..n)])
         .collect();
 
     for g in &mut grains[..n_clustered] {
-        let parent = &parents[rng.gen_range(0..parents.len())];
+        let parent = &parents[rng.random_range(0..parents.len())];
         // Offspring spread scales with the parent grain; widened so clumps read as
         // visible clusters roughly an order of magnitude above a single grain.
-        let sigma = parent.size * rng.gen_range(2.0..3.5);
+        let sigma = parent.size * rng.random_range(2.0..3.5);
         let dx = approx_normal(rng) * sigma;
         let dy = approx_normal(rng) * sigma;
         *g = Grain {
             x: (parent.x + dx).rem_euclid(width as f32),
             y: (parent.y + dy).rem_euclid(height as f32),
-            size: (parent.size * rng.gen_range(0.8..1.2)).max(0.3),
-            opacity: (parent.opacity * rng.gen_range(0.9..1.1)).clamp(0.05, 1.0),
+            size: (parent.size * rng.random_range(0.8..1.2)).max(0.3),
+            opacity: (parent.opacity * rng.random_range(0.9..1.1)).clamp(0.05, 1.0),
             shape_factor: parent.shape_factor,
             halation: parent.halation,
         };
@@ -1013,7 +1013,7 @@ fn parse_json_cluster_size_range(cluster_size: &str) -> (usize, usize) {
 
 // Approximate N(0,1) from three uniforms (mean 0, variance 1).
 fn approx_normal(rng: &mut StdRng) -> f32 {
-    (rng.gen::<f32>() + rng.gen::<f32>() + rng.gen::<f32>() - 1.5) * 2.0
+    (rng.random::<f32>() + rng.random::<f32>() + rng.random::<f32>() - 1.5) * 2.0
 }
 
 // Cheap deterministic per-pixel noise in 0..1 (stateless).
@@ -1033,8 +1033,8 @@ fn generate_random_positions(
     (0..count)
         .map(|_| {
             (
-                rng.gen::<f32>() * params.width as f32,
-                rng.gen::<f32>() * params.height as f32,
+                rng.random::<f32>() * params.width as f32,
+                rng.random::<f32>() * params.height as f32,
             )
         })
         .collect()
@@ -1042,17 +1042,17 @@ fn generate_random_positions(
 
 fn get_shape_size_factor(shape: &str, rng: &mut StdRng) -> f32 {
     match shape {
-        "Sigma grain" => rng.gen_range(0.95..1.05),
-        "tabular" => rng.gen_range(0.7..1.4),
-        _ => rng.gen_range(0.6..1.6), // irregular/cubic
+        "Sigma grain" => rng.random_range(0.95..1.05),
+        "tabular" => rng.random_range(0.7..1.4),
+        _ => rng.random_range(0.6..1.6), // irregular/cubic
     }
 }
 
 fn get_shape_factor(shape: &str, rng: &mut StdRng) -> f32 {
     match shape {
-        "Sigma grain" => rng.gen_range(0.95..1.05),
-        "tabular" => rng.gen_range(0.6..0.9),
-        _ => rng.gen_range(0.5..1.5), // irregular/cubic
+        "Sigma grain" => rng.random_range(0.95..1.05),
+        "tabular" => rng.random_range(0.6..0.9),
+        _ => rng.random_range(0.5..1.5), // irregular/cubic
     }
 }
 
@@ -1127,17 +1127,17 @@ fn grain_color<R: Rng + ?Sized>(stock: &FilmStock, rng: &mut R) -> Result<(u8, u
         // Neutral monochrome: one luminance sample per grain. Toning belongs
         // to a separate creative control, not per-channel silver jitter.
         let base_luma = (base[0] as f32 + base[1] as f32 + base[2] as f32) / 3.0;
-        let jitter = rng.gen_range(-variation[0]..=variation[0]) as f32;
+        let jitter = rng.random_range(-variation[0]..=variation[0]) as f32;
         let level = (base_luma + jitter).clamp(0.0, 255.0).round() as u8;
         return Ok((level, level, level));
     }
     let mut rgb = [0f32; 3];
     for channel in 0..3 {
-        let jitter = rng.gen_range(-variation[channel]..=variation[channel]) as f32;
+        let jitter = rng.random_range(-variation[channel]..=variation[channel]) as f32;
         rgb[channel] = (base[channel] as f32 + jitter).clamp(0.0, 255.0);
     }
     for channel in &mut rgb {
-        *channel = (*channel * rng.gen_range(0.92..1.08)).clamp(0.0, 255.0);
+        *channel = (*channel * rng.random_range(0.92..1.08)).clamp(0.0, 255.0);
     }
     Ok((
         rgb[0].round() as u8,
@@ -1293,14 +1293,14 @@ fn apply_halation_effect(
     let mut rng = StdRng::seed_from_u64(u64::from(params.seed) ^ 0x48414c4f);
     let mut halation_grains = Vec::new();
     for grain in grains.iter() {
-        if grain.opacity > 0.20 && rng.gen::<f32>() < probability {
-            let halation_distance = grain.size * radius_scale * rng.gen_range(dist_lo..dist_hi);
-            let angle = rng.gen::<f32>() * 2.0 * std::f32::consts::PI;
+        if grain.opacity > 0.20 && rng.random::<f32>() < probability {
+            let halation_distance = grain.size * radius_scale * rng.random_range(dist_lo..dist_hi);
+            let angle = rng.random::<f32>() * 2.0 * std::f32::consts::PI;
             let halation_grain = Grain {
                 x: grain.x + angle.cos() * halation_distance,
                 y: grain.y + angle.sin() * halation_distance,
-                size: grain.size * rng.gen_range(size_lo..size_hi),
-                opacity: grain.opacity * rng.gen_range(opacity_lo..opacity_hi),
+                size: grain.size * rng.random_range(size_lo..size_hi),
+                opacity: grain.opacity * rng.random_range(opacity_lo..opacity_hi),
                 shape_factor: 1.0,
                 halation: true,
             };
