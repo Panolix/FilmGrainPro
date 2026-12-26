@@ -8,6 +8,8 @@ Explore the grain of 57 film stocks on a simulated 35 mm frame. Compare two stoc
 
 Everything runs locally on your machine.
 
+**Read the full write-up and technical background:** [Building a Film Grain Simulator](https://cityframe-photography.com/blog/building-a-film-grain-simulator) on City Frame Photography.
+
 [![CI](https://github.com/Panolix/FilmGrainPro/actions/workflows/ci.yml/badge.svg)](https://github.com/Panolix/FilmGrainPro/actions/workflows/ci.yml)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
