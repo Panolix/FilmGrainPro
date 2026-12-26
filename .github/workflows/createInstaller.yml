@@ -166,14 +166,14 @@ jobs:
         working-directory: film-grain-generator
         run: npx tauri build --no-bundle
 
-      - name: Install Inno Setup 6.7.3
+      - name: Install Inno Setup 7.1.1
         if: matrix.platform == 'windows-latest'
         shell: pwsh
         run: |
-          $url = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe"
-          $installer = Join-Path $env:RUNNER_TEMP "innosetup-6.7.3.exe"
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "innosetup-7.1.1-x64.exe"
           Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
-          $expected = "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732"
+          $expected = "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
           $actual = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) {
             throw "Inno Setup installer checksum mismatch: $actual"
