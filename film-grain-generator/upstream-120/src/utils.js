@@ -144,7 +144,8 @@ export function parseGrainResponse(buffer) {
         height,
         generationTimeMs,
         grainCount,
-        frameId
+        frameId,
+        gpuUsed: view.getUint32(28, true) === 1
     };
 }
 

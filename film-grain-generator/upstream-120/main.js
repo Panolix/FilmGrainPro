@@ -545,7 +545,7 @@ export class FilmGrainGenerator {
                 this.result = { stock: params.film_stock };
                 await this.view.show({width:gray.width,height:gray.height,local:isolatedPlate(gray,mode)});
                 if (id !== this.request) return;
-                text('performanceInfo', `${gray.generationTimeMs} ms · Seed ${params.seed}`);
+                text('performanceInfo', `${gray.gpuUsed ? "GPU + CPU" : "CPU"} · ${gray.generationTimeMs} ms · Seed ${params.seed}`);
                 text('activeModel', workflow === 'plate' ? '50% Gray + Dark Grain · MOV luma reference' : 'Film Simulation · 18% gray signed residual · MOV luma reference');
                 this.previewReady = true; this.buttons(); return;
             }

@@ -1,5 +1,5 @@
 // Independent export path. The legacy encoder contract is shared, not its grain engine.
-use super::{AppState, GrainParams, GeneratedFrame, IpcResponse, encode_grain_response, generate_grain_blocking};
+use super::{AppState, GrainParams, GeneratedFrame, IpcResponse, grain_payload, generate_grain_blocking};
 use super::simulation::{self, Photo, Scan};
 use crate::mov_export::{encoder, gray_texture, MovMode};
 use image::Rgba;
@@ -67,20 +67,24 @@ fn simulation_luma(photo: &Photo, gain: f64) -> Vec<u16> {
 }
 
 fn neutral(p: &GrainParams, scan: &Scan, engine: Engine, mode: MovMode, gain: f64, cancel: &(impl Fn() -> bool + Sync)) -> Result<Vec<u8>, String> {
+    neutral_with_backend(p, scan, engine, mode, gain, cancel).map(|(bytes, _)| bytes)
+}
+
+fn neutral_with_backend(p: &GrainParams, scan: &Scan, engine: Engine, mode: MovMode, gain: f64, cancel: &(impl Fn() -> bool + Sync)) -> Result<(Vec<u8>, bool), String> {
     match engine {
-        Engine::Overlay => Ok(gray_texture(&overlay(p, cancel)?, mode)),
+        Engine::Overlay => Ok((gray_texture(&overlay(p, cancel)?, mode), false)),
         Engine::Simulation => {
             validate_gain(gain)?;
             let target = Photo::from_pixel(p.width, p.height, Rgba([118*257,118*257,118*257,65535]));
             let mut scan = scan.clone();
             scan.halo = 0.; // no scene-dependent halation in a reusable grain plate
-            let (proof, _) = simulation::render_proof(&target, p, &scan, cancel)?;
+            let (proof, info) = simulation::render_proof(&target, p, &scan, cancel)?;
             let luma = simulation_luma(&proof, gain);
             let chroma = if matches!(mode, MovMode::NeutralGray4444) { luma.len()*2 } else { luma.len() };
             let mut bytes = Vec::with_capacity((luma.len()+chroma)*2);
             for v in luma { bytes.extend_from_slice(&v.to_le_bytes()); }
             for _ in 0..chroma { bytes.extend_from_slice(&512u16.to_le_bytes()); }
-            Ok(bytes)
+            Ok((bytes, info.compute_backend == "GPU + CPU"))
         }
     }
 }
@@ -93,7 +97,7 @@ pub(crate) async fn upstream_neutral_preview(state: tauri::State<'_, AppState>, 
     tauri::async_runtime::spawn_blocking(move || {
         let start = std::time::Instant::now();
         let cancel = || !state.is_current(id);
-        let bytes = neutral(&params, &scan, engine, MovMode::NeutralGray, gain, &cancel)?;
+        let (bytes, gpu_used) = neutral_with_backend(&params, &scan, engine, MovMode::NeutralGray, gain, &cancel)?;
         if cancel() { return Err("Generation superseded".into()); }
         let mut rgba = Vec::with_capacity(params.width as usize * params.height as usize * 4);
         for p in bytes[..params.width as usize * params.height as usize * 2].chunks_exact(2) {
@@ -101,8 +105,11 @@ pub(crate) async fn upstream_neutral_preview(state: tauri::State<'_, AppState>, 
             let v = ((f64::from(y)-64.)*255./876.).round().clamp(0.,255.) as u8;
             rgba.extend_from_slice(&[v,v,v,255]);
         }
-        Ok(encode_grain_response(0, &GeneratedFrame { data: rgba, width: params.width, height: params.height,
-            generation_time_ms: start.elapsed().as_millis() as u64, grain_count: 0, film_stock: params.film_stock }))
+        let mut payload = grain_payload(0, &GeneratedFrame { data: rgba, width: params.width, height: params.height,
+            generation_time_ms: start.elapsed().as_millis() as u64, grain_count: 0, film_stock: params.film_stock });
+        // Reserved IPC word 28: actual GPU usage for this exact neutral preview.
+        payload[28..32].copy_from_slice(&u32::from(gpu_used).to_le_bytes());
+        Ok(IpcResponse::new(payload))
     }).await.map_err(|e| e.to_string())?
 }
 

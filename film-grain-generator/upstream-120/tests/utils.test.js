@@ -102,10 +102,17 @@ describe('parseGrainResponse', () => {
         expect(parsed.generationTimeMs).toBe(42);
         expect(parsed.grainCount).toBe(7);
         expect(parsed.frameId).toBe(3);
+        expect(parsed.gpuUsed).toBe(false);
         expect(parsed.data).toBeInstanceOf(Uint8ClampedArray);
         expect(parsed.data.length).toBe(16);
         expect(parsed.data[0]).toBe(9);
         expect(parsed.data.buffer).toBeInstanceOf(ArrayBuffer);
+    });
+
+    it('reports actual GPU usage from the optional header flag', () => {
+        const buffer = makeGrainBuffer();
+        new DataView(buffer).setUint32(28, 1, true);
+        expect(parseGrainResponse(buffer).gpuUsed).toBe(true);
     });
 
     it('rejects malformed or truncated payloads', () => {

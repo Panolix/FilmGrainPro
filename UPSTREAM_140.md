@@ -11,7 +11,7 @@ window and settings compatibility. The implementation/data are now v1.4.0.
   used only for eligible oversampled non-profile Layered renders, 4–40 MP.
   The GPU is warmed when the Simulation window opens, not on Classic startup.
   FGP_GPU=0 disables GPU; leave unset for automatic Windows selection.
-  The proof status reports GPU + CPU only when fields were actually returned.
+  The proof and 50% gray statuses report GPU + CPU only when fields were actually returned.
 - Keep the existing Simulation controls and shell, 4K canvas, MOV/PNG/TIFF
   workflows, same-seed preview, gain, transparency, and shared directories.
   MOV file names mark U140. New upstream comparison/strength UI is not imported.
@@ -20,6 +20,6 @@ window and settings compatibility. The implementation/data are now v1.4.0.
 - Acceptance: Windows build and existing real FFmpeg export tests; native
   1080p/4K UHD/DCI grain preview and 1s 24 fps MOV on RTX 4080 and T600.
   Compare FGP_GPU=0 vs unset in separate fresh processes, same stock/seed,
-  layered 4000 dpi, checking actual backend in photo proof, time, grain strength
+  Layered at both 4000 and 2000 dpi (do not change dpi between CPU/GPU runs), checking actual backend in photo proof and 50% gray preview, time, grain strength
   and texture, 16-bit neutral PNG, ProRes 422 HQ/4444/alpha and legacy Classic.
   No GPU performance claim until hardware measurements.
