@@ -11,7 +11,7 @@ Windows portable fork release: [Film Grain Generator v2.4.0](https://github.com/
 ## Dual Engines
 
 - **Classic**: the established 37-stock FGG grain generator, with native-pixel UHD-calibrated grain and the existing PNG/MOV workflows.
-- **Simulation**: the new 50-stock FilmGrainPro v1.2.0 model, including film simulation, transparent grain overlay, 1:1 preview, proof comparison, PNG/TIFF still export and MOV plates up to 4K DCI.
+- **Simulation**: the new 57-stock FilmGrainPro v1.4.0 model (test branch; CPU and optional GPU compute), including film simulation, transparent grain overlay, 1:1 preview, proof comparison, PNG/TIFF still export and MOV plates up to 4K DCI.
 - Switch freely using the header buttons. Engine parameters and window placement are independent, while FFmpeg and output directories are shared.
 - For neutral-gray MOV from Film Simulation, adjust residual gain from 1× to 4×; the preview updates at the same seed.
 

@@ -61,6 +61,7 @@ jobs:
           Copy-Item LICENSE portable/
           Copy-Item MOV_EXPORT.md portable/
           Copy-Item UPSTREAM_120.md portable/
+          Copy-Item UPSTREAM_140.md portable/
           New-Item -ItemType Directory -Path portable/upstream-licenses | Out-Null
           foreach ($file in @("NOTICE", "LICENSE", "THIRD_PARTY_LICENSES.md", "THIRD_PARTY_ATTRIBUTION.md", "COMMERCIAL.md", "CLA.md", "tools/SOURCES.md")) {
             Copy-Item "film-grain-generator/upstream-120/$file" portable/upstream-licenses/

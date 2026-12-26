@@ -1,15 +1,57 @@
 {
   "source": "schmidt_granularity",
-  "method": "Microscope variance fit, equivalent circular aperture",
+  "method": "Microscope variance fit, equivalent circular aperture; Fig. 1 bar chart digitized 2026-12-25 (pixel calibration 0-25 axis) for FX-39 II, Wehner/Jobo Alpha and SPUR SD2525; existing D-76/XTOL/Rodinal values retained (digitization reproduces them within 0.1).",
   "aperture_um": 48,
   "optical_density": 1.0,
   "density_basis": "unspecified",
   "films": {
-    "Kodak T-Max 100": {"D-76": 7.9, "XTOL": 6.8, "Rodinal": 8.8},
-    "Kodak T-Max 400": {"D-76": 12.9, "XTOL": 10.5, "Rodinal": 16.8},
-    "Kodak Tri-X 400": {"D-76": 13.0, "XTOL": 11.6, "Rodinal": 20.5},
-    "Ilford Delta 100": {"D-76": 8.7, "XTOL": 8.3, "Rodinal": 13.7},
-    "Ilford Delta 400": {"D-76": 9.9, "XTOL": 10.0, "Rodinal": 20.0},
-    "Ilford Pan F Plus 50": {"D-76": 8.8, "XTOL": 7.9, "Rodinal": 11.1}
+    "Kodak T-Max 100": {
+      "D-76": 7.9,
+      "XTOL": 6.8,
+      "Rodinal": 8.8,
+      "FX-39 II": 7.77,
+      "Wehner/Jobo Alpha": 7.41,
+      "SPUR SD2525": 9.16
+    },
+    "Kodak T-Max 400": {
+      "D-76": 12.9,
+      "XTOL": 10.5,
+      "Rodinal": 16.8,
+      "FX-39 II": 15.63,
+      "Wehner/Jobo Alpha": 11.29,
+      "SPUR SD2525": 14.74
+    },
+    "Kodak Tri-X 400": {
+      "D-76": 13.0,
+      "XTOL": 11.6,
+      "Rodinal": 20.5,
+      "FX-39 II": 17.36,
+      "Wehner/Jobo Alpha": 13.88,
+      "SPUR SD2525": 17.7
+    },
+    "Ilford Delta 100": {
+      "D-76": 8.7,
+      "XTOL": 8.3,
+      "Rodinal": 13.7,
+      "FX-39 II": 9.54,
+      "Wehner/Jobo Alpha": 10.56,
+      "SPUR SD2525": 7.47
+    },
+    "Ilford Delta 400": {
+      "D-76": 9.9,
+      "XTOL": 10.0,
+      "Rodinal": 20.0,
+      "FX-39 II": 16.69,
+      "Wehner/Jobo Alpha": 13.56,
+      "SPUR SD2525": 16.04
+    },
+    "Ilford Pan F Plus 50": {
+      "D-76": 8.8,
+      "XTOL": 7.9,
+      "Rodinal": 11.1,
+      "FX-39 II": 9.52,
+      "Wehner/Jobo Alpha": 8.99,
+      "SPUR SD2525": 8.79
+    }
   }
 }

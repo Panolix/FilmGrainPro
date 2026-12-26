@@ -998,5 +998,145 @@
       "spatial_correlation": 0.15,
       "cluster_probability": 0.1
     }
+  },
+  "Fuji Sensia 400": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.95,
+      "spatial_correlation": 0.05,
+      "cluster_probability": 0.01
+    }
+  },
+  "Fuji Astia 100F": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.95,
+      "spatial_correlation": 0.05,
+      "cluster_probability": 0.01
+    }
+  },
+  "Fuji Superia 1600": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.04,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.7,
+      "spatial_correlation": 0.3,
+      "cluster_probability": 0.2
+    }
+  },
+  "Fuji Superia 200": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.85,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.1
+    }
+  },
+  "Fuji Pro 800Z": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.04,
+      "green_to_blue": 0.05,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.02
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.03,
+      "contrast_loss_per_year": 0.01,
+      "storage_temp_factor": 0.02
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.8,
+      "spatial_correlation": 0.2,
+      "cluster_probability": 0.12
+    }
+  },
+  "Kodak Ektachrome E100VS": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.06,
+      "green_to_blue": 0.08,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.04
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.06,
+      "contrast_loss_per_year": 0.03,
+      "storage_temp_factor": 0.012
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.28,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.08
+    }
+  },
+  "Kodak Ektachrome E200": {
+    "color_crossover": {
+      "red_to_green": 0.05,
+      "red_to_blue": 0.03,
+      "green_to_red": 0.06,
+      "green_to_blue": 0.08,
+      "blue_to_red": 0.02,
+      "blue_to_green": 0.04
+    },
+    "aging_effects": {
+      "grain_increase_per_year": 0.06,
+      "contrast_loss_per_year": 0.03,
+      "storage_temp_factor": 0.012
+    },
+    "clustering_data": {
+      "fractal_dimension": 1.28,
+      "spatial_correlation": 0.15,
+      "cluster_probability": 0.08
+    }
   }
 }

@@ -40,6 +40,9 @@ fn engine_window(app: &tauri::AppHandle, engine: app_settings::Engine) -> Result
         if window.is_minimized().map_err(|e| e.to_string())? { window.unminimize().map_err(|e| e.to_string())?; }
         return window.set_focus().map_err(|e| e.to_string());
     }
+    if engine == app_settings::Engine::Simulation {
+        std::thread::spawn(upstream_engine::simulation::warm_gpu);
+    }
     tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(page.into()))
         .title(title).inner_size(1400.0, 900.0).visible(false).build().map_err(|e| e.to_string())?;
     Ok(())

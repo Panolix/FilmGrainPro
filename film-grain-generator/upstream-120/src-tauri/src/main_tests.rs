@@ -9,7 +9,7 @@ use std::path::Path;
 use std::task::{Context, Poll, Waker};
 
 fn block_on<F: Future>(future: F) -> F::Output {
-    let mut future = Box::pin(future);
+    let mut future = std::pin::pin!(future);
     let waker = Waker::noop();
     let mut context = Context::from_waker(waker);
     match future.as_mut().poll(&mut context) {
@@ -119,8 +119,8 @@ fn motion_picture_negative_scale_and_cross_class_ordering() {
         )
     };
     assert!((mp(4.0) - 0.0).abs() < 1e-6);
-    assert!((mp(6.0) - 0.5).abs() < 1e-6);
-    assert!((mp(8.0) - 1.0).abs() < 1e-6);
+    assert!((mp(6.25) - 0.5).abs() < 1e-6);
+    assert!((mp(8.5) - 1.0).abs() < 1e-6);
     assert!(mp(4.36) < mp(5.97) && mp(5.97) < mp(7.03));
 
     let stocks = load_film_stock_data().expect("fixed.json should parse");
@@ -182,6 +182,22 @@ fn motion_picture_negative_scale_and_cross_class_ordering() {
 }
 
 #[test]
+fn colour_negative_rms_scales_do_not_clip_verified_upper_values() {
+    let models = grain_models().unwrap();
+    let index = |name: &str| grain_index(Some(&models[name]), 400);
+    assert!(index("Agfachrome CTprecisa 200") < index("Fujichrome Provia 400F"));
+    assert!(index("Fujicolor Superia X-TRA 800") < index("Agfa Aviphot Color X100 PE1"));
+    assert!(index("Agfa Aviphot Color X100 PE1") < index("Fuji Natura 1600"));
+    let model_for = |scale: &str, value: f64| model("rms_diffuse", value, scale);
+    assert!((grain_index(Some(&model_for("fuji_colneg_rms_48um", 7.0)), 1600) - 1.0).abs() < 1e-6);
+    assert!((grain_index(Some(&model_for("agfa_colneg_rms_48um", 6.0)), 100) - 0.75).abs() < 1e-6);
+    assert!(
+        grain_index(Some(&model_for("fuji_colneg_rms_48um", 5.0)), 800)
+            < grain_index(Some(&model_for("fuji_colneg_rms_48um", 7.0)), 1600)
+    );
+}
+
+#[test]
 fn falls_back_to_iso_when_not_published() {
     assert_eq!(grain_index(None, 50), 0.0);
     assert_eq!(grain_index(None, 3200), 1.0);
@@ -215,8 +231,8 @@ fn morphology_maps_to_renderer_shape_keys() {
 fn grain_model_file_covers_all_dropdown_films_and_metadata() {
     let stocks = load_film_stock_data().expect("fixed.json should parse");
     let models = grain_models().expect("grain_model.json should parse");
-    assert_eq!(stocks.len(), 50, "expected 50 film stocks");
-    assert_eq!(models.len(), 50, "expected 50 grain models");
+    assert_eq!(stocks.len(), 57, "expected 57 film stocks");
+    assert_eq!(models.len(), 57, "expected 57 grain models");
     for (name, stock) in &stocks {
         let model = models
             .get(name)
@@ -333,6 +349,47 @@ fn get_film_info_labels_motion_picture_scale_correctly() {
 }
 
 #[test]
+fn film_info_exposes_pass_uncertainty_and_fuji_corroboration() {
+    for (name, spread) in [
+        (
+            "Ilford HP5 Plus",
+            "single-pass roll spread at D≈1.0: σ_D 0.1119–0.1236 (3 rolls",
+        ),
+        (
+            "CineStill BwXX",
+            "single-pass roll spread at D≈1.0: σ_D 0.0872–0.1351 (4 rolls",
+        ),
+    ] {
+        let info = block_on(upstream_get_film_info(name.into())).unwrap();
+        let profile = info.measured_profile.expect("measured profile");
+        assert!(profile.contains(spread), "{name}: {profile}");
+        assert!(
+            profile.contains("three-pass registration blur σ_x 2.7 / σ_y 3.2 µm"),
+            "{name}: {profile}"
+        );
+        assert!(profile.contains("not used"), "{name}: {profile}");
+    }
+    let hp5_profile = block_on(upstream_get_film_info("Ilford HP5 Plus".into()))
+        .unwrap()
+        .measured_profile
+        .expect("HP5 measured profile");
+    assert!(
+        hp5_profile.contains("Scanner noise exceeds 50% of total sigma_D from D = 2.45")
+            && hp5_profile.contains("trustworthy to about D = 2.3"),
+        "{hp5_profile}"
+    );
+    let velvia = block_on(upstream_get_film_info("Fuji Velvia 50".into())).unwrap();
+    assert!(velvia
+        .graininess
+        .unwrap()
+        .contains("confirmed by Fujifilm Professional Data Guide AF3-207U"));
+    for name in ["Fuji Sensia 400", "Fuji Astia 100F", "Fuji Superia 1600"] {
+        let info = block_on(upstream_get_film_info(name.into())).unwrap();
+        assert!(info.graininess.unwrap().starts_with("RMS "), "{name}");
+    }
+}
+
+#[test]
 fn categorized_film_stocks_are_sorted_by_emulsion_class() {
     let categorized = block_on(upstream_get_categorized_film_stocks()).expect("categories");
     let keys: Vec<&str> = categorized.keys().map(String::as_str).collect();
@@ -355,6 +412,14 @@ fn categorized_film_stocks_are_sorted_by_emulsion_class() {
         .collect();
     assert!(negatives.iter().any(|n| n.as_str() == "CineStill 400D"));
     assert!(negatives.iter().any(|n| n.as_str() == "Kodak Vision3 500T"));
+    assert!(negatives.iter().any(|n| n.as_str() == "Fuji Superia 1600"));
+    assert!(!negatives
+        .iter()
+        .any(|n| n.as_str() == "Kodak Ektachrome E200"));
+    assert!(
+        categorized["Color Slide Films"]["Kodak"].contains(&"Kodak Ektachrome E200".to_string())
+    );
+    assert!(categorized["Color Slide Films"]["Fujifilm"].contains(&"Fuji Sensia 400".to_string()));
 }
 
 #[test]
@@ -681,6 +746,54 @@ fn coverage_distinguishes_scan_profiles_curves_and_proxies() {
             fields["Tone"].contains("proxy"),
             name.starts_with("CineStill") && name != "CineStill BwXX"
         );
+    }
+}
+
+#[test]
+fn film_info_explains_developer_study_defaults_and_overrides() {
+    for name in [
+        "Ilford Delta 100",
+        "Ilford Delta 400",
+        "Ilford Pan F Plus 50",
+    ] {
+        let info = block_on(upstream_get_film_info(name.into())).unwrap();
+        let study = info.developer_study.expect("study fit summary");
+        assert!(
+            study.contains("48 µm equivalent RMS at D=1 (assumed gross)"),
+            "{name}: {study}"
+        );
+        assert!(
+            study.contains("D-76 is the default Film Simulation RMS baseline"),
+            "{name}: {study}"
+        );
+        assert!(
+            study.contains("push/pull and tone response remain modelled"),
+            "{name}: {study}"
+        );
+        let coverage: HashMap<_, _> = info.coverage.into_iter().collect();
+        assert!(coverage["Development"]
+            .contains("D-76 microscope fit anchors default Film Simulation RMS"));
+        // The catalogue's own estimated granularity label remains visible.
+        assert!(info.graininess.unwrap().contains("[estimated]"));
+        assert!(info
+            .data_quality
+            .contains("Graininess: class/literature estimate"));
+    }
+    for name in ["Kodak Tri-X 400", "Kodak T-Max 100", "Kodak T-Max 400"] {
+        let info = block_on(upstream_get_film_info(name.into())).unwrap();
+        let study = info.developer_study.expect("study fit summary");
+        assert!(
+            study.contains("Optional references at development 0 only"),
+            "{name}: {study}"
+        );
+        assert!(
+            !study.contains("default Film Simulation RMS baseline"),
+            "{name}: {study}"
+        );
+    }
+    for name in ["Fuji Neopan 400", "Ilford Delta 3200", "Kodak Portra 400"] {
+        let info = block_on(upstream_get_film_info(name.into())).unwrap();
+        assert!(info.developer_study.is_none(), "{name}");
     }
 }
 

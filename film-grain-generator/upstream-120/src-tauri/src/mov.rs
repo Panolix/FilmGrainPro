@@ -144,7 +144,7 @@ fn reserve(folder: &Path, p: &GrainParams, engine: Engine, fps: u32, mode: MovMo
     let kind = match engine { Engine::Simulation => "Sim", Engine::Overlay => "Overlay" };
     let format = match mode { MovMode::NeutralGray => "422HQ", MovMode::NeutralGray4444 => "4444", MovMode::Transparent => "Alpha" };
     let gain_suffix = if matches!(engine,Engine::Simulation) && gain != 1.0 { format!("_Gain{gain:.1}x") } else { String::new() };
-    let stem = format!("{stock}_U120_{kind}_{}x{}_{fps}fps_{format}{gain_suffix}", p.width,p.height);
+    let stem = format!("{stock}_U140_{kind}_{}x{}_{fps}fps_{format}{gain_suffix}", p.width,p.height);
     for index in 1..u32::MAX {
         let tail = if index == 1 { String::new() } else { format!("_{index}") };
         let final_path = folder.join(format!("{stem}{tail}.mov"));

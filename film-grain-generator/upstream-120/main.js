@@ -582,7 +582,7 @@ export class FilmGrainGenerator {
                 const left = proof.comparison ? 'comparison' : compare === 'source' ? 'source' : null;
                 await this.view.show({ ...source, id: proof.id, left });
                 if (id !== this.request) return;
-                text('performanceInfo', `${stock} · ${proof.ms} ms · Seed ${params.seed}`);
+                text('performanceInfo', `${stock} · ${proof.provenance?.compute_backend ?? "CPU"} · ${proof.ms} ms · Seed ${params.seed}`);
                 const panel = el('activeModel');
                 if (proof.provenance) {
                     panel.replaceChildren(modelSection(proof.comparison ? `Right · ${el('rightName').textContent}` : 'Active model', proof.provenance));

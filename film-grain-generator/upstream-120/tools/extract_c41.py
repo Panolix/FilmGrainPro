@@ -21,7 +21,8 @@ CHARTS = {
     'kodak_e4040': ((81.64, 74.47, 266.17, 258.89), 5, 11, (0.75, 0.95)),
     'kodak_e4046': ((81.19, 107.92, 265.70, 292.41), 5, 33, (0.77, 0.87)),
     'kodak_e7022': ((81.68, 101.30, 266.18, 285.81), 4, 35, (0.85, 1.05)),
-    'kodak_e7019': ((93.71, 84.98, 278.21, 269.51), 5, 6, (0.80, 1.00)),
+    # E-7023 (Feb 2016) supersedes the 2007 E-7019 edition used earlier.
+    'kodak_e7023': ((81.1, 112.7, 265.9, 297.4), 5, 33, (0.80, 1.00)),
 }
 
 
@@ -50,7 +51,7 @@ def paths(drawings):
 def read_chart(page, source):
     (left, top, right, bottom), span, start, gray = CHARTS[source]
     drawings = page.get_drawings()
-    curves = paths(drawings[start:start + (2 if source == 'kodak_e7019' else 3)])
+    curves = paths(drawings[start:start + 3])
     red_mid = bottom - (bottom - top) * sum(gray) / 8
     anchor = next(x + (red_mid-y)*(xx-x)/(yy-y) for (x, y), (xx, yy) in pairwise(curves[0])
                   if yy <= red_mid < y)

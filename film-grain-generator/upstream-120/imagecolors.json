@@ -3048,5 +3048,432 @@
       "fluorescent_grain_shift": 0.95,
       "mixed_lighting_variation": 1.3
     }
+  },
+  "Fuji Sensia 400": {
+    "luminance_response": {
+      "shadow_grain_boost": 2.2,
+      "midtone_grain_normal": 1.0,
+      "highlight_grain_reduction": 0.55,
+      "grain_size_curve": [
+        1.2,
+        1.0,
+        0.8
+      ],
+      "clustering_by_brightness": [
+        1.35,
+        1.05,
+        0.85
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.1,
+      "green_grain_visibility": 1.0,
+      "blue_grain_visibility": 1.15,
+      "saturation_effect": 0.8,
+      "skin_tone_optimization": 0.85,
+      "sky_enhancement": 1.3
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.35,
+      "low_contrast_grain_reduction": 0.85,
+      "edge_proximity_enhancement": 1.3,
+      "detail_preservation_factor": 0.9
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        0.75,
+        0.6,
+        0.5
+      ],
+      "underexposure_grain_curve": [
+        2.0,
+        1.6,
+        1.25
+      ],
+      "reciprocity_failure_threshold": 1.7,
+      "latitude_grain_distribution": [
+        1.25,
+        1.0,
+        0.8
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.8,
+      "landscape_grain_enhancement": 1.25,
+      "architecture_grain_sharpening": 1.3,
+      "night_grain_boost": 1.8
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 0.95,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.95,
+      "mixed_lighting_variation": 1.25
+    }
+  },
+  "Fuji Astia 100F": {
+    "luminance_response": {
+      "shadow_grain_boost": 2.2,
+      "midtone_grain_normal": 1.0,
+      "highlight_grain_reduction": 0.55,
+      "grain_size_curve": [
+        1.2,
+        1.0,
+        0.8
+      ],
+      "clustering_by_brightness": [
+        1.35,
+        1.05,
+        0.85
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.1,
+      "green_grain_visibility": 1.0,
+      "blue_grain_visibility": 1.15,
+      "saturation_effect": 0.8,
+      "skin_tone_optimization": 0.85,
+      "sky_enhancement": 1.3
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.2,
+      "low_contrast_grain_reduction": 0.85,
+      "edge_proximity_enhancement": 1.3,
+      "detail_preservation_factor": 0.9
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        0.75,
+        0.6,
+        0.5
+      ],
+      "underexposure_grain_curve": [
+        2.0,
+        1.6,
+        1.25
+      ],
+      "reciprocity_failure_threshold": 1.7,
+      "latitude_grain_distribution": [
+        1.25,
+        1.0,
+        0.8
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.8,
+      "landscape_grain_enhancement": 1.25,
+      "architecture_grain_sharpening": 1.3,
+      "night_grain_boost": 1.8
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 0.95,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.95,
+      "mixed_lighting_variation": 1.25
+    }
+  },
+  "Fuji Superia 1600": {
+    "luminance_response": {
+      "shadow_grain_boost": 3.2,
+      "midtone_grain_normal": 1.2,
+      "highlight_grain_reduction": 0.7,
+      "grain_size_curve": [
+        1.65,
+        1.3,
+        1.05
+      ],
+      "clustering_by_brightness": [
+        1.85,
+        1.4,
+        1.15
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.4,
+      "green_grain_visibility": 1.2,
+      "blue_grain_visibility": 1.1,
+      "saturation_effect": 0.95,
+      "skin_tone_optimization": 0.85,
+      "sky_enhancement": 1.6
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.6,
+      "low_contrast_grain_reduction": 0.95,
+      "edge_proximity_enhancement": 1.4,
+      "detail_preservation_factor": 0.8
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        1.1,
+        0.9,
+        0.8
+      ],
+      "underexposure_grain_curve": [
+        2.8,
+        2.3,
+        1.8
+      ],
+      "reciprocity_failure_threshold": 2.5,
+      "latitude_grain_distribution": [
+        1.6,
+        1.25,
+        1.0
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.85,
+      "landscape_grain_enhancement": 1.4,
+      "architecture_grain_sharpening": 1.4,
+      "night_grain_boost": 2.5
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 1.15,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.95,
+      "mixed_lighting_variation": 1.5
+    }
+  },
+  "Fuji Superia 200": {
+    "luminance_response": {
+      "shadow_grain_boost": 2.0,
+      "midtone_grain_normal": 1.0,
+      "highlight_grain_reduction": 0.6,
+      "grain_size_curve": [
+        1.15,
+        1.0,
+        0.85
+      ],
+      "clustering_by_brightness": [
+        1.25,
+        1.0,
+        0.9
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.1,
+      "green_grain_visibility": 0.95,
+      "blue_grain_visibility": 1.15,
+      "saturation_effect": 0.8,
+      "skin_tone_optimization": 0.75,
+      "sky_enhancement": 1.3
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.25,
+      "low_contrast_grain_reduction": 0.85,
+      "edge_proximity_enhancement": 1.15,
+      "detail_preservation_factor": 0.9
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        0.75,
+        0.6,
+        0.5
+      ],
+      "underexposure_grain_curve": [
+        1.9,
+        1.5,
+        1.15
+      ],
+      "reciprocity_failure_threshold": 1.6,
+      "latitude_grain_distribution": [
+        1.2,
+        1.0,
+        0.8
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.8,
+      "landscape_grain_enhancement": 1.15,
+      "architecture_grain_sharpening": 1.15,
+      "night_grain_boost": 1.6
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 1.1,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.95,
+      "mixed_lighting_variation": 1.25
+    }
+  },
+  "Fuji Pro 800Z": {
+    "luminance_response": {
+      "shadow_grain_boost": 2.4,
+      "midtone_grain_normal": 1.0,
+      "highlight_grain_reduction": 0.55,
+      "grain_size_curve": [
+        1.35,
+        1.05,
+        0.85
+      ],
+      "clustering_by_brightness": [
+        1.5,
+        1.1,
+        0.9
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.15,
+      "green_grain_visibility": 0.95,
+      "blue_grain_visibility": 1.05,
+      "saturation_effect": 0.85,
+      "skin_tone_optimization": 0.75,
+      "sky_enhancement": 1.35
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.35,
+      "low_contrast_grain_reduction": 0.9,
+      "edge_proximity_enhancement": 1.25,
+      "detail_preservation_factor": 0.9
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        0.85,
+        0.7,
+        0.6
+      ],
+      "underexposure_grain_curve": [
+        2.2,
+        1.8,
+        1.4
+      ],
+      "reciprocity_failure_threshold": 1.9,
+      "latitude_grain_distribution": [
+        1.35,
+        1.05,
+        0.85
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.75,
+      "landscape_grain_enhancement": 1.25,
+      "architecture_grain_sharpening": 1.25,
+      "night_grain_boost": 1.9
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 1.05,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.95,
+      "mixed_lighting_variation": 1.35
+    }
+  },
+  "Kodak Ektachrome E100VS": {
+    "luminance_response": {
+      "shadow_grain_boost": 1.7,
+      "midtone_grain_normal": 0.85,
+      "highlight_grain_reduction": 0.4,
+      "grain_size_curve": [
+        0.95,
+        0.8,
+        0.65
+      ],
+      "clustering_by_brightness": [
+        1.1,
+        0.9,
+        0.75
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.0,
+      "green_grain_visibility": 0.9,
+      "blue_grain_visibility": 1.05,
+      "saturation_effect": 0.9,
+      "skin_tone_optimization": 0.8,
+      "sky_enhancement": 1.35
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.3,
+      "low_contrast_grain_reduction": 0.8,
+      "edge_proximity_enhancement": 1.25,
+      "detail_preservation_factor": 1.0
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        0.6,
+        0.45,
+        0.35
+      ],
+      "underexposure_grain_curve": [
+        1.8,
+        1.4,
+        1.1
+      ],
+      "reciprocity_failure_threshold": 1.0,
+      "latitude_grain_distribution": [
+        1.1,
+        0.9,
+        0.75
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.75,
+      "landscape_grain_enhancement": 1.15,
+      "architecture_grain_sharpening": 1.2,
+      "night_grain_boost": 1.5
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 0.95,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.9,
+      "mixed_lighting_variation": 1.15
+    }
+  },
+  "Kodak Ektachrome E200": {
+    "luminance_response": {
+      "shadow_grain_boost": 1.7,
+      "midtone_grain_normal": 0.85,
+      "highlight_grain_reduction": 0.4,
+      "grain_size_curve": [
+        0.95,
+        0.8,
+        0.65
+      ],
+      "clustering_by_brightness": [
+        1.1,
+        0.9,
+        0.75
+      ]
+    },
+    "color_response": {
+      "red_grain_visibility": 1.0,
+      "green_grain_visibility": 0.9,
+      "blue_grain_visibility": 1.05,
+      "saturation_effect": 0.82,
+      "skin_tone_optimization": 0.8,
+      "sky_enhancement": 1.2
+    },
+    "contrast_response": {
+      "high_contrast_grain_boost": 1.2,
+      "low_contrast_grain_reduction": 0.8,
+      "edge_proximity_enhancement": 1.25,
+      "detail_preservation_factor": 1.0
+    },
+    "exposure_response": {
+      "overexposure_grain_curve": [
+        0.6,
+        0.45,
+        0.35
+      ],
+      "underexposure_grain_curve": [
+        1.8,
+        1.4,
+        1.1
+      ],
+      "reciprocity_failure_threshold": 1.0,
+      "latitude_grain_distribution": [
+        1.1,
+        0.9,
+        0.75
+      ]
+    },
+    "subject_optimization": {
+      "portrait_grain_reduction": 0.75,
+      "landscape_grain_enhancement": 1.15,
+      "architecture_grain_sharpening": 1.2,
+      "night_grain_boost": 1.5
+    },
+    "lighting_response": {
+      "tungsten_grain_warmth": 0.95,
+      "daylight_grain_neutral": 1.0,
+      "fluorescent_grain_shift": 0.9,
+      "mixed_lighting_variation": 1.15
+    }
   }
 }

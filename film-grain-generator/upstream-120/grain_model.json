@@ -304,7 +304,7 @@
         "density_basis": null,
         "print_size_in": "4x6",
         "viewing_distance_in": 14,
-        "source": "kodak_e7019",
+        "source": "kodak_e7023",
         "confidence": "datasheet"
       },
       "morphology": {
@@ -708,7 +708,7 @@
         "at_density": null,
         "aperture_um": null,
         "density_basis": null,
-        "conditions": "Derived from Kodak Vision3 250D H-1-5207 green-channel curve (5.97 at D-min+1.0); CineStill states modified C-41 formulation.",
+        "conditions": "Derived proxy from Kodak Vision3 250D H-1-5207 green-channel curve (5.97 at D-min+1.0); 400D is a CineStill still-film design manufactured without rem-jet (never applied); C-41 results may differ.",
         "source": "kodak_vision3_250d",
         "confidence": "derived"
       },
@@ -749,7 +749,7 @@
         "confidence": "derived"
       },
       "resolving_power_lines_mm": null,
-      "anti_halation": "Anti-halation layer removed, producing soft halation.",
+      "anti_halation": "Never had a rem-jet/anti-halation layer (still-film design, process-surviving anti-static coating); soft halation can occur at overexposed highlights.",
       "halation": {
         "enabled": true,
         "intensity": "soft",
@@ -792,8 +792,23 @@
         "source": "app_baseline",
         "confidence": "unverified"
       },
-      "push": null,
-      "ei_range": null,
+      "push": {
+        "rated": 100,
+        "ei": [
+          80,
+          100,
+          200
+        ],
+        "stops": 1,
+        "src": "fuji_bw_guide",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 80,
+        "max": 200,
+        "source": "fuji_bw_guide",
+        "confidence": "datasheet"
+      },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
         "toc_1000_to_1": 200,
@@ -921,7 +936,10 @@
         "aperture_um": 48,
         "density_basis": "net",
         "source": "fuji_pro160s",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "sigma"
@@ -970,7 +988,10 @@
         "aperture_um": 48,
         "density_basis": "net",
         "source": "fuji_pro400h",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "sigma"
@@ -1019,7 +1040,10 @@
         "aperture_um": 48,
         "density_basis": "net",
         "source": "fuji_superia400",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "sigma"
@@ -1167,7 +1191,10 @@
         "aperture_um": 48,
         "density_basis": "net",
         "source": "fuji_velvia50",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "tabular"
@@ -1197,7 +1224,12 @@
         "src": "fuji_velvia50",
         "confidence": "datasheet"
       },
-      "ei_range": null,
+      "ei_range": {
+        "min": 35,
+        "max": 100,
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 80,
         "toc_1000_to_1": 160,
@@ -1225,7 +1257,10 @@
         "aperture_um": 48,
         "density_basis": "gross",
         "source": "fuji_velvia100",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "tabular"
@@ -1283,7 +1318,10 @@
         "aperture_um": 48,
         "density_basis": "net",
         "source": "fuji_provia100f",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "tabular"
@@ -1313,7 +1351,12 @@
         "src": "fuji_provia100f",
         "confidence": "datasheet"
       },
-      "ei_range": null,
+      "ei_range": {
+        "min": 70,
+        "max": 400,
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
       "resolving_power_lines_mm": {
         "toc_1_6_to_1": 60,
         "toc_1000_to_1": 140,
@@ -1747,12 +1790,13 @@
       "type": "color_neg",
       "graininess": {
         "metric": "rms_diffuse",
-        "value": 4.5,
+        "value": 4.0,
         "scale": "fuji_colneg_rms_48um",
         "at_density": null,
         "aperture_um": null,
         "density_basis": null,
-        "source": "agfa_films",
+        "conditions": "Reported Fujicolor Superia OEM (2010-2018 AgfaPhoto Vista Plus); parent unconfirmed; 48 um, D=1.0 above D-min via reported parent.",
+        "source": "fuji_af3_207u",
         "confidence": "derived"
       },
       "morphology": {
@@ -1792,12 +1836,13 @@
       "type": "color_neg",
       "graininess": {
         "metric": "rms_diffuse",
-        "value": 4.5,
+        "value": 4.0,
         "scale": "fuji_colneg_rms_48um",
         "at_density": null,
         "aperture_um": null,
         "density_basis": null,
-        "source": "agfa_films",
+        "conditions": "Reported Fujicolor Superia OEM (2010-2018 AgfaPhoto Vista Plus); parent unconfirmed; 48 um, D=1.0 above D-min via reported parent.",
+        "source": "fuji_af3_207u",
         "confidence": "derived"
       },
       "morphology": {
@@ -1842,7 +1887,7 @@
         "at_density": null,
         "aperture_um": null,
         "density_basis": null,
-        "conditions": "Derived from Kodak Vision3 50D H-1-5203t green-channel curve (4.36 at D-min+1.0); rem-jet removed, C-41 cross-process.",
+        "conditions": "Derived proxy from Kodak Vision3 50D H-1-5203t green-channel curve (4.36 at D-min+1.0); CineStill premoval, C-41.",
         "source": "kodak_vision3_50d",
         "confidence": "derived"
       },
@@ -1864,10 +1909,25 @@
         "source": "app_baseline",
         "confidence": "unverified"
       },
-      "push": null,
-      "ei_range": null,
+      "push": {
+        "rated": 50,
+        "ei": [
+          50,
+          100,
+          200
+        ],
+        "stops": 2,
+        "src": "cinestill_50d",
+        "confidence": "derived"
+      },
+      "ei_range": {
+        "min": 12,
+        "max": 100,
+        "source": "cinestill_50d",
+        "confidence": "derived"
+      },
       "resolving_power_lines_mm": null,
-      "anti_halation": "Anti-halation layer removed, producing soft halation.",
+      "anti_halation": "Rem-jet/anti-halation layer removed by CineStill premoval; soft red halation.",
       "halation": {
         "enabled": true,
         "intensity": "soft",
@@ -1888,7 +1948,7 @@
         "at_density": null,
         "aperture_um": null,
         "density_basis": null,
-        "conditions": "Derived from Kodak Vision3 500T H-1-5219t green-channel curve (7.03 at D-min+1.0); rem-jet removed, rated EI 800 in C-41.",
+        "conditions": "Derived proxy from Kodak Vision3 500T H-1-5219t green-channel curve (7.03 at D-min+1.0); CineStill premoval, rated EI 800 in C-41.",
         "source": "kodak_vision3_500t",
         "confidence": "derived"
       },
@@ -1910,10 +1970,25 @@
         "source": "app_baseline",
         "confidence": "unverified"
       },
-      "push": null,
-      "ei_range": null,
+      "push": {
+        "rated": 800,
+        "ei": [
+          800,
+          1600,
+          3200
+        ],
+        "stops": 2,
+        "src": "cinestill_800t_push",
+        "confidence": "derived"
+      },
+      "ei_range": {
+        "min": 200,
+        "max": 1000,
+        "source": "cinestill_800t_push",
+        "confidence": "derived"
+      },
       "resolving_power_lines_mm": null,
-      "anti_halation": "Anti-halation layer removed, producing strong halation.",
+      "anti_halation": "Rem-jet/anti-halation layer removed by CineStill premoval; strong red halation.",
       "halation": {
         "enabled": true,
         "intensity": "strong",
@@ -2071,7 +2146,12 @@
         "confidence": "unverified"
       },
       "push": null,
-      "ei_range": null,
+      "ei_range": {
+        "min": 80,
+        "max": 125,
+        "source": "kodak_aerocolor",
+        "confidence": "datasheet"
+      },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
@@ -2346,7 +2426,10 @@
         "density_basis": "net",
         "conditions": "AF3-141E (Oct 2002): D-min + 1.0, 48 µm, Daylight, CN-16 / C-41",
         "source": "fuji_af3_141e",
-        "confidence": "datasheet"
+        "confidence": "datasheet",
+        "corroborating_sources": [
+          "fuji_af3_207u"
+        ]
       },
       "morphology": {
         "family": "sigma"
@@ -2412,8 +2495,27 @@
         "source": "app_baseline",
         "confidence": "unverified"
       },
-      "push": null,
-      "ei_range": null,
+      "push": {
+        "rated": 400,
+        "ei": [
+          280,
+          400,
+          560,
+          800,
+          1600,
+          3200,
+          4800
+        ],
+        "stops": 3.5,
+        "src": "fuji_provia400f",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 280,
+        "max": 4800,
+        "source": "fuji_provia400f",
+        "confidence": "datasheet"
+      },
       "resolving_power_lines_mm": null,
       "anti_halation": null,
       "halation": {
@@ -2550,7 +2652,389 @@
         "source": "app_baseline",
         "confidence": "unverified"
       },
+      "push": {
+        "rated": 100,
+        "ei": [
+          100,
+          160
+        ],
+        "stops": 0.68,
+        "src": "agfa_aviphot_x100",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 100,
+        "max": 160,
+        "source": "agfa_aviphot_x100",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Sensia 400": {
+      "iso": 400,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 13,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-207U: D=1.0 above minimum, 48 µm, 12×, E-6/CR-56; resolving power 55/135",
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.32,
+        "mean": 0.81,
+        "max": 1.78,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
       "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 55,
+        "toc_1000_to_1": 135,
+        "source": "fuji_af3_207u"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Astia 100F": {
+      "iso": 100,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-207U: D=1.0 above minimum, 48 µm, 12×, E-6/CR-56; resolving power 60/140",
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 100,
+        "ei": [
+          100,
+          200,
+          400
+        ],
+        "stops": 2,
+        "src": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "ei_range": {
+        "min": 70,
+        "max": 400,
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 60,
+        "toc_1000_to_1": 140,
+        "source": "fuji_af3_207u"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Superia 1600": {
+      "iso": 1600,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 7,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-207U: D=1.0 above minimum, 48 µm, 12×, C-41/CN-16; resolving power 50/125",
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.53,
+        "mean": 1.33,
+        "max": 2.93,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "heavy",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 125,
+        "source": "fuji_af3_207u"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Superia 200": {
+      "iso": 200,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 4,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-207U: D=1.0 above minimum, 48 µm, 12×, C-41/CN-16; resolving power 50/125",
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.23,
+        "mean": 0.57,
+        "max": 1.25,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "light",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 125,
+        "source": "fuji_af3_207u"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Fuji Pro 800Z": {
+      "iso": 800,
+      "type": "color_neg",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 5,
+        "scale": "fuji_colneg_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "net",
+        "conditions": "AF3-207U: D=1.0 above minimum, 48 µm, 12×, C-41; resolving power 50/115",
+        "source": "fuji_af3_207u",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "sigma"
+      },
+      "grain_size_um": {
+        "min": 0.42,
+        "mean": 1.04,
+        "max": 2.29,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Cubic/sigma emulsion: class range from emulsion literature (cubic reference grains ~1-1.4 um) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "moderate",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": {
+        "toc_1_6_to_1": 50,
+        "toc_1000_to_1": 115,
+        "source": "fuji_af3_207u"
+      },
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Ektachrome E100VS": {
+      "iso": 100,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 11,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "gross",
+        "conditions": "E-163 (Sept 2005): gross diffuse visual D=1.0, 48 µm, 12×, E-6",
+        "source": "kodak_e163",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.18,
+        "mean": 0.45,
+        "max": 0.99,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": null,
+      "ei_range": null,
+      "resolving_power_lines_mm": null,
+      "anti_halation": null,
+      "halation": {
+        "enabled": false,
+        "intensity": null,
+        "color": null,
+        "radius_um": 0,
+        "source": null,
+        "confidence": "assumed"
+      },
+      "development_series": null
+    },
+    "Kodak Ektachrome E200": {
+      "iso": 200,
+      "type": "color_rev",
+      "graininess": {
+        "metric": "rms_diffuse",
+        "value": 12,
+        "scale": "reverse_rms_48um",
+        "at_density": 1.0,
+        "aperture_um": 48,
+        "density_basis": "gross",
+        "conditions": "E-28 (Sept 2005): gross diffuse visual D=1.0, 48 µm, 12×, E-6; push to EI 800",
+        "source": "kodak_e28",
+        "confidence": "datasheet"
+      },
+      "morphology": {
+        "family": "tabular"
+      },
+      "grain_size_um": {
+        "min": 0.22,
+        "mean": 0.54,
+        "max": 1.19,
+        "distribution": "lognormal",
+        "sigma": 0.35,
+        "confidence": "estimated",
+        "basis": "Tabular emulsion: class data from Kodak's T-Grain paper (diameter up to ~2.3 um, thickness ~0.12 um, product aspect 3:1-5:1) scaled by ISO; not a per-film measurement.",
+        "source": "kodak_tgrain_paper"
+      },
+      "clustering": {
+        "level": "none",
+        "source": "app_baseline",
+        "confidence": "unverified"
+      },
+      "push": {
+        "rated": 200,
+        "ei": [
+          200,
+          320,
+          640,
+          800
+        ],
+        "stops": 2,
+        "src": "kodak_e28",
+        "confidence": "datasheet"
+      },
       "ei_range": null,
       "resolving_power_lines_mm": null,
       "anti_halation": null,

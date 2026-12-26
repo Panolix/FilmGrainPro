@@ -281,7 +281,26 @@
       "nps_bins_available": 30,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Measured at EI 1600 (push +2), lab developed, 1-pass Nikon Coolscan V ED raw DNG scan. Not box-speed EI 400."
+      "note": "Measured at EI 1600 (push +2), lab developed, 1-pass Nikon Coolscan V ED raw DNG scan. Not box-speed EI 400. Scanner noise exceeds 50% of total sigma_D from D = 2.45 upward (97.2% at D = 2.85); high-density bins are scanner-limited lower bounds. The profile is treated as trustworthy to about D = 2.3.",
+      "pass_uncertainty": {
+        "kind": "single_pass_roll_spread",
+        "single_pass_rolls": 3,
+        "sigma_d_at_1_0": {
+          "min": 0.111916,
+          "median": 0.119782,
+          "max": 0.123617
+        },
+        "sigma_sqrt_area_at_1_0": {
+          "min": 0.184056,
+          "median": 0.185274,
+          "max": 0.218562
+        },
+        "three_pass_blur_um": {
+          "x": 2.7,
+          "y": 3.2
+        },
+        "note": "Grainifier per-roll spread over single-pass VueScan 9.8.46 rolls. The newer 1-/3-pass combined profile is not used: pass registration blur lowers per-pixel sigma_D ~24% while aperture-invariant sigma*sqrt(area) stays within ~1%. Extra scan softness 0-8 um covers the measured 3.2 x 2.7 um blur."
+      }
     },
     "CineStill BwXX": {
       "id": "bwxx-1pass",
@@ -572,7 +591,26 @@
       "nps_bins_available": 31,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG."
+      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG. Scanner noise exceeds 50% of total sigma_D from D = 2.45 upward; high-density bins are scanner-limited lower bounds.",
+      "pass_uncertainty": {
+        "kind": "single_pass_roll_spread",
+        "single_pass_rolls": 4,
+        "sigma_d_at_1_0": {
+          "min": 0.087165,
+          "median": 0.10159,
+          "max": 0.135107
+        },
+        "sigma_sqrt_area_at_1_0": {
+          "min": 0.141009,
+          "median": 0.147195,
+          "max": 0.214543
+        },
+        "three_pass_blur_um": {
+          "x": 2.7,
+          "y": 3.2
+        },
+        "note": "Grainifier per-roll spread over single-pass VueScan 9.8.46 rolls; roll 1023 is a development outlier. The newer 1-/3-pass combined profile is not used: pass registration blur lowers per-pixel sigma_D ~26% while aperture-invariant sigma*sqrt(area) stays within ~2%. Extra scan softness 0-8 um covers the measured 3.2 x 2.7 um blur."
+      }
     }
   },
   "reference_scan_profiles": {
@@ -865,7 +903,26 @@
       "nps_bins_available": 31,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG."
+      "note": "Eastman Double-X 5222 (officially confirmed by CineStill as the emulsion behind BwXX), EI 250 daylight, 1-pass raw DNG. Scanner noise exceeds 50% of total sigma_D from D = 2.45 upward; high-density bins are scanner-limited lower bounds.",
+      "pass_uncertainty": {
+        "kind": "single_pass_roll_spread",
+        "single_pass_rolls": 4,
+        "sigma_d_at_1_0": {
+          "min": 0.087165,
+          "median": 0.10159,
+          "max": 0.135107
+        },
+        "sigma_sqrt_area_at_1_0": {
+          "min": 0.141009,
+          "median": 0.147195,
+          "max": 0.214543
+        },
+        "three_pass_blur_um": {
+          "x": 2.7,
+          "y": 3.2
+        },
+        "note": "Grainifier per-roll spread over single-pass VueScan 9.8.46 rolls; roll 1023 is a development outlier. The newer 1-/3-pass combined profile is not used: pass registration blur lowers per-pixel sigma_D ~26% while aperture-invariant sigma*sqrt(area) stays within ~2%. Extra scan softness 0-8 um covers the measured 3.2 x 2.7 um blur."
+      }
     },
     "Kodak Double-X 5222 (EI 1000 push +2)": {
       "id": "bwxx-push2",
@@ -1156,7 +1213,11 @@
       "nps_bins_available": 30,
       "license": "CC BY 4.0",
       "attribution": "Pontus Fyhr, grainifier v0.1.0 (2026-08-30), DOI: 10.5281/zenodo.22170495",
-      "note": "Eastman Double-X 5222 pushed +2 to EI 1000, 3-pass raw DNG (softer scanner response than 1-pass)."
+      "note": "Eastman Double-X 5222 pushed +2 to EI 1000, 3-pass raw DNG (softer scanner response than 1-pass).",
+      "pass_uncertainty": {
+        "kind": "single_three_pass_roll",
+        "note": "Single 3-pass roll (37 frames) at EI 1000 (+2); push and scanner softness cannot be separated. Used only at the exact +2 setting and not interpolated to other developments."
+      }
     }
   },
   "datasheet_granularity_curves": {

@@ -618,7 +618,7 @@
       ],
       "processing": [
         "E-6",
-        "push up to 1 stops (EI 100-200)"
+        "push up to 1 stop (EI 100-200)"
       ],
       "era": "2018-present (revived)",
       "price_category": "premium",
@@ -709,7 +709,7 @@
       ],
       "processing": [
         "E-6",
-        "push up to 1 stops (EI 50-100)"
+        "push up to 1 stop (EI 50-100)"
       ],
       "era": "1990-2005; reintroduced 2007-present",
       "price_category": "premium",
@@ -799,7 +799,8 @@
         "long exposure"
       ],
       "processing": [
-        "B&W"
+        "B&W",
+        "push up to 1 stop (EI 80-200)"
       ],
       "era": "1998-2018; Fujifilm Acros II 2019-present",
       "price_category": "mid-range",
@@ -1513,7 +1514,8 @@
         "studio flash"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "push up to 2 stops (EI 50-200)"
       ],
       "era": "2014-present",
       "price_category": "premium",
@@ -1603,7 +1605,8 @@
         "neon"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "push up to 2 stops (EI 800-3200)"
       ],
       "era": "2013-present",
       "price_category": "premium",
@@ -2783,7 +2786,7 @@
       ],
       "processing": [
         "E-6",
-        "push up to 1 stops (EI 100-200)"
+        "push up to 1 stop (EI 100-200)"
       ],
       "era": "2005-2021 (discontinued in most markets)",
       "price_category": "premium",
@@ -3360,7 +3363,7 @@
         "min": 0.1,
         "max": 0.6
       },
-      "contrast": "high",
+      "contrast": "medium",
       "color_cast": "neutral_gray",
       "prominence": {
         "highlights": "low",
@@ -3600,7 +3603,8 @@
         "bright outdoor light"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "EI 80-125 (push up to 0.6 stops)"
       ],
       "era": "2009-present",
       "price_category": "specialty",
@@ -4217,7 +4221,8 @@
         "bright outdoor light"
       ],
       "processing": [
-        "E-6"
+        "E-6",
+        "push up to 3.5 stops (EI 280-4800)"
       ],
       "era": "1990s-2000s (discontinued)",
       "price_category": "premium",
@@ -4480,7 +4485,8 @@
         "5500 K daylight"
       ],
       "processing": [
-        "C-41"
+        "C-41",
+        "push up to 0.68 stops (EI 100-160)"
       ],
       "era": "2000s (Agfa-Gevaert)",
       "price_category": "specialty",
@@ -4497,6 +4503,636 @@
       "cross_process_effects": "strong colour shifts",
       "age_effects": "colour balance shifts with age",
       "scanner_artifacts": "unmasked base needs colour correction when scanned"
+    }
+  },
+  "Fuji Sensia 400": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.32,
+        "max": 1.78,
+        "average": 0.81
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 3.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 600000,
+      "pattern": "random",
+      "clustering": "none",
+      "cluster_size": "single_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "contrast": "medium",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "medium",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 300,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 4
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Consumer ISO 400 slide film",
+      "Fine grain for its speed",
+      "Vivid E-6 colour"
+    ],
+    "film_info": {
+      "description": "Fujichrome Sensia 400 is a daylight-balanced ISO 400 E-6 slide film with fine grain, vivid colour and everyday usability for consumer transparency photography.",
+      "primary_uses": [
+        "travel",
+        "nature",
+        "general slide",
+        "low light"
+      ],
+      "characteristics": [
+        "fine grain for ISO 400",
+        "vivid colour",
+        "consumer E-6 slide film"
+      ],
+      "famous_users": [
+        "Slide and travel photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "outdoor",
+        "low light"
+      ],
+      "processing": [
+        "E-6"
+      ],
+      "era": "1990s-2000s (discontinued)",
+      "price_category": "mid-range",
+      "alternatives": [
+        "Fujichrome Provia 400X",
+        "Fujichrome Astia 100F"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "diffuse RMS 13 at ISO 400",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "slide dyes stable in dark storage",
+      "scanner_artifacts": "fine grain in scans"
+    }
+  },
+  "Fuji Astia 100F": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 3.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 600000,
+      "pattern": "random",
+      "clustering": "none",
+      "cluster_size": "single_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "contrast": "low",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "low",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 300,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 4
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Softest contrast in 100F line",
+      "Natural skin tones",
+      "Ultrafine grain"
+    ],
+    "film_info": {
+      "description": "Fujichrome Astia 100F is a professional ISO 100 E-6 slide film with subdued colour, soft gradation and ultrafine grain, suited to portraits, fashion and product work.",
+      "primary_uses": [
+        "portrait",
+        "fashion",
+        "product",
+        "studio"
+      ],
+      "characteristics": [
+        "low contrast",
+        "natural skin tones",
+        "ultrafine grain"
+      ],
+      "famous_users": [
+        "Portrait and fashion photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "studio",
+        "soft light"
+      ],
+      "processing": [
+        "E-6",
+        "push up to 2 stops (EI 100-400)"
+      ],
+      "era": "2000s-2010s (discontinued)",
+      "price_category": "premium",
+      "alternatives": [
+        "Fujichrome Provia 100F",
+        "Kodak Ektachrome E100"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "diffuse RMS 7 at ISO 100",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "slide dyes stable in dark storage",
+      "scanner_artifacts": "very fine grain"
+    }
+  },
+  "Fuji Superia 1600": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.53,
+        "max": 2.93,
+        "average": 1.33
+      },
+      "shape": "Sigma grain",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 900000,
+      "pattern": "random",
+      "clustering": "heavy",
+      "cluster_size": "3-6_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.4,
+        "max": 0.8
+      },
+      "contrast": "medium-high",
+      "color_cast": "slight green bias",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 800,
+      "pixel_size_range": {
+        "min": 3,
+        "max": 7
+      },
+      "overlay_opacity": {
+        "min": 0.2,
+        "max": 0.7
+      },
+      "color_variation": 0.15,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "ISO 1600 daylight colour negative",
+      "Fine grain for its speed",
+      "Fourth cyan-sensitive layer"
+    ],
+    "film_info": {
+      "description": "Fujicolor Superia 1600 [CU] is a high-speed ISO 1600 daylight colour negative film with fine grain, vivid colour and a fourth cyan-sensitive layer; the export-market counterpart to Natura 1600.",
+      "primary_uses": [
+        "low light",
+        "night photography",
+        "available light"
+      ],
+      "characteristics": [
+        "high speed (ISO 1600)",
+        "fine grain for its speed",
+        "fourth cyan-sensitive layer"
+      ],
+      "famous_users": [
+        "Low-light and available-light photographers"
+      ],
+      "ideal_conditions": [
+        "night",
+        "indoor ambient",
+        "low light"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "2000s (discontinued)",
+      "price_category": "premium",
+      "alternatives": [
+        "Fuji Natura 1600",
+        "Kodak Portra 800"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
+      "emulsion_layers": 4,
+      "iso_grain_relationship": "diffuse RMS 7 at ISO 1600",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "colour shifts with age",
+      "scanner_artifacts": "fine grain for ISO 1600"
+    }
+  },
+  "Fuji Superia 200": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.23,
+        "max": 1.25,
+        "average": 0.57
+      },
+      "shape": "Sigma grain",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 650000,
+      "pattern": "random",
+      "clustering": "light",
+      "cluster_size": "2-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "warm",
+      "prominence": {
+        "highlights": "medium",
+        "shadows": "high",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 500,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.08,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Consumer ISO 200 colour negative",
+      "Fine grain",
+      "Fourth cyan-sensitive layer"
+    ],
+    "film_info": {
+      "description": "Fujicolor Superia 200 [CA] is a consumer ISO 200 colour negative film with fine grain, balanced colour and a fourth cyan-sensitive layer for mixed and fluorescent light.",
+      "primary_uses": [
+        "everyday photography",
+        "snapshots",
+        "travel"
+      ],
+      "characteristics": [
+        "fine grain",
+        "balanced colour",
+        "fourth cyan-sensitive layer"
+      ],
+      "famous_users": [
+        "Casual photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "mixed light",
+        "fluorescent"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "1990s-2000s (discontinued)",
+      "price_category": "budget",
+      "alternatives": [
+        "Fuji C200",
+        "Fuji Superia 400"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
+      "emulsion_layers": 4,
+      "iso_grain_relationship": "diffuse RMS 4 at ISO 200",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "colour shifts",
+      "age_effects": "slight colour cast with age",
+      "scanner_artifacts": "fine grain"
+    }
+  },
+  "Fuji Pro 800Z": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.42,
+        "max": 2.29,
+        "average": 1.04
+      },
+      "shape": "Sigma grain",
+      "edge_type": "soft",
+      "aspect_ratio": 1.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 650000,
+      "pattern": "random",
+      "clustering": "moderate",
+      "cluster_size": "3-4_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.2,
+        "max": 0.6
+      },
+      "contrast": "medium",
+      "color_cast": "slight green bias",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "medium",
+        "midtones": "high"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 500,
+      "pixel_size_range": {
+        "min": 2,
+        "max": 5
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "color_variation": 0.07,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Professional ISO 800 negative",
+      "Fine grain for its speed",
+      "Natural skin tones"
+    ],
+    "film_info": {
+      "description": "Fujicolor Pro 800Z is a professional ISO 800 daylight colour negative film with fine grain, natural skin tones and wide exposure latitude.",
+      "primary_uses": [
+        "wedding",
+        "portrait",
+        "low light",
+        "editorial"
+      ],
+      "characteristics": [
+        "fine grain for ISO 800",
+        "natural skin tones",
+        "wide latitude"
+      ],
+      "famous_users": [
+        "Wedding and portrait photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "low light",
+        "studio"
+      ],
+      "processing": [
+        "C-41"
+      ],
+      "era": "2000s-2010s (discontinued)",
+      "price_category": "premium",
+      "alternatives": [
+        "Kodak Portra 800",
+        "Fuji Pro 400H"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Sigma grain (super-fine silver halide)",
+      "emulsion_layers": 4,
+      "iso_grain_relationship": "diffuse RMS 5 at ISO 800",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "colour shifts",
+      "age_effects": "shifts with age",
+      "scanner_artifacts": "fine grain for high speed"
+    }
+  },
+  "Kodak Ektachrome E100VS": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.18,
+        "max": 0.99,
+        "average": 0.45
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 3.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 500000,
+      "pattern": "random",
+      "clustering": "none",
+      "cluster_size": "single_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.3
+      },
+      "contrast": "high",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "high",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 200,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 3
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.3
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "Vivid saturated E-6 colour",
+      "T-GRAIN emulsions",
+      "Very fine grain"
+    ],
+    "film_info": {
+      "description": "Kodak Professional Ektachrome E100VS is a daylight ISO 100 E-6 slide film with the most vivid, saturated colour in its class, T-GRAIN emulsions and very fine grain.",
+      "primary_uses": [
+        "landscape",
+        "nature",
+        "product",
+        "vivid slide"
+      ],
+      "characteristics": [
+        "very vivid saturated colour",
+        "T-GRAIN",
+        "very fine grain"
+      ],
+      "famous_users": [
+        "Slide and landscape photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "studio",
+        "bright outdoor light"
+      ],
+      "processing": [
+        "E-6"
+      ],
+      "era": "1990s-2000s (discontinued)",
+      "price_category": "premium",
+      "alternatives": [
+        "Kodak Ektachrome E100",
+        "Fuji Velvia 100"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "diffuse rms 11 at ISO 100",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "stable dyes in dark storage",
+      "scanner_artifacts": "very fine grain"
+    }
+  },
+  "Kodak Ektachrome E200": {
+    "grain_characteristics": {
+      "size_um": {
+        "min": 0.22,
+        "max": 1.19,
+        "average": 0.54
+      },
+      "shape": "tabular",
+      "edge_type": "sharp",
+      "aspect_ratio": 3.0
+    },
+    "density_distribution": {
+      "grains_per_mm2": 500000,
+      "pattern": "random",
+      "clustering": "none",
+      "cluster_size": "single_grains"
+    },
+    "visual_properties": {
+      "opacity_range": {
+        "min": 0.1,
+        "max": 0.3
+      },
+      "contrast": "medium",
+      "color_cast": "neutral",
+      "prominence": {
+        "highlights": "low",
+        "shadows": "high",
+        "midtones": "medium"
+      }
+    },
+    "digital_simulation": {
+      "grains_per_1024px": 200,
+      "pixel_size_range": {
+        "min": 1,
+        "max": 3
+      },
+      "overlay_opacity": {
+        "min": 0.1,
+        "max": 0.3
+      },
+      "color_variation": 0.05,
+      "blend_mode": "overlay",
+      "placement": "random"
+    },
+    "distinctive_traits": [
+      "ISO 200 E-6 slide film",
+      "T-GRAIN emulsions",
+      "Pushable to EI 800"
+    ],
+    "film_info": {
+      "description": "Kodak Professional Ektachrome E200 is a daylight-balanced ISO 200 E-6 slide film with moderate contrast, fine T-GRAIN emulsions and documented push processing to EI 800.",
+      "primary_uses": [
+        "low light slide",
+        "sports",
+        "travel",
+        "portrait"
+      ],
+      "characteristics": [
+        "moderate contrast",
+        "fine grain for ISO 200",
+        "pushable to EI 800"
+      ],
+      "famous_users": [
+        "Slide and action photographers"
+      ],
+      "ideal_conditions": [
+        "daylight",
+        "low light",
+        "overcast"
+      ],
+      "processing": [
+        "E-6",
+        "push up to 2 stops (EI 200-800)"
+      ],
+      "era": "1990s-2000s (discontinued)",
+      "price_category": "premium",
+      "alternatives": [
+        "Kodak Ektachrome E100",
+        "Fujichrome Provia 400X"
+      ]
+    },
+    "technical_specs": {
+      "crystal_structure": "Tabular silver halide (T-grain platelet)",
+      "emulsion_layers": 3,
+      "iso_grain_relationship": "diffuse rms 12 at ISO 200",
+      "halation": "none (anti-halation layer)",
+      "cross_process_effects": "strong colour shifts",
+      "age_effects": "stable dyes in dark storage",
+      "scanner_artifacts": "fine grain"
     }
   }
 }

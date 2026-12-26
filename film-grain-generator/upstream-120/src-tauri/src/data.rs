@@ -166,6 +166,28 @@ pub(super) struct MeasuredDensityBin {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub(super) struct PassUncertaintyRange {
+    pub(super) min: f32,
+    pub(super) median: f32,
+    pub(super) max: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct PassBlurUm {
+    pub(super) x: f32,
+    pub(super) y: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub(super) struct PassUncertainty {
+    pub(super) single_pass_rolls: Option<u32>,
+    pub(super) sigma_d_at_1_0: Option<PassUncertaintyRange>,
+    pub(super) sigma_sqrt_area_at_1_0: Option<PassUncertaintyRange>,
+    pub(super) three_pass_blur_um: Option<PassBlurUm>,
+    pub(super) note: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub(super) struct MeasuredScanProfile {
     #[allow(dead_code)]
     pub(super) id: String,
@@ -184,6 +206,8 @@ pub(super) struct MeasuredScanProfile {
     pub(super) license: String,
     pub(super) attribution: String,
     pub(super) note: String,
+    #[serde(default)]
+    pub(super) pass_uncertainty: Option<PassUncertainty>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

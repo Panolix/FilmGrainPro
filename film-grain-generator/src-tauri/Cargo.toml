@@ -22,6 +22,12 @@ rand = "0.8"
 rayon = "1.10"
 dirs = "5.0"
 base64 = "0.21"
+wgpu = { version = "=31.0.1", default-features = false, features = ["std", "dx12", "metal", "vulkan", "wgsl"] }
+pollster = "=0.4.0"
+bytemuck = "=1.25.2"
+
+[dev-dependencies]
+naga = { version = "=31.0.1", features = ["wgsl-in", "msl-out"] }
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
