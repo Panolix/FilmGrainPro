@@ -23,3 +23,13 @@ window and settings compatibility. The implementation/data are now v1.4.0.
   Layered at both 4000 and 2000 dpi (do not change dpi between CPU/GPU runs), checking actual backend in photo proof and 50% gray preview, time, grain strength
   and texture, 16-bit neutral PNG, ProRes 422 HQ/4444/alpha and legacy Classic.
   No GPU performance claim until hardware measurements.
+
+## Windows dependency compatibility
+
+The initial Windows build selected windows 0.61.3 for gpu-allocator 0.28.0
+and windows 0.62.2 for wgpu-hal 31.0.1, causing incompatible D3D12 COM types.
+Both GPU dependencies now resolve windows 0.62.2, matching upstream. The older
+Windows bindings used by Tauri remain isolated; no Tauri upgrade or GPU
+backend removal. The locked dependency graph is regression-checked in CI.
+Both engines now list Full HD, UHD, DCI, Current Canvas in that order while
+preserving their original defaults.

@@ -52,3 +52,27 @@ test('Simulation Output: independent groups and persistent save actions', async 
     assert.match(js, /invoke\('upstream_save_grain_only'/);
     assert.match(js, /input\.id === 'grainGain'\) \{\s*el\('previewMode'\)\.value = 'gray50';\s*this\.schedule\(delay\)/);
 });
+
+test('both engines use the same resolution ordering without changing defaults', async () => {
+    const {readFileSync} = await import('node:fs');
+    for (const [path, expectedDefault] of [['../index.html', '3840x2160'], ['../upstream-120/index.html', 'canvas']]) {
+        const html = readFileSync(new URL(path, import.meta.url), 'utf8');
+        const options = html.match(/<select id="movResolution">([\s\S]*?)<\/select>/)[1];
+        assert.deepEqual([...options.matchAll(/<option value="([^"]+)"/g)].map(m => m[1]),
+            ['1920x1080', '3840x2160', '4096x2160', 'canvas']);
+        assert.equal(options.match(/<option value="([^"]+)" selected>/)[1], expectedDefault);
+    }
+});
+
+test('wgpu-hal and gpu-allocator use identical Windows bindings', async () => {
+    const {readFileSync} = await import('node:fs');
+    const lock = readFileSync(new URL('../src-tauri/Cargo.lock', import.meta.url), 'utf8');
+    const windows = name => {
+        const section = lock.split('[[package]]').find(p => p.includes('name = "' + name + '"'));
+        assert.ok(section, name);
+        const edge = section.match(/^ "windows(?: ([\d.]+))?",$/m);
+        assert.ok(edge, name + ' Windows dependency');
+        return edge[1] ?? '';
+    };
+    assert.equal(windows('wgpu-hal'), windows('gpu-allocator'));
+});
