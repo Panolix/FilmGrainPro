@@ -260,6 +260,17 @@ fn init() -> Result<Gpu, String> {
     })
 }
 
+/// Size of a combined staging buffer covering all `C` output planes for one
+/// layer, or `None` when single-channel staging is already optimal or the
+/// combined buffer would exceed the device's `max_buffer_size` limit.
+fn batched_staging_bytes<const C: usize>(plane_bytes: u64, max_buffer_size: u64) -> Option<u64> {
+    if C <= 1 || !plane_bytes.is_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT) {
+        return None;
+    }
+    let total = plane_bytes.checked_mul(C as u64)?;
+    (total <= max_buffer_size).then_some(total)
+}
+
 impl Gpu {
     fn params_buffer(&self, words: [u32; 8]) -> wgpu::Buffer {
         self.device
@@ -312,7 +323,11 @@ impl Gpu {
         width: usize,
         height: usize,
         seed: u32,
+        cancel: &impl Fn() -> bool,
     ) -> Option<LayerFields<C>> {
+        if cancel() {
+            return None;
+        }
         let plane = width.checked_mul(height)?;
         if plane == 0 || width > u32::MAX as usize || height > u32::MAX as usize {
             return None;
@@ -372,15 +387,19 @@ impl Gpu {
                 mapped_at_creation: false,
             })
         });
+        let batched_bytes = batched_staging_bytes::<C>(plane_bytes, limits.max_buffer_size);
         let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("grain readback"),
-            size: plane_bytes,
+            size: batched_bytes.unwrap_or(plane_bytes),
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
         let seeds = [seed ^ 0x9e37_79b9, seed, seed ^ 0x85eb_ca6b];
         let mut layers: [Vec<f32>; 3] = std::array::from_fn(|_| Vec::with_capacity(C * plane));
         for layer in 0..3 {
+            if cancel() {
+                return None;
+            }
             let weight_buffers: Vec<(wgpu::Buffer, wgpu::Buffer)> = layer_terms[layer]
                 .iter()
                 .map(|term| {
@@ -486,25 +505,60 @@ impl Gpu {
                     }
                 }
             }
-            self.queue.submit([encoder.finish()]);
-            self.device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
-            for output in &outputs {
-                let mut encoder = self
-                    .device
-                    .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-                encoder.copy_buffer_to_buffer(output, 0, &staging, 0, plane_bytes);
+            if batched_bytes.is_some() {
+                for (ch, output) in outputs.iter().enumerate() {
+                    encoder.copy_buffer_to_buffer(
+                        output,
+                        0,
+                        &staging,
+                        ch as u64 * plane_bytes,
+                        plane_bytes,
+                    );
+                }
+                if cancel() {
+                    return None;
+                }
                 self.queue.submit([encoder.finish()]);
                 let slice = staging.slice(..);
                 slice.map_async(wgpu::MapMode::Read, |_| {});
                 self.device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
+                if cancel() {
+                    return None;
+                }
                 let mapped = slice.get_mapped_range().ok()?;
                 let values: &[f32] = bytemuck::cast_slice(&mapped);
-                if values.len() != plane {
+                if values.len() != C * plane {
                     return None;
                 }
                 layers[layer].extend_from_slice(values);
                 drop(mapped);
                 staging.unmap();
+            } else {
+                if cancel() {
+                    return None;
+                }
+                self.queue.submit([encoder.finish()]);
+                for output in &outputs {
+                    if cancel() {
+                        return None;
+                    }
+                    let mut copy_encoder = self
+                        .device
+                        .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+                    copy_encoder.copy_buffer_to_buffer(output, 0, &staging, 0, plane_bytes);
+                    self.queue.submit([copy_encoder.finish()]);
+                    let slice = staging.slice(..);
+                    slice.map_async(wgpu::MapMode::Read, |_| {});
+                    self.device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
+                    let mapped = slice.get_mapped_range().ok()?;
+                    let values: &[f32] = bytemuck::cast_slice(&mapped);
+                    if values.len() != plane {
+                        return None;
+                    }
+                    layers[layer].extend_from_slice(values);
+                    drop(mapped);
+                    staging.unmap();
+                }
             }
         }
         Some(LayerFields {
@@ -543,13 +597,38 @@ pub(super) fn render_fields<const C: usize>(
     width: usize,
     height: usize,
     seed: u32,
+    cancel: &impl Fn() -> bool,
 ) -> Option<LayerFields<C>> {
-    context()?.render_fields::<C>(filters, step, width, height, seed)
+    context()?.render_fields::<C>(filters, step, width, height, seed, cancel)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::SHADER;
+    use super::{batched_staging_bytes, SHADER};
+
+    #[test]
+    fn batched_staging_respects_channel_count_alignment_and_limit() {
+        const MB: u64 = 1024 * 1024;
+        // Single-channel staging is already a single copy and map.
+        assert_eq!(batched_staging_bytes::<1>(64 * MB, 256 * MB), None);
+        // 24 MP color: 4 × ~92 MiB fits inside a 512 MiB limit, not 256 MiB.
+        let plane_24mp = 24_000_000 * 4;
+        assert_eq!(
+            batched_staging_bytes::<4>(plane_24mp, 512 * MB),
+            Some(plane_24mp * 4)
+        );
+        assert_eq!(batched_staging_bytes::<4>(plane_24mp, 256 * MB), None);
+        // 40 MP color exceeds a 256 MiB default buffer limit and falls back.
+        let plane_40mp = 40_000_000 * 4;
+        assert_eq!(batched_staging_bytes::<4>(plane_40mp, 256 * MB), None);
+        assert_eq!(
+            batched_staging_bytes::<4>(plane_40mp, 1024 * MB),
+            Some(plane_40mp * 4)
+        );
+        // Reject unaligned or overflowing sizes.
+        assert_eq!(batched_staging_bytes::<4>(10, 1024), None);
+        assert_eq!(batched_staging_bytes::<4>(u64::MAX - 3, u64::MAX), None);
+    }
 
     #[test]
     fn wgsl_validates_and_translates_to_metal() {

@@ -1,5 +1,6 @@
 //! Optional emulsion model. The C-41 charts describe mean density, not noise.
 use super::*;
+use std::borrow::Cow;
 
 #[derive(Clone, Deserialize)]
 pub(super) struct Chart {
@@ -92,10 +93,10 @@ fn portra800_push_charts() -> &'static Portra800PushCharts {
 // Select the normal C-41 chart, except for Portra 800 at positive push: use
 // E-4040 Push 1/2 curves, linearly interpolating the two nearest push curves at
 // half stops. Push 0 returns the exact normal c41_response curve.
-pub(super) fn chart_for(name: &str, push: f32) -> Option<Chart> {
+pub(super) fn chart_for(name: &str, push: f32) -> Option<Cow<'static, Chart>> {
     let normal = chart(name)?;
     if name != "Kodak Portra 800" || push <= 0. || !push.is_finite() {
-        return Some(normal.clone());
+        return Some(Cow::Borrowed(normal));
     }
     let push = push.min(2.);
     let sets = portra800_push_charts();
@@ -107,7 +108,7 @@ pub(super) fn chart_for(name: &str, push: f32) -> Option<Chart> {
     let lo = (push.floor() as usize).min(2);
     let frac = push - lo as f32;
     if frac < 1e-6 || lo == 2 {
-        return Some(at(lo).clone());
+        return Some(Cow::Borrowed(at(lo)));
     }
     let a = at(lo);
     let b = at(lo + 1);
@@ -132,11 +133,11 @@ pub(super) fn chart_for(name: &str, push: f32) -> Option<Chart> {
             lower[ch] + (upper[ch] - lower[ch]) * frac
         }));
     }
-    Some(Chart {
+    Some(Cow::Owned(Chart {
         first_log_h: a.first_log_h,
         rgb,
         label: None,
-    })
+    }))
 }
 
 impl Chart {

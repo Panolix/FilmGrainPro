@@ -109,8 +109,8 @@ fn interpolated_bwxx_profile(p: &GrainParams) -> Option<Vec<Bin>> {
             return None;
         }
         let mut taps = [0f32; 49];
-        for i in 0..49 {
-            taps[i] = lo.taps[i] + (hi.taps[i] - lo.taps[i]) * t;
+        for (i, tap) in taps.iter_mut().enumerate() {
+            *tap = lo.taps[i] + (hi.taps[i] - lo.taps[i]) * t;
         }
         normalize_vec(&mut taps);
         result.push(Bin {
@@ -222,29 +222,106 @@ pub(super) struct EvidenceItem {
     pub(super) detail: String,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub(super) struct Provenance {
     strength: String,
     texture: &'static str,
     colour: &'static str,
     conditions: String,
     /// Structured, per-property explanation of the active model. Built from the
-    /// same selection values that drive the render (see resolve_evidence).
+    /// same selection values that drive the render (see ActiveModel).
     evidence: Vec<EvidenceItem>,
+}
+
+/// Resolved model flags computed once per render and shared by both the
+/// summary `Provenance` strings and the structured `EvidenceItem` rows so the
+/// two descriptions can never drift apart.
+struct ActiveModel<'a> {
+    p: &'a GrainParams,
+    model: &'a GrainModel,
+    stock: &'a FilmStock,
+    scan: &'a Scan,
+    profile: Option<&'a str>,
+    target: Option<&'a RmsReference>,
+    dye_table: Option<&'a [DyePoint]>,
+    layered: bool,
+    render_extra_label: Option<&'a str>,
+    color: bool,
+    is_bw: bool,
+    reversal: bool,
+    clouds: bool,
+    has_c41_chart: bool,
+    has_push_chart: bool,
+    extra_chart: Option<&'static layers::Chart>,
+    has_h1: bool,
+    h1_parent: &'a str,
+    has_vision3_curve: bool,
+    shape_prior: bool,
+    shape_prior_active: bool,
+    is_pgi: bool,
+    has_halo: bool,
+}
+
+impl<'a> ActiveModel<'a> {
+    #[allow(clippy::too_many_arguments)]
+    fn resolve(
+        p: &'a GrainParams,
+        model: &'a GrainModel,
+        stock: &'a FilmStock,
+        scan: &'a Scan,
+        profile: Option<&'a str>,
+        target: Option<&'a RmsReference>,
+        dye_table: Option<&'a [DyePoint]>,
+        layered: bool,
+        clouds: bool,
+        shape_prior_active: bool,
+        render_extra_label: Option<&'a str>,
+    ) -> Self {
+        let name = p.film_stock.as_str();
+        let is_bw = model.film_type.as_deref() == Some("bw_neg");
+        Self {
+            p,
+            model,
+            stock,
+            scan,
+            profile,
+            target,
+            dye_table,
+            layered,
+            render_extra_label,
+            color: !is_bw,
+            is_bw,
+            reversal: model.film_type.as_deref() == Some("color_rev"),
+            clouds,
+            has_c41_chart: layers::chart(name).is_some(),
+            has_push_chart: layers::chart_for(name, p.exposure_compensation).is_some(),
+            extra_chart: layers::extra_chart(name),
+            has_h1: resolve_h1_curve(name).is_some(),
+            h1_parent: h1_stock(name),
+            has_vision3_curve: vision3_curve(name).is_some(),
+            shape_prior: shape_prior_profile(name, profile.is_some()).is_some(),
+            shape_prior_active,
+            is_pgi: model.graininess.as_ref().and_then(|g| g.metric.as_deref()) == Some("pgi"),
+            has_halo: model
+                .halation
+                .as_ref()
+                .is_some_and(|h| h.enabled && scan.halo > 0.),
+        }
+    }
+
+    fn build_provenance(&self) -> Provenance {
+        let mut info = provenance(self);
+        info.evidence = resolve_evidence(self);
+        info
+    }
 }
 
 // Describe the inputs actually selected for this proof, separately from the
 // stock catalogue (which can include measurements at other settings).
-fn provenance(
-    p: &GrainParams,
-    model: &GrainModel,
-    profile: Option<&str>,
-    target: Option<&RmsReference>,
-    dye_table: Option<&[DyePoint]>,
-    clouds: bool,
-    layered: bool,
-) -> Provenance {
-    if let Some(id) = profile {
+fn provenance(active: &ActiveModel<'_>) -> Provenance {
+    let p = active.p;
+    let model = active.model;
+    if let Some(id) = active.profile {
         let (source, scan) = match id {
             "hp5-plus-ei1600-1pass" => ("HP5 Plus EI 1600 (+2)", "114 frames, single pass"),
             "bwxx-1pass" => ("Double-X EI 250", "124 frames, single pass"),
@@ -277,8 +354,8 @@ fn provenance(
 
     let name = p.film_stock.as_str();
     let grain = model.graininess.as_ref();
-    let (strength, mut conditions) = if resolve_h1_curve(name).is_some() {
-        let parent = h1_stock(name);
+    let (strength, mut conditions) = if active.has_h1 {
+        let parent = active.h1_parent;
         let reference = if parent == name {
             "ECN-2 · digitized Kodak curves.".into()
         } else if name == "CineStill 800T" {
@@ -287,13 +364,13 @@ fn provenance(
         } else {
             format!("{parent} ECN-2 proxy. C-41 results may differ.")
         };
-        let basis = if dye_table.is_some() {
+        let basis = if active.dye_table.is_some() {
             "48 µm RGB RMS curves"
         } else {
             "Relative RGB curve ratios"
         };
         (basis.into(), reference)
-    } else if let Some(r) = target {
+    } else if let Some(r) = active.target {
         if let Some(developer) = r.developer {
             let label = if r.default_study {
                 format!(
@@ -324,21 +401,21 @@ fn provenance(
             )
         }
     } else {
-        let scale = if grain.and_then(|g| g.metric.as_deref()) == Some("pgi") {
+        let scale = if active.is_pgi {
             "Relative · Print Grain Index"
         } else {
             "Relative stock scale"
         };
-        let response = if layers::chart(name).is_some() {
+        let response = if active.has_c41_chart {
             "Digitized C-41 curves available for layered texture. Grain response estimated."
-        } else if layers::extra_chart(name).is_some() {
+        } else if active.extra_chart.is_some() {
             "Digitized H&D characteristic curve available for layered texture. Grain response estimated."
         } else {
             "Modelled tone response."
         };
         (scale.into(), response.into())
     };
-    if vision3_curve(name).is_some() && dye_table.is_some() {
+    if active.has_vision3_curve && active.dye_table.is_some() {
         if name == "CineStill 800T" {
             conditions.push_str(
                 " Digitized Cs41 sensitometric curve sets relative-log-H density indexing and local inverse slopes; VISION3 500T H-1 dye/granularity table proxy.",
@@ -363,33 +440,67 @@ fn provenance(
     // where the reference switches.
     if matches!(name, "Ilford HP5 Plus" | "CineStill BwXX") {
         conditions.push_str(" No scan profile at this setting; estimated response.");
-        if layered && shape_prior_profile(name, profile.is_some()).is_some() {
+        if active.layered && active.shape_prior {
             conditions.push_str(
                 " Normalized shape prior from measured 7×7 scan kernels (tone-dependent); amplitude and development estimated.",
             );
         }
     }
     if matches!(model.film_type.as_deref(), Some("bw_neg" | "color_neg"))
-        && layers::chart(name).is_none()
-        && layers::extra_chart(name).is_none()
-        && resolve_h1_curve(name).is_none()
+        && !active.has_c41_chart
+        && active.extra_chart.is_none()
+        && !active.has_h1
     {
         conditions.push_str(" No digitized H&D curve; class-level tone slope estimated.");
     }
+    let texture = if active.layered {
+        if active.shape_prior_active {
+            "Modelled envelope · measured normalized scan-kernel shape prior"
+        } else if active.clouds {
+            "Modelled layers · dye clouds and clusters"
+        } else if active.color {
+            "Modelled layers · one scale per layer"
+        } else {
+            "Modelled fine, medium and coarse silver grain"
+        }
+    } else if active.clouds {
+        "Modelled dye clouds and clusters"
+    } else {
+        "Modelled single scale"
+    };
+    let colour = if active.dye_table.is_some() {
+        "Calculated dye overlap"
+    } else if active.is_bw {
+        "Neutral grain"
+    } else if active.layered {
+        "Estimated RGB mixing and channel textures"
+    } else {
+        "Assumed RGB correlation (0.64)"
+    };
+    if active.layered {
+        if active.has_halo {
+            conditions.push_str(" Estimated color-dependent halation.");
+        }
+        if name == "Kodak Ektachrome E100" {
+            conditions.push_str(
+                " High-density texture above D≈1.4 uses Ektachrome 5294 sibling granularity as a labelled proxy (not an E100 measurement).",
+            );
+        }
+        if name == "Kodak Portra 800" && p.exposure_compensation > 0. {
+            conditions.push_str(
+                " Push tone modulation uses E-4040 Push 1/2 characteristic curves (linearly interpolated at half stops).",
+            );
+        }
+        if let Some(label) = active.render_extra_label {
+            conditions.push_str(&format!(
+                " Tone slope follows digitized {label} (local H&D slope, normalized at the RMS reference density)."
+            ));
+        }
+    }
     Provenance {
         strength,
-        texture: if clouds {
-            "Modelled dye clouds and clusters"
-        } else {
-            "Modelled single scale"
-        },
-        colour: if dye_table.is_some() {
-            "Calculated dye overlap"
-        } else if model.film_type.as_deref() == Some("bw_neg") {
-            "Neutral grain"
-        } else {
-            "Assumed RGB correlation (0.64)"
-        },
+        texture,
+        colour,
         conditions,
         evidence: Vec::new(),
     }
@@ -468,22 +579,20 @@ fn catalogue_graininess_text(model: &GrainModel) -> String {
 /// selection already made in `render_proof_with_extra`: the same profile,
 /// target, dye table, chart and layer state decide every row, so the UI never
 /// describes a source the renderer did not use.
-#[allow(clippy::too_many_arguments)]
-fn resolve_evidence(
-    p: &GrainParams,
-    model: &GrainModel,
-    stock: &FilmStock,
-    scan: &Scan,
-    profile: Option<&str>,
-    target: Option<&RmsReference>,
-    dye_table: Option<&[DyePoint]>,
-    layered: bool,
-) -> Vec<EvidenceItem> {
+fn resolve_evidence(active: &ActiveModel<'_>) -> Vec<EvidenceItem> {
+    let p = active.p;
+    let model = active.model;
+    let stock = active.stock;
+    let scan = active.scan;
+    let profile = active.profile;
+    let target = active.target;
+    let dye_table = active.dye_table;
+    let layered = active.layered;
     let name = p.film_stock.as_str();
     let push = p.exposure_compensation;
-    let reversal = model.film_type.as_deref() == Some("color_rev");
-    let is_bw = model.film_type.as_deref() == Some("bw_neg");
-    let clouds = scan.dye_clouds && model.film_type.as_deref() == Some("color_neg");
+    let reversal = active.reversal;
+    let is_bw = active.is_bw;
+    let clouds = active.clouds;
     let family = model.morphology.as_ref().and_then(|m| m.family.as_deref());
     let mut rows = Vec::new();
 
@@ -529,8 +638,8 @@ fn resolve_evidence(
             if measured { "measured" } else { "interpolated" },
             detail,
         ));
-    } else if resolve_h1_curve(name).is_some() {
-        let parent = h1_stock(name);
+    } else if active.has_h1 {
+        let parent = active.h1_parent;
         let proxy = parent != name;
         let rgb = rgb_reference(name)
             .map(|[r, g, b]| format!("{r:.2} / {g:.2} / {b:.2}"))
@@ -613,7 +722,7 @@ fn resolve_evidence(
                 ),
             ));
         }
-    } else if model.graininess.as_ref().and_then(|g| g.metric.as_deref()) == Some("pgi") {
+    } else if active.is_pgi {
         rows.push(evidence_item(
             "Strength",
             "Print Grain Index · relative scale",
@@ -650,7 +759,7 @@ fn resolve_evidence(
         } else {
             "one scale per layer"
         };
-        let shape_prior = shape_prior_profile(name, false).is_some();
+        let shape_prior = active.shape_prior;
         if shape_prior {
             rows.push(evidence_item(
                 "Texture",
@@ -695,7 +804,7 @@ fn resolve_evidence(
             "Tone response comes from the scan's per-density-bin amplitude and moments; no characteristic curve is applied.",
         ));
     } else if reversal && layered {
-        if let Some(chart) = layers::extra_chart(name) {
+        if let Some(chart) = active.extra_chart {
             let mut detail = "Finite-dye reversal turnover plus a direct local H&D slope ratio (clamped 0.15–1.5), normalised at the RMS reference tone."
                 .to_string();
             if name == "Kodak Ektachrome E100" {
@@ -718,15 +827,15 @@ fn resolve_evidence(
                 "Fine highlights and coarser shadows with finite-dye variance turnover; no stock-specific curve.",
             ));
         }
-    } else if layered && resolve_h1_curve(name).is_some() && dye_table.is_some() {
-        if vision3_curve(name).is_some() && name == "CineStill 800T" {
+    } else if layered && active.has_h1 && dye_table.is_some() {
+        if active.has_vision3_curve && name == "CineStill 800T" {
             rows.push(evidence_item(
                 "Tone",
                 "CineStill Cs41 + VISION3 500T H-1 granularity proxy",
                 "proxy",
                 "The stock's digitized Cs41 characteristic curve maps positive tone to relative log-H, green net density and per-channel local inverse slopes; the VISION3 500T H-1 granularity/dye table is indexed at that density. Grain strength/channel covariance remain the 500T ECN-2 proxy; highlight residuals are bounded to avoid clipping. Noise tone response only; clean image tone unchanged.",
             ));
-        } else if vision3_curve(name).is_some() {
+        } else if active.has_vision3_curve {
             rows.push(evidence_item(
                 "Tone",
                 "Digitized VISION3 H-1 sensitometric + granularity curves",
@@ -741,7 +850,7 @@ fn resolve_evidence(
                 "Per-channel density response inside the dye table (interpolated by green net density); generic density indexing and slope in RMS mode; C-41 response unmeasured.",
             ));
         }
-    } else if layered && layers::chart_for(name, push).is_some() {
+    } else if layered && active.has_push_chart {
         let pushed = name == "Kodak Portra 800" && push > 0.;
         let (source, detail) = if name == "CineStill 800T" {
             (
@@ -760,12 +869,8 @@ fn resolve_evidence(
             )
         };
         rows.push(evidence_item("Tone", source, "digitized", detail));
-    } else if layered
-        && layers::extra_chart(name).is_some()
-        && dye_table.is_none()
-        && resolve_h1_curve(name).is_none()
-    {
-        let chart = layers::extra_chart(name).unwrap();
+    } else if layered && active.extra_chart.is_some() && dye_table.is_none() && !active.has_h1 {
+        let chart = active.extra_chart.unwrap();
         rows.push(evidence_item(
             "Tone",
             format!(
@@ -778,8 +883,8 @@ fn resolve_evidence(
     } else if layered
         && !reversal
         && dye_table.is_none()
-        && resolve_h1_curve(name).is_none()
-        && layers::extra_chart(name).is_none()
+        && !active.has_h1
+        && active.extra_chart.is_none()
     {
         rows.push(evidence_item(
             "Tone",
@@ -791,11 +896,11 @@ fn resolve_evidence(
                 "Logistic y(1−y) class shape (colour-negative range 3.4), variance-blended and normalised at the stock anchor. Fitted to published curves, not this stock's process."
             },
         ));
-    } else if layered && resolve_h1_curve(name).is_some() {
+    } else if layered && active.has_h1 {
         rows.push(evidence_item(
             "Tone",
             "VISION3 H-1 relative curve response",
-            if h1_stock(name) == name { "measured" } else { "proxy" },
+            if active.h1_parent == name { "measured" } else { "proxy" },
             "Relative mode: per-density H-1 RGB curve ratios drive the tone trend; dye table bypassed.",
         ));
     } else {
@@ -809,13 +914,13 @@ fn resolve_evidence(
 
     // ----- colour -----
     if dye_table.is_some() {
-        let proxy = h1_stock(name) != name;
+        let proxy = active.h1_parent != name;
         rows.push(evidence_item(
             "Colour",
             if proxy {
                 format!(
                     "Calculated dye overlap · {} ECN-2 proxy",
-                    h1_stock(name)
+                    active.h1_parent
                 )
             } else {
                 "Calculated dye overlap · VISION3 dye table".into()
@@ -961,11 +1066,11 @@ fn resolve_evidence(
         } else {
             "Measured at one/two settings. Per-roll/pass spread is in film info; EI 1000 is a single three-pass roll (push and softness confounded)."
         }
-    } else if resolve_h1_curve(name).is_some() {
+    } else if active.has_h1 {
         "Channel strengths come from digitized curves and a calculated dye table; channel covariance and CineStill C-41 response are unverified."
-    } else if layers::chart(name).is_some() {
+    } else if active.has_c41_chart {
         "Characteristic curve is mean density only; it constrains tone, not noise covariance or grain size."
-    } else if layers::extra_chart(name).is_some() {
+    } else if active.extra_chart.is_some() {
         "Characteristic curve is mean density only; the local-slope noise rule is an estimate awaiting real-scan validation."
     } else {
         "Grain size, morphology spread and clustering remain class estimates; no per-stock spatial spectrum or covariance is measured."
@@ -3210,16 +3315,16 @@ fn render_impl(
         && (gpu::MIN_PIXELS..=gpu::MAX_PIXELS).contains(&width.saturating_mul(h as usize));
     let gpu_mono = (gpu_eligible && !color)
         .then(|| {
-            layers
-                .as_ref()
-                .and_then(|m| gpu::render_fields::<1>(m.filters(), step, width, h as usize, p.seed))
+            layers.as_ref().and_then(|m| {
+                gpu::render_fields::<1>(m.filters(), step, width, h as usize, p.seed, cancel)
+            })
         })
         .flatten();
     let gpu_color = (gpu_eligible && color)
         .then(|| {
-            layers
-                .as_ref()
-                .and_then(|m| gpu::render_fields::<4>(m.filters(), step, width, h as usize, p.seed))
+            layers.as_ref().and_then(|m| {
+                gpu::render_fields::<4>(m.filters(), step, width, h as usize, p.seed, cancel)
+            })
         })
         .flatten();
     if cancel() {
@@ -3310,49 +3415,7 @@ fn render_impl(
             }
             Ok(())
         })?;
-    let mut info = provenance(
-        p,
-        model,
-        profile_label,
-        target.as_ref(),
-        dye_table,
-        clouds,
-        synth_present,
-    );
-    if synth_present {
-        info.texture = if shape_bins.is_some() {
-            "Modelled envelope · measured normalized scan-kernel shape prior"
-        } else if clouds {
-            "Modelled layers · dye clouds and clusters"
-        } else if color {
-            "Modelled layers · one scale per layer"
-        } else {
-            "Modelled fine, medium and coarse silver grain"
-        };
-        if halo.is_some() {
-            info.conditions
-                .push_str(" Estimated color-dependent halation.");
-        }
-        if color && dye_table.is_none() {
-            info.colour = "Estimated RGB mixing and channel textures";
-        }
-        if p.film_stock == "Kodak Ektachrome E100" {
-            info.conditions.push_str(
-                " High-density texture above D≈1.4 uses Ektachrome 5294 sibling granularity as a labelled proxy (not an E100 measurement).",
-            );
-        }
-        if p.film_stock == "Kodak Portra 800" && p.exposure_compensation > 0. {
-            info.conditions.push_str(
-                " Push tone modulation uses E-4040 Push 1/2 characteristic curves (linearly interpolated at half stops).",
-            );
-        }
-        if let Some(label) = extra_chart.and_then(|chart| chart.label.as_deref()) {
-            info.conditions.push_str(&format!(
-                " Tone slope follows digitized {label} (local H&D slope, normalized at the RMS reference density)."
-            ));
-        }
-    }
-    info.evidence = resolve_evidence(
+    let info = ActiveModel::resolve(
         p,
         model,
         stock,
@@ -3361,7 +3424,11 @@ fn render_impl(
         target.as_ref(),
         dye_table,
         synth_present,
-    );
+        clouds,
+        shape_bins.is_some(),
+        extra_chart.and_then(|chart| chart.label.as_deref()),
+    )
+    .build_provenance();
     Ok((result, info))
 }
 
@@ -5167,7 +5234,8 @@ mod tests {
             }
         });
         let (width, height, step, seed) = (48usize, 24usize, 0.95f32, 91u32);
-        let Some(fields) = gpu::render_fields::<1>(&filters, step, width, height, seed) else {
+        let Some(fields) = gpu::render_fields::<1>(&filters, step, width, height, seed, &|| false)
+        else {
             eprintln!("GPU unavailable; skipping optional GPU comparison");
             return;
         };
@@ -5193,7 +5261,8 @@ mod tests {
         assert!(rms < 1e-4, "GPU field rms error {rms}");
 
         let (w4, h4) = (20usize, 14usize);
-        let Some(color_fields) = gpu::render_fields::<4>(&filters, step, w4, h4, seed) else {
+        let Some(color_fields) = gpu::render_fields::<4>(&filters, step, w4, h4, seed, &|| false)
+        else {
             eprintln!("GPU unavailable for four-channel comparison");
             return;
         };

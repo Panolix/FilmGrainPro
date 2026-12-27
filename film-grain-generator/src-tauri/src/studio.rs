@@ -117,6 +117,19 @@ pub(super) struct ResultInfo {
     strength_match: Option<StrengthMatch>,
 }
 
+fn is_identical_compare(
+    params: &GrainParams,
+    scan: &Scan,
+    other_params: &GrainParams,
+    other_scan: &Scan,
+    overlay_id: Option<u32>,
+) -> bool {
+    overlay_id.is_none()
+        && other_params.film_stock == params.film_stock
+        && other_params.exposure_compensation == params.exposure_compensation
+        && other_scan.layered == scan.layered
+}
+
 #[tauri::command]
 pub(super) async fn render_photo(
     studio: tauri::State<'_, Studio>,
@@ -163,6 +176,14 @@ pub(super) async fn render_photo(
             // Left side stays at normal development; only development differs.
             other_params.exposure_compensation = 0.0;
         }
+        let identical_compare = wants_compare
+            && is_identical_compare(
+                &params,
+                &recipe.scan,
+                &other_params,
+                &other_scan,
+                recipe.overlay_id,
+            );
         // Matched-strength diagnostic: measure both stocks' luminance residual
         // SD on a uniform 18% gray field at the same pitch, scale both to the
         // weaker nonzero target with one factor each, and report the factors.
@@ -177,13 +198,21 @@ pub(super) async fn render_photo(
                     &recipe.scan,
                     &cancel,
                 )?;
-                let b = simulation::measure_neutral_strength(
-                    sw,
-                    sh,
-                    &other_params,
-                    &other_scan,
-                    &cancel,
-                )?;
+                let b = if identical_compare {
+                    simulation::NeutralStrength {
+                        sigma: a.sigma,
+                        chroma: a.chroma,
+                        clipped: a.clipped,
+                    }
+                } else {
+                    simulation::measure_neutral_strength(
+                        sw,
+                        sh,
+                        &other_params,
+                        &other_scan,
+                        &cancel,
+                    )?
+                };
                 let target = a.sigma.min(b.sigma);
                 let disabled = if a.clipped > 0.001 || b.clipped > 0.001 {
                     Some("The 18% gray reference patch clips at this strength, so strength matching is disabled.".to_string())
@@ -248,19 +277,25 @@ pub(super) async fn render_photo(
             )?;
             (photo, Some(info))
         };
+        let primary = Arc::new(primary);
         if wants_compare {
             if recipe.overlay_id.is_some() {
                 return Err("Switch to simulation to compare stocks".into());
             }
-            let (photo, info) = simulation::render_proof_scaled(
-                &source,
-                &other_params,
-                &other_scan,
-                &cancel,
-                comparison_scale,
-            )?;
-            comparison = Some(Arc::new(photo));
-            label = Some(info);
+            if identical_compare {
+                comparison = Some(Arc::clone(&primary));
+                label = provenance.clone();
+            } else {
+                let (photo, info) = simulation::render_proof_scaled(
+                    &source,
+                    &other_params,
+                    &other_scan,
+                    &cancel,
+                    comparison_scale,
+                )?;
+                comparison = Some(Arc::new(photo));
+                label = Some(info);
+            }
         }
         let mut cache = studio.lock();
         if cancel() {
@@ -268,7 +303,7 @@ pub(super) async fn render_photo(
         }
         cache.proof = Some(Proof {
             id,
-            primary: Arc::new(primary),
+            primary,
             comparison,
             overlay: recipe.overlay_id.is_some(),
         });
@@ -547,6 +582,76 @@ mod tests {
         )
         .is_err());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn identical_compare_detects_zero_stop_development_and_same_stock() {
+        let base_params = GrainParams {
+            film_stock: "Kodak Tri-X 400".into(),
+            exposure_compensation: 0.0,
+            grain_density: 1000,
+            size_multiplier: 1.0,
+            contrast: 100.0,
+            width: 64,
+            height: 64,
+            seed: 1,
+            film_age_years: None,
+            storage_temp: None,
+        };
+        let scan = Scan {
+            layered: true,
+            rms_reference: true,
+            dye_clouds: true,
+            developer: None,
+            exposure: 0.0,
+            softness: 0.0,
+            halo: 1.0,
+            dpi: 4000,
+        };
+        assert!(is_identical_compare(
+            &base_params,
+            &scan,
+            &base_params,
+            &scan,
+            None
+        ));
+        assert!(!is_identical_compare(
+            &base_params,
+            &scan,
+            &base_params,
+            &scan,
+            Some(7)
+        ));
+
+        let mut pushed = base_params.clone();
+        pushed.exposure_compensation = 1.0;
+        assert!(!is_identical_compare(
+            &pushed,
+            &scan,
+            &base_params,
+            &scan,
+            None
+        ));
+
+        let mut other_stock = base_params.clone();
+        other_stock.film_stock = "Ilford HP5 Plus".into();
+        assert!(!is_identical_compare(
+            &base_params,
+            &scan,
+            &other_stock,
+            &scan,
+            None
+        ));
+
+        let mut classic = scan.clone();
+        classic.layered = false;
+        assert!(!is_identical_compare(
+            &base_params,
+            &scan,
+            &base_params,
+            &classic,
+            None
+        ));
     }
 }
 
