@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FilmGrainPro</title>
+    <script src="/custom-select.js" defer></script>
     <style>
         @font-face {
             font-family: 'Inter';
@@ -26,7 +27,8 @@
             --bg-tab-active: #242428;
             --bg-popover: rgba(22, 22, 24, 0.96);
             --border-subtle: #242428;
-            --border-control: #333338;
+            --border-control: #636368;
+            --border-control-hover: #7a7a7a;
             --border-strong: #4a4a4a;
             --text-primary: #f5f5f4;
             --text-secondary: #d4d4d8;
@@ -41,17 +43,18 @@
             --danger-bg-hover: rgba(248, 113, 113, 0.20);
             --danger-border: rgba(248, 113, 113, 0.35);
             --radius-sm: 6px;
-            --radius-md: 8px;
-            --radius-lg: 10px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
             --sidebar-width: 304px;
             --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
-            --t-control: 200ms var(--ease-silk);
-            --t-press: 110ms var(--ease-silk);
+            --t-control: 220ms var(--ease-silk);
+            --t-press: 140ms var(--ease-silk);
         }
 
         * { box-sizing: border-box; }
         button, input, select { font-family: inherit; }
-        button:active:not(:disabled) { transform: scale(0.98); transition: transform var(--t-press); }
+        button { will-change: transform; }
+        button:active:not(:disabled) { transform: scale(0.98) translateZ(0); transition: transform 90ms ease-out; }
         html, body { height: 100%; }
         [hidden] { display: none !important; }
 
@@ -68,11 +71,19 @@
             overflow: hidden;
         }
 
-        /* Darkroom scrollbars */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        /* Suite 8px visible / 10px inset dark pill scrollbars */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+        ::-webkit-scrollbar-thumb {
+            background: #35353a;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background-clip: content-box;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #52525a; }
+        @supports not selector(::-webkit-scrollbar) {
+            * { scrollbar-width: thin; scrollbar-color: #35353a transparent; }
+        }
 
         /* Main Preview Column */
         .hero-container {
@@ -116,6 +127,14 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
+        }
+        @media (min-width: 981px) {
+            #compareStockWrap[hidden],
+            #matchStrengthWrap[hidden] {
+                display: inline-flex !important;
+                visibility: hidden;
+                pointer-events: none;
+            }
         }
 
         .compare-label {
@@ -354,14 +373,14 @@
             cursor: pointer;
             user-select: none;
             padding: 5px 9px;
-            border: 1px solid var(--border-control);
+            border: 1px solid transparent;
             border-radius: var(--radius-sm);
-            background: var(--bg-control);
-            transition: border-color var(--t-control), color var(--t-control), background var(--t-control);
+            background: #1a1a1d;
+            transition: none;
         }
-        .match-toggle:hover { color: var(--text-primary); border-color: rgba(255, 179, 102, 0.72); }
+        .match-toggle:hover { color: var(--text-primary); background: #242428; }
         .match-toggle input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
-        .match-toggle:has(input:checked) { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+        .match-toggle:has(input:checked) { color: var(--accent); border-color: transparent; background: rgba(255, 179, 102, 0.14); }
 
         .strength-match-info {
             max-width: 780px;
@@ -393,7 +412,24 @@
         .advanced-details > summary::before { content: '▸'; font-size: 13px; color: var(--text-subtle); width: 10px; }
         .advanced-details[open] > summary::before { content: '▾'; }
         .advanced-details > summary:hover { color: var(--text-primary); }
-        .summary-tag { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-subtle); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 1px 6px; font-weight: 500; }
+        .summary-tag {
+            display: inline-flex;
+            align-items: center;
+            height: 24px;
+            padding: 0 9px;
+            border-radius: 6px;
+            border: none;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            white-space: nowrap;
+            background: rgba(56, 174, 230, 0.14);
+            color: #7dd3fc;
+        }
+        .summary-tag.tag-research { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
+        .summary-tag.tag-creative { background: rgba(255, 179, 102, 0.14); color: #ffb366; }
         .advanced-details[open] { padding-bottom: 4px; }
         .advanced-details[open] > summary { margin-bottom: 8px; }
 
@@ -405,6 +441,7 @@
             width: min(296px, calc(100% - 28px));
             max-height: calc(100% - 28px);
             overflow-y: auto;
+            overscroll-behavior: contain;
             padding: 14px;
             background: var(--bg-popover);
             backdrop-filter: blur(12px);
@@ -566,26 +603,29 @@
 
         .tab-container {
             display: flex;
+            gap: 2px;
             margin: 12px 12px 0;
-            padding: 3px;
+            padding: 4px;
             background: var(--bg-tabs);
-            border: 1px solid var(--border-control);
-            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
             flex-shrink: 0;
         }
 
         .tab-button {
             flex: 1;
-            padding: 6px 4px;
+            min-height: 28px;
+            padding: 0 6px;
             background: transparent;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             color: var(--text-muted);
             font-size: 13px;
             font-weight: 500;
             cursor: pointer;
-            transition: background var(--t-control), color var(--t-control), transform var(--t-press);
+            transition: none;
         }
+        .tab-button:active:not(:disabled) { transform: none; }
 
         .tab-button.active {
             color: var(--accent);
@@ -603,6 +643,8 @@
             flex: 1;
             min-height: 0;
             overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-gutter: stable;
         }
 
         .tab-panel { display: none; }
@@ -657,7 +699,7 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: background var(--t-control), border-color var(--t-control), color var(--t-control);
+            transition: background var(--t-control), border-color var(--t-control), color var(--t-control), transform 90ms ease-out;
         }
 
         .info-icon-btn:hover,
@@ -748,27 +790,27 @@
         .control-group input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 13px;
-            height: 13px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
-            background: #fafafa;
-            border: 2px solid var(--accent);
+            background: #f5f5f4;
+            border: none;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
             cursor: pointer;
-            transition: transform var(--t-control), box-shadow var(--t-control);
+            transition: transform 140ms ease-out, box-shadow 140ms ease-out;
         }
 
         .control-group input[type="range"]:not(:disabled)::-webkit-slider-thumb:hover {
-            transform: scale(1.16);
+            transform: scale(1.12);
             box-shadow: 0 0 0 4px rgba(255, 179, 102, 0.16), 0 1px 4px rgba(0, 0, 0, 0.65);
         }
 
         .control-group input[type="range"]::-moz-range-thumb {
-            width: 13px;
-            height: 13px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
-            background: #fafafa;
-            border: 2px solid var(--accent);
+            background: #f5f5f4;
+            border: none;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
             cursor: pointer;
         }
@@ -790,22 +832,33 @@
             line-height: 1.45;
             color: var(--text-subtle);
         }
+        /* Reserve fixed line slots for dynamic dropdown hints so changing options never shifts the sidebar. */
+        #workflowHint { min-height: 4.35em; }
+        #developmentHint { min-height: 4.35em; }
+        #developerHint { min-height: 2.9em; }
 
         .value-display {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
             font-size: 13px;
             font-weight: 500;
             color: var(--accent);
             font-variant-numeric: tabular-nums;
-            text-align: right;
+            line-height: 1;
             cursor: pointer;
-            padding: 2px 5px;
-            border-radius: 4px;
-            min-width: 34px;
-            transition: background var(--t-control);
+            padding: 0 7px;
+            background: var(--bg-control);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            min-width: 46px;
+            transition: background var(--t-control), border-color var(--t-control);
         }
 
         .value-display:hover {
             background: var(--accent-soft);
+            border-color: var(--accent-border);
         }
 
         .value-display input[type="number"] {
@@ -830,7 +883,7 @@
         .seed-lock {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             margin: 0;
             font-size: 13px;
             font-weight: 400;
@@ -840,8 +893,55 @@
         }
 
         .seed-lock input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            position: relative;
+            width: 42px;
+            height: 24px;
             margin: 0;
+            flex-shrink: 0;
+            border-radius: 999px;
+            background: #242429;
+            border: 1px solid #52525b;
             cursor: pointer;
+            transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .seed-lock input[type="checkbox"]::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f5f5f5;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.38);
+            will-change: transform;
+            transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .seed-lock input[type="checkbox"]:hover:not(:disabled) {
+            border-color: #71717a;
+        }
+
+        .seed-lock input[type="checkbox"]:checked {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .seed-lock input[type="checkbox"]:checked:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .seed-lock input[type="checkbox"]:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 1px var(--bg-sidebar), 0 0 0 3px var(--accent);
+        }
+
+        .seed-lock input[type="checkbox"]:checked::after {
+            transform: translateX(18px);
         }
 
         /* Buttons */
@@ -862,7 +962,7 @@
         }
 
         .regenerate-btn {
-            height: 34px;
+            height: 32px;
             padding: 0 12px;
             background: var(--bg-control);
             border: 1px solid var(--border-control);
@@ -904,7 +1004,7 @@
         }
 
         .reset-btn {
-            height: 34px;
+            height: 32px;
             padding: 0 12px;
             background: var(--danger-bg);
             border: 1px solid var(--danger-border);
@@ -938,8 +1038,10 @@
         .save-btn:active:not(:disabled),
         .reset-btn:active:not(:disabled),
         .info-icon-btn:active:not(:disabled) {
-            transform: scale(0.98);
+            transform: scale(0.98) translateZ(0);
+            transition: transform 90ms ease-out;
         }
+        .regenerate-btn, .save-btn, .reset-btn, .info-icon-btn { will-change: transform; }
 
         /* Focus visibility */
         button:focus-visible,
@@ -950,8 +1052,8 @@
         }
 
         .tab-button:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: -2px;
+            outline: none;
+            box-shadow: 0 0 0 1px var(--bg-tabs), 0 0 0 3px var(--accent);
         }
 
         .save-btn:focus-visible {
@@ -971,6 +1073,32 @@
             .top-bar { padding: 8px 12px; }
             #previewViewport { padding: 10px; }
         }
+        @media (prefers-reduced-motion: reduce) {
+            html, body { scroll-behavior: auto !important; }
+            /* Keep micro functional state feedback (200ms pill toggle, dropdown fade, button press). */
+        }
+        /* ===== Suite Custom Dark Dropdown (Film Amber · 0ms open / 80ms fade close) ===== */
+        .csd { position: relative; display: inline-block; width: 100%; min-width: 0; }
+        .top-bar .csd { width: auto; min-width: 112px; }
+        .csd.is-open { z-index: 90; }
+        .csd-native { position: absolute !important; opacity: 0 !important; pointer-events: none !important; width: 0 !important; height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+        .csd-trigger { width: 100%; height: 32px; padding: 0 10px 0 11px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-control); color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 400; line-height: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; transition: border-color 120ms ease-out; }
+        .csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: var(--bg-control); }
+        .csd-trigger:active:not(:disabled) { transform: none; }
+        .csd-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: none; }
+        .csd-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
+        .csd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .csd-chevron { flex: none; color: var(--text-muted); transition: transform 120ms ease-out, color 90ms ease-out; }
+        .csd.is-open .csd-trigger { border-color: var(--accent); }
+        .csd.is-open .csd-chevron { transform: rotate(180deg); color: var(--accent); }
+        .csd-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 95; min-width: 150px; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: #1a1a1e; border: 1px solid #35353c; border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 1px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 80ms linear, visibility 0ms linear 80ms; }
+        .csd.is-flip .csd-menu { top: auto; bottom: calc(100% + 4px); }
+        .csd.is-open .csd-menu { opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
+        .csd-option { width: 100%; min-height: 28px; padding: 0 10px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 400; line-height: 1.25; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; transition: background-color 60ms ease-out, color 60ms ease-out; }
+        .csd-option:hover:not(:disabled), .csd-option:focus-visible { outline: none; background: rgba(255,255,255,0.08); color: #fff; }
+        .csd-option.is-selected { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+        .csd-option:disabled { opacity: 0.45; cursor: not-allowed; }
+        .csd-check { flex: none; font-size: 12px; }
     </style>
 </head>
 <body>
@@ -1187,7 +1315,7 @@
                 <div class="section-divider" data-film></div>
 
                 <details class="advanced-details" data-film>
-                    <summary>Strength reference override <span class="summary-tag">diagnostic</span></summary>
+                    <summary>Strength reference override <span class="summary-tag">Diagnostic</span></summary>
                     <div class="control-group">
                         <label for="grainBasis">Strength reference</label>
                         <select id="grainBasis">
@@ -1199,7 +1327,7 @@
                 </details>
 
                 <details class="advanced-details" data-film id="textureDetails" hidden>
-                    <summary>Colour texture override <span class="summary-tag">diagnostic</span></summary>
+                    <summary>Colour texture override <span class="summary-tag">Diagnostic</span></summary>
                     <div class="control-group" id="cloudControl" hidden>
                         <label for="colorTexture">Color negative texture</label>
                         <select id="colorTexture">
@@ -1211,7 +1339,7 @@
                 </details>
 
                 <details class="advanced-details" data-film>
-                    <summary>Scanner emulation <span class="summary-tag">research</span></summary>
+                    <summary>Scanner emulation <span class="summary-tag tag-research">Research</span></summary>
                     <div class="control-group">
                         <label for="dpi">Scanner sampling</label>
                         <select id="dpi">
@@ -1228,7 +1356,7 @@
                 </details>
 
                 <details class="advanced-details" id="developerControl" hidden>
-                    <summary>Developer study override <span class="summary-tag">research</span></summary>
+                    <summary>Developer study override <span class="summary-tag tag-research">Research</span></summary>
                     <div class="control-group">
                         <label for="developer">B&amp;W developer reference</label>
                         <select id="developer" aria-describedby="developerHint">
@@ -1245,7 +1373,7 @@
                 </details>
 
                 <details class="advanced-details">
-                    <summary>Aged-film look <span class="summary-tag">creative</span></summary>
+                    <summary>Aged-film look <span class="summary-tag tag-creative">Creative</span></summary>
                     <div class="control-group">
                         <label for="filmAge">Aged Film Look (years)</label>
                         <div class="value-display" id="filmAgeValue" title="Click to edit, double-click slider to reset">Fresh</div>
