@@ -1,6 +1,6 @@
 //! Reflection in the layered workflow. RGB here is a broad-band approximation;
 //! a finished positive does not contain the incident spectrum or clipped light.
-use super::{linear, pixel_pitch, rgb, HalationModel, Photo, Scan};
+use super::{linear, rgb, HalationModel, Photo, Scan};
 use image::{imageops, ImageBuffer, Rgb, Rgba};
 use rayon::prelude::*;
 
@@ -43,6 +43,7 @@ impl Reflection {
         base: &Photo,
         film: &HalationModel,
         scan: &Scan,
+        pixel_pitch: f32,
         cancel: &(impl Fn() -> bool + Sync),
     ) -> Option<Self> {
         let (w, h) = base.dimensions();
@@ -85,7 +86,7 @@ impl Reflection {
         if !mask.as_raw().iter().any(|v| *v > 0.) {
             return None;
         }
-        let sigma = film.radius_um.unwrap_or(120.) / (pixel_pitch(w, h) * scale);
+        let sigma = film.radius_um.unwrap_or(120.) / (pixel_pitch * scale);
         let core = imageops::blur(&mask, (sigma * 0.42).max(0.4));
         if cancel() {
             return None;

@@ -22,6 +22,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from subprocess import Popen
 from threading import Event, Thread
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -67,6 +68,16 @@ window.addEventListener('DOMContentLoaded', async () => {
         await wait(100);
         await until(idle, 30000, 'initial render');
         const out = {};
+        const labelFor = (select) => select.closest('.csd').querySelector('.csd-label').textContent;
+        const checkSelectLabels = (where) => {
+            for (const select of document.querySelectorAll('select.csd-native')) {
+                const expected = select.options[select.selectedIndex]?.textContent ?? '';
+                const actual = labelFor(select);
+                if (actual !== expected) {
+                    throw Error(`select label desync (${where}) #${select.id}: "${actual}" != "${expected}"`);
+                }
+            }
+        };
 
         // Two workflows and direct controls (no presets).
         const workflowOptions = [...el('workflow').options].map((o) => o.textContent).join('|');
@@ -93,6 +104,32 @@ window.addEventListener('DOMContentLoaded', async () => {
             }
         }
         el('loadingBar').style.display = 'none';
+
+        // Programmatic select sync: Black/Alpha force the workflow to Grain
+        // Overlay, and returning to Film Simulation resets the preview background.
+        for (const isolatedMode of ['black', 'alpha']) {
+            await change('previewMode', isolatedMode);
+            if (el('workflow').value !== 'plate') throw Error(isolatedMode + ' did not switch workflow to plate');
+            if (labelFor(el('workflow')) !== 'Grain Overlay') {
+                throw Error(isolatedMode + ': workflow trigger stale: ' + labelFor(el('workflow')));
+            }
+            await change('workflow', 'layered');
+            if (el('previewMode').value !== 'chart') throw Error(isolatedMode + ' exit did not reset previewMode to chart');
+            if (labelFor(el('previewMode')) !== 'Photographic test chart') {
+                throw Error(isolatedMode + ': previewMode trigger stale: ' + labelFor(el('previewMode')));
+            }
+        }
+        // Reset All must synchronize every enhanced select's visible label.
+        await change('filmStock', 'Kodak Portra 400');
+        await change('comparison', 'stock');
+        await change('compareStock', 'CineStill BwXX');
+        await change('format', 'tiff16');
+        el('resetAllBtn').click();
+        await wait(150);
+        await until(idle, 30000, 'label reset');
+        checkSelectLabels('reset all');
+        await change('format', 'png16');
+        checkSelectLabels('after reset');
 
         // Fit-view chart geometry: the clean source is drawn at Fit through the
         // preview resampler. Check the largest highlight circle's centroid, radii and area.
@@ -153,6 +190,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         await wait(100);
         await until(idle, 30000, 'reset');
         if (el('workflow').value !== 'layered') throw Error('reset did not return to Film Simulation');
+        checkSelectLabels('reset after popover');
 
         // Uploaded 5669 x 920 image exercises oversampled measured-profile and
         // modelled rendering, native zoom, comparison and 16/8-bit saves.
@@ -173,6 +211,10 @@ window.addEventListener('DOMContentLoaded', async () => {
             rctx.arc(x, 745, 24, 0, Math.PI * 2);
             rctx.fill();
         }
+        // Keep the uploaded PNG fully opaque (avoid WebKit gradient alpha 254).
+        const rampPixels = rctx.getImageData(0, 0, ramp.width, ramp.height);
+        for (let i = 3; i < rampPixels.data.length; i += 4) rampPixels.data[i] = 255;
+        rctx.putImageData(rampPixels, 0, 0);
         const files = new DataTransfer();
         files.items.add(new File([await new Promise((r) => ramp.toBlob(r))], 'target.png', { type: 'image/png' }));
         el('imageUpload').files = files.files;
@@ -192,12 +234,25 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (!String(msg).startsWith('Saved to Downloads: ')) throw Error('save failed: ' + msg);
         };
         await save('saveCompositeBtn');
+        await change('format', 'tiff16');
+        await save('saveCompositeBtn');
+        await change('format', 'png16');
         await change('comparison', 'stock');
         await change('compareStock', 'CineStill BwXX');
         if (el('leftName').textContent !== 'CineStill BwXX' || el('rightName').textContent !== 'Kodak Vision3 500T') {
             throw Error('comparison labels');
         }
+        await settle(() => {
+            el('matchStrength').checked = true;
+            el('matchStrength').dispatchEvent(new Event('change'));
+        });
+        await until(() => !el('strengthMatchInfo').hidden && el('strengthMatchInfo').textContent.startsWith('Matched strength at 18% gray'),
+            30000, 'match strength');
+        out.matchStrength = el('strengthMatchInfo').textContent;
         await change('comparison', 'off');
+        if (!el('strengthMatchInfo').hidden || el('strengthMatchInfo').textContent !== '') {
+            throw Error('stale strength info after leaving comparison');
+        }
         await change('workflow', 'plate');
         if (el('saveBtn').hidden) throw Error('plate workflow save button');
         await save('saveBtn');
@@ -206,10 +261,39 @@ window.addEventListener('DOMContentLoaded', async () => {
         await wait(150);
         await until(idle, 30000, 'final reset');
         if (el('workflow').value !== 'layered') throw Error('final reset workflow');
+        checkSelectLabels('final reset');
+
+        // Reopen the saved 16-bit RGB PNG and TIFF through the upload path.
+        const saved = await (await fetch('/saved')).json();
+        const reopenTargets = [
+            saved.find((file) => file.png && file.png.depth === 16 && file.png.color === 2),
+            saved.find((file) => file.tiff && file.tiff.samples === 3 && file.tiff.photometric === 2 &&
+                file.tiff.bits.every((bits) => bits === 16))
+        ];
+        if (reopenTargets.some((target) => !target)) throw Error('missing RGB16 PNG or TIFF export: ' + JSON.stringify(saved));
+        out.reopened = [];
+        for (const target of reopenTargets) {
+            const bytes = await (await fetch('/saved/' + encodeURIComponent(target.name))).arrayBuffer();
+            const files = new DataTransfer();
+            files.items.add(new File([bytes], target.name, { type: target.mime }));
+            el('imageUpload').files = files.files;
+            el('imageUpload').dispatchEvent(new Event('change'));
+            await wait(250);
+            await until(() => idle() || el('previewInfo').textContent.startsWith('Could not render:'), 40000, 'reopen ' + target.name);
+            if (el('previewInfo').textContent.startsWith('Could not render:')) {
+                throw Error('reopen failed for ' + target.name + ': ' + el('previewInfo').textContent);
+            }
+            if (el('previewMode').value !== 'image') throw Error('reopen did not switch preview to image: ' + target.name);
+            await until(() => el('previewInfo').textContent.includes('5669 × 920'), 15000, 'reopen dims');
+            out.reopened.push(target.name);
+            el('resetAllBtn').click();
+            await wait(150);
+            await until(idle, 30000, 'reopen reset');
+        }
         out.finalInfo = el('previewInfo').textContent;
         await send(JSON.stringify(out));
     } catch (e) {
-        await send('FAIL ' + (e && e.stack ? e.stack : e));
+        await send('FAIL ' + (e && e.message ? e.message + '\n' : '') + (e && e.stack ? e.stack : e));
     }
 });
 """.encode()
@@ -224,6 +308,51 @@ def png_header(path: Path):
     return w, h, depth, color
 
 
+def tiff_info(path: Path):
+    data = path.read_bytes()
+    if data[:4] == b"II*\x00":
+        endian = "<"
+    elif data[:4] == b"MM\x00*":
+        endian = ">"
+    else:
+        return None
+    if len(data) < 8:
+        return None
+    offset = struct.unpack(endian + "I", data[4:8])[0]
+    if offset + 2 > len(data):
+        return None
+    count = struct.unpack(endian + "H", data[offset:offset + 2])[0]
+    tags = {}
+    for index in range(count):
+        pos = offset + 2 + index * 12
+        if pos + 12 > len(data):
+            return None
+        tag, kind, n = struct.unpack(endian + "HHI", data[pos:pos + 8])
+        field = data[pos + 8:pos + 12]
+        if kind == 3:  # SHORT
+            if n == 1:
+                values = [struct.unpack(endian + "H", field[:2])[0]]
+            else:
+                start = struct.unpack(endian + "I", field)[0]
+                values = list(struct.unpack(endian + f"{n}H", data[start:start + 2 * n]))
+        elif kind == 4:  # LONG
+            if n == 1:
+                values = [struct.unpack(endian + "I", field)[0]]
+            else:
+                start = struct.unpack(endian + "I", field)[0]
+                values = list(struct.unpack(endian + f"{n}I", data[start:start + 4 * n]))
+        else:
+            continue
+        tags[tag] = values
+    return {
+        "width": tags.get(256, [0])[0],
+        "height": tags.get(257, [0])[0],
+        "bits": tags.get(258, []),
+        "photometric": tags.get(262, [0])[0],
+        "samples": tags.get(277, [1])[0],
+    }
+
+
 def main():
     if not DIST.joinpath("index.html").exists():
         sys.exit("dist/index.html missing; run npm run build first")
@@ -232,13 +361,46 @@ def main():
     os.chdir(DIST)
     done = Event()
     result = ["timeout"]
+    saved_dir = {"path": None}
 
     class Handler(SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
 
         def do_GET(self):
-            if self.path in ("/", "/index.html", "/smoke.js"):
+            if self.path == "/saved":
+                files = []
+                if saved_dir["path"]:
+                    for path in sorted(Path(saved_dir["path"]).iterdir()):
+                        png = png_header(path) if path.suffix.lower() == ".png" else None
+                        tiff = tiff_info(path) if path.suffix.lower() in (".tif", ".tiff") else None
+                        if png or tiff:
+                            files.append({
+                                "name": path.name,
+                                "mime": "image/png" if png else "image/tiff",
+                                "png": {"width": png[0], "height": png[1], "depth": png[2], "color": png[3]} if png else None,
+                                "tiff": tiff,
+                            })
+                body = json.dumps(files).encode()
+                self.send_response(200)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path.startswith("/saved/"):
+                name = Path(unquote(self.path[len("/saved/"):])).name
+                path = Path(saved_dir["path"] or ".") / name
+                if not path.is_file():
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                body = path.read_bytes()
+                self.send_response(200)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Type", "image/tiff" if path.suffix.lower() in (".tif", ".tiff") else "image/png")
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path in ("/", "/index.html", "/smoke.js"):
                 script = self.path == "/smoke.js"
                 if script:
                     body = SMOKE_JS
@@ -273,6 +435,7 @@ def main():
         home_path = Path(home)
         downloads = home_path / "Downloads"
         downloads.mkdir()
+        saved_dir["path"] = downloads
         Thread(target=server.serve_forever, daemon=True).start()
         process = Popen([str(BINARY)], env={**os.environ, "HOME": str(home_path)})
         try:
@@ -291,15 +454,28 @@ def main():
         info = json.loads(result[0])
         saved = {f.name: png_header(f) for f in sorted(downloads.glob("*.png"))}
         headers = sorted((h[2], h[3]) for h in saved.values() if h)
-        if headers != [(8, 6), (8, 6), (16, 6)]:
+        if headers != [(8, 6), (8, 6), (16, 2)]:
             print("unexpected exported PNGs:", saved)
             sys.exit(1)
         for name, h in saved.items():
             if h[0] <= 0 or h[1] <= 0:
                 print("bad PNG dimensions:", name, h)
                 sys.exit(1)
+        tiffs = {f.name: tiff_info(f) for f in sorted(downloads.iterdir()) if f.suffix.lower() in (".tif", ".tiff")}
+        if len(tiffs) != 1:
+            print("unexpected exported TIFFs:", tiffs)
+            sys.exit(1)
+        tiff_name, tiff = next(iter(tiffs.items()))
+        if (not tiff or tiff["samples"] != 3 or tiff["photometric"] != 2 or len(tiff["bits"]) != 3
+                or any(bits != 16 for bits in tiff["bits"]) or tiff["width"] <= 0 or tiff["height"] <= 0):
+            print("bad TIFF header:", tiff_name, tiff)
+            sys.exit(1)
         print("PASS")
-        print(json.dumps({"savedPngs": {k: v for k, v in saved.items()}, "checks": info}, indent=1))
+        print(json.dumps({
+            "savedPngs": {k: v for k, v in saved.items()},
+            "savedTiffs": {tiff_name: tiff},
+            "checks": info,
+        }, indent=1))
 
 
 if __name__ == "__main__":

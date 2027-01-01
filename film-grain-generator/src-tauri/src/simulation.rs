@@ -1119,7 +1119,7 @@ struct Glow {
     gain: f32,
 }
 impl Glow {
-    fn new(base: &Photo, h: &HalationModel, scan: &Scan) -> Option<Self> {
+    fn new(base: &Photo, h: &HalationModel, scan: &Scan, pixel_pitch: f32) -> Option<Self> {
         if !h.enabled || scan.halo == 0. {
             return None;
         }
@@ -1157,7 +1157,7 @@ impl Glow {
         if !mask.as_raw().iter().any(|v| *v > 0.) {
             return None;
         }
-        let sigma = (h.radius_um.unwrap_or(120.) / (pixel_pitch(w, height) * shrink)).max(0.4);
+        let sigma = (h.radius_um.unwrap_or(120.) / (pixel_pitch * shrink)).max(0.4);
         Some(Self {
             core: image::imageops::blur(&mask, sigma),
             skirt: image::imageops::blur(&mask, sigma * 2.8),
@@ -2295,16 +2295,6 @@ thread_local! {
     static FIELD_POOL: RefCell<Vec<Vec<f32>>> = const { RefCell::new(Vec::new()) };
 }
 
-#[allow(clippy::uninit_vec)]
-fn resize_uninit(buffer: &mut Vec<f32>, len: usize) {
-    buffer.clear();
-    buffer.reserve(len);
-    // SAFETY: every call site writes all `len` elements of the active region
-    // before reading them (noise is filled by fill_noise_planar, horizontal
-    // and field planes by their convolution passes).
-    unsafe { buffer.set_len(len) };
-}
-
 fn fill_noise_planar<const C: usize>(
     noise: &mut [f32],
     width: usize,
@@ -2510,22 +2500,15 @@ impl<const C: usize> Resampled<C> {
         let mut field = FIELD_POOL
             .with(|pool| pool.borrow_mut().pop())
             .unwrap_or_default();
-        field.clear();
-        field.reserve(field_len);
+        field.resize(field_len, 0.);
         if terms.is_empty() {
-            field.resize(field_len, 0.);
+            field.fill(0.);
         }
-        // SAFETY: non-empty terms write every field element in their first
-        // vertical pass before anything reads the buffer.
-        #[allow(clippy::uninit_vec)]
-        unsafe {
-            field.set_len(field_len)
-        };
         FIELD_SCRATCH.with(|scratch| {
             let scratch = &mut *scratch.borrow_mut();
-            resize_uninit(&mut scratch.noise, noise_len);
+            scratch.noise.resize(noise_len, 0.);
+            scratch.horizontal.resize(horizontal_len, 0.);
             let stride = fill_noise_planar::<C>(&mut scratch.noise, width, y, rows, radius, seed);
-            resize_uninit(&mut scratch.horizontal, horizontal_len);
             let FieldScratch {
                 noise, horizontal, ..
             } = scratch;
@@ -2587,6 +2570,7 @@ impl<const C: usize> Drop for Resampled<C> {
 // pixel-grid kernel per tone. The kernels are built once per render from the
 // same tone table the lattice sampler reads, then shared by every row block.
 struct ProfileKernels {
+    width: usize,
     radius: i32,
     kernels: Vec<Vec<(i32, f32)>>,
 }
@@ -2604,7 +2588,11 @@ impl ProfileKernels {
                     .collect()
             })
             .collect();
-        Self { radius, kernels }
+        Self {
+            width,
+            radius,
+            kernels,
+        }
     }
 }
 
@@ -2623,7 +2611,15 @@ struct ToneField<const C: usize> {
 
 impl<const C: usize> ToneField<C> {
     fn new(width: usize, y: usize, rows: usize, radius: i32, seed: u32) -> Self {
+        assert!(radius >= 0, "ToneField radius must be non-negative");
+        let r = radius as usize;
         let (noise, stride) = pixel_noise(width, y, rows, radius, seed);
+        assert_eq!(stride, width + 2 * r, "ToneField stride mismatch");
+        assert_eq!(
+            noise.len(),
+            stride * (rows + 2 * r),
+            "ToneField noise plane length mismatch"
+        );
         Self {
             noise,
             stride,
@@ -2732,6 +2728,7 @@ struct RenderOverride {
     shape_prior: bool,
     vision3_chart: bool,
     vision3_bound: bool,
+    pitch_override: Option<f32>,
 }
 
 impl Default for RenderOverride {
@@ -2742,6 +2739,7 @@ impl Default for RenderOverride {
             shape_prior: true,
             vision3_chart: true,
             vision3_bound: true,
+            pitch_override: None,
         }
     }
 }
@@ -2767,6 +2765,7 @@ fn render_proof_without_vision3_chart(
     )
 }
 
+#[cfg(test)]
 pub(super) fn render_proof(
     base: &Photo,
     p: &GrainParams,
@@ -2902,6 +2901,7 @@ fn render_proof_with_spatial_axes(
             shape_prior: false,
             vision3_chart: false,
             vision3_bound: true,
+            pitch_override: None,
         },
     )
 }
@@ -2974,7 +2974,7 @@ fn render_impl(
         &stock.basic_info.film_type,
     );
     let (w, h) = base.dimensions();
-    let pixel_pitch = pixel_pitch(w, h);
+    let pixel_pitch = spatial.pitch_override.unwrap_or_else(|| pixel_pitch(w, h));
     let relative_size = if profile.is_some() {
         1.
     } else {
@@ -3283,10 +3283,10 @@ fn render_impl(
         .filter(|h| h.enabled && scan.halo > 0.);
     let glow = halo
         .filter(|_| !scan.layered)
-        .and_then(|h| Glow::new(base, h, scan));
+        .and_then(|h| Glow::new(base, h, scan, pixel_pitch));
     let reflection = halo
         .filter(|_| scan.layered)
-        .and_then(|h| halation::Reflection::new(base, h, scan, cancel));
+        .and_then(|h| halation::Reflection::new(base, h, scan, pixel_pitch, cancel));
     if cancel() {
         return Err("Generation superseded".into());
     }
@@ -3445,8 +3445,8 @@ pub(super) struct NeutralStrength {
     pub(super) clipped: f32,
 }
 
-/// Render a uniform 18% gray field at the requested dimensions (so the pitch
-/// matches the main render) and measure the residual against the clean
+/// Render a uniform 18% gray field on a fixed small patch at the pixel pitch of
+/// the requested output dimensions and measure the residual against the clean
 /// baseline. One factor per stock is derived from it for the matched-strength
 /// view; no calibrated rendering path calls this.
 pub(super) fn measure_neutral_strength(
@@ -3456,10 +3456,27 @@ pub(super) fn measure_neutral_strength(
     scan: &Scan,
     cancel: &(impl Fn() -> bool + Sync),
 ) -> Result<NeutralStrength, String> {
+    // The 18% gray field is spatially stationary: its residual statistics only
+    // depend on the pixel pitch of the requested output, not on its area. Render
+    // a small fixed patch at that exact pitch instead of two full-resolution
+    // buffers (which cost ~1.6 GB and two extra full renders on 100 MP photos).
+    const PATCH: u32 = 512;
     let mid = u16::from(STRENGTH_TONE_SRGB) * 257;
-    let base = Photo::from_pixel(width, height, Rgba([mid, mid, mid, 65535]));
-    let (out, _) = render_proof(&base, p, scan, cancel)?;
-    let n = (f64::from(width) * f64::from(height)).max(1.0);
+    let pitch = pixel_pitch(width, height);
+    let base = Photo::from_pixel(PATCH, PATCH, Rgba([mid, mid, mid, 65535]));
+    let (out, _) = render_impl(
+        &base,
+        p,
+        scan,
+        cancel,
+        true,
+        1.0,
+        RenderOverride {
+            pitch_override: Some(pitch),
+            ..RenderOverride::default()
+        },
+    )?;
+    let n = (f64::from(PATCH) * f64::from(PATCH)).max(1.0);
     let (mut sum_y, mut sq_y) = (0f64, 0f64);
     let (mut sum_a, mut sq_a, mut sum_b, mut sq_b) = (0f64, 0f64, 0f64, 0f64);
     let mut clipped = 0usize;
@@ -5652,7 +5669,8 @@ mod tests {
                     black
                 }
             });
-            halation::Reflection::new(&base, film, &scan, &|| false)
+            let pitch = pixel_pitch(base.width(), base.height());
+            halation::Reflection::new(&base, film, &scan, pitch, &|| false)
         };
         let white = spot(Rgba([65535; 4])).unwrap();
         let near = white.scatter(801, 48, &black);
@@ -7343,5 +7361,51 @@ mod tests {
             .0;
         assert!(stats(&low, 1).1 < stats(&high, 1).1 * 0.2);
         assert!(a.sigma > 0.);
+    }
+
+    #[test]
+    fn neutral_strength_patch_matches_full_frame_24mp() {
+        let (width, height) = (6000u32, 4000u32);
+        for name in ["Kodak Portra 400", "Ilford HP5 Plus"] {
+            let (p, mut scan) = recipe(name, 0.);
+            scan.layered = true;
+            let start = std::time::Instant::now();
+            let patch = measure_neutral_strength(width, height, &p, &scan, &|| false).unwrap();
+            let patch_ms = start.elapsed().as_millis();
+            let mid = u16::from(STRENGTH_TONE_SRGB) * 257;
+            let base = Photo::from_pixel(width, height, Rgba([mid, mid, mid, 65535]));
+            let start = std::time::Instant::now();
+            let (out, _) = render_proof(&base, &p, &scan, &|| false).unwrap();
+            let full_ms = start.elapsed().as_millis();
+            let n = (f64::from(width) * f64::from(height)).max(1.0);
+            let (mut sum_y, mut sq_y) = (0f64, 0f64);
+            let (mut sum_a, mut sq_a, mut sum_b, mut sq_b) = (0f64, 0f64, 0f64, 0f64);
+            for px in out.pixels() {
+                let r = f64::from(px[0]) - 257.0 * f64::from(STRENGTH_TONE_SRGB);
+                let g = f64::from(px[1]) - 257.0 * f64::from(STRENGTH_TONE_SRGB);
+                let b = f64::from(px[2]) - 257.0 * f64::from(STRENGTH_TONE_SRGB);
+                let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                sum_y += y;
+                sq_y += y * y;
+                let a = r - g;
+                let c = b - g;
+                sum_a += a;
+                sq_a += a * a;
+                sum_b += c;
+                sq_b += c * c;
+            }
+            let full_sigma = ((sq_y / n - (sum_y / n).powi(2)).max(0.)).sqrt() / 257.;
+            let var_a = (sq_a / n - (sum_a / n).powi(2)).max(0.);
+            let var_b = (sq_b / n - (sum_b / n).powi(2)).max(0.);
+            let full_chroma = ((var_a + var_b) * 0.5).sqrt() / 257.;
+            println!(
+                "{name}: full sigma {full_sigma:.5} chroma {full_chroma:.5} ({full_ms} ms); patch sigma {:.5} chroma {:.5} ({patch_ms} ms)",
+                patch.sigma, patch.chroma
+            );
+            assert!((f64::from(patch.sigma) - full_sigma).abs() / full_sigma < 0.02);
+            if full_chroma > 1e-4 {
+                assert!((f64::from(patch.chroma) - full_chroma).abs() / full_chroma < 0.05);
+            }
+        }
     }
 }

@@ -5,7 +5,8 @@
 //! exact CPU layering path in `simulation.rs`.
 
 use super::{factor_kernel, normal_table, resample_dense, RankTerm, Response};
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use wgpu::util::DeviceExt;
 
 pub(super) const MIN_PIXELS: usize = 4_000_000;
@@ -147,11 +148,51 @@ struct Gpu {
     vertical_pipeline: wgpu::ComputePipeline,
     normal_table: wgpu::Buffer,
     dummy: wgpu::Buffer,
+    failed: Arc<AtomicBool>,
 }
 
-fn context() -> Option<&'static Gpu> {
-    static CONTEXT: OnceLock<Option<Gpu>> = OnceLock::new();
-    CONTEXT.get_or_init(|| init().ok()).as_ref()
+enum GpuContext {
+    Uninitialized,
+    Unavailable,
+    Ready(Gpu),
+}
+
+static CONTEXT: OnceLock<Mutex<GpuContext>> = OnceLock::new();
+
+/// Serialize access to the shared GPU context while allowing a device-lost or
+/// uncaptured-error event to evict the device. A failed render always returns
+/// `None` so callers fall back to the exact CPU path.
+fn with_gpu<T>(f: impl FnOnce(&Gpu) -> Option<T>) -> Option<T> {
+    let slot = CONTEXT.get_or_init(|| Mutex::new(GpuContext::Uninitialized));
+    let mut state = slot.lock().unwrap_or_else(|error| error.into_inner());
+    if matches!(*state, GpuContext::Unavailable) {
+        return None;
+    }
+    if matches!(&*state, GpuContext::Ready(gpu) if gpu.failed.load(Ordering::SeqCst)) {
+        *state = GpuContext::Uninitialized;
+    }
+    if matches!(*state, GpuContext::Uninitialized) {
+        *state = match init() {
+            Ok(gpu) if !gpu.failed.load(Ordering::SeqCst) => GpuContext::Ready(gpu),
+            _ => GpuContext::Unavailable,
+        };
+    }
+    let GpuContext::Ready(gpu) = &*state else {
+        return None;
+    };
+    if gpu.failed.load(Ordering::SeqCst) {
+        *state = GpuContext::Uninitialized;
+        return None;
+    }
+    let failed = Arc::clone(&gpu.failed);
+    let result = f(gpu);
+    if failed.load(Ordering::SeqCst) {
+        // Evict the poisoned device so the next render can re-initialize; this
+        // render falls back to the CPU path.
+        *state = GpuContext::Uninitialized;
+        return None;
+    }
+    result
 }
 
 fn init() -> Result<Gpu, String> {
@@ -185,6 +226,22 @@ fn init() -> Result<Gpu, String> {
         trace: wgpu::Trace::Off,
     }))
     .map_err(|e| format!("Could not create compute device: {e}"))?;
+
+    let failed = Arc::new(AtomicBool::new(false));
+    {
+        let failed = Arc::clone(&failed);
+        device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
+            failed.store(true, Ordering::SeqCst);
+            eprintln!("wgpu uncaptured error; falling back to CPU: {error}");
+        }));
+    }
+    {
+        let failed = Arc::clone(&failed);
+        device.set_device_lost_callback(move |reason, message| {
+            failed.store(true, Ordering::SeqCst);
+            eprintln!("wgpu device lost ({reason:?}); falling back to CPU: {message}");
+        });
+    }
 
     let storage = |binding, read_only| wgpu::BindGroupLayoutEntry {
         binding,
@@ -257,6 +314,7 @@ fn init() -> Result<Gpu, String> {
         vertical_pipeline,
         normal_table,
         dummy,
+        failed,
     })
 }
 
@@ -317,6 +375,37 @@ impl Gpu {
     }
 
     fn render_fields<const C: usize>(
+        &self,
+        filters: &[Response; 3],
+        step: f32,
+        width: usize,
+        height: usize,
+        seed: u32,
+        cancel: &impl Fn() -> bool,
+    ) -> Option<LayerFields<C>> {
+        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let oom = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        let internal = self.device.push_error_scope(wgpu::ErrorFilter::Internal);
+        let result = self.render_fields_unchecked::<C>(filters, step, width, height, seed, cancel);
+        let error = [
+            pollster::block_on(internal.pop()),
+            pollster::block_on(oom.pop()),
+            pollster::block_on(validation.pop()),
+        ]
+        .into_iter()
+        .flatten()
+        .next();
+        if let Some(error) = error {
+            if matches!(&error, wgpu::Error::Internal { .. }) {
+                self.failed.store(true, Ordering::SeqCst);
+            }
+            eprintln!("wgpu render error; falling back to CPU: {error}");
+            return None;
+        }
+        result
+    }
+
+    fn render_fields_unchecked<const C: usize>(
         &self,
         filters: &[Response; 3],
         step: f32,
@@ -587,7 +676,7 @@ pub(super) fn auto_enabled() -> bool {
 
 pub(super) fn warm() {
     if auto_enabled() {
-        let _ = context();
+        let _ = with_gpu(|_| Some(()));
     }
 }
 
@@ -599,7 +688,7 @@ pub(super) fn render_fields<const C: usize>(
     seed: u32,
     cancel: &impl Fn() -> bool,
 ) -> Option<LayerFields<C>> {
-    context()?.render_fields::<C>(filters, step, width, height, seed, cancel)
+    with_gpu(|gpu| gpu.render_fields::<C>(filters, step, width, height, seed, cancel))
 }
 
 #[cfg(test)]

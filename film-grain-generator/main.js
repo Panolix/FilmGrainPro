@@ -214,9 +214,17 @@ export class FilmGrainGenerator {
     }
 
     setInfoOpen(open) {
-        el('filmInfoPopover').hidden = !open;
+        const popover = el('filmInfoPopover');
+        const active = document.activeElement;
+        const wasOpen = !popover.hidden;
+        popover.hidden = !open;
         el('filmInfoBtn').setAttribute('aria-expanded', String(open));
-        if (open) el('filmInfoPopover').scrollTop = 0;
+        if (open) {
+            popover.scrollTop = 0;
+            el('filmInfoClose')?.focus();
+        } else if (wasOpen && active && popover.contains(active)) {
+            el('filmInfoBtn').focus();
+        }
     }
 
     async updateFilmInfo() {
@@ -405,8 +413,14 @@ export class FilmGrainGenerator {
         compare.disabled = this.isolated();
         stockOption.disabled = plate;
         const mode = compare.value;
+        const strengthComparison = ['stock', 'development'].includes(mode);
         el('compareStockWrap').hidden = mode !== 'stock';
-        el('matchStrengthWrap').hidden = !['stock', 'development'].includes(mode);
+        el('matchStrengthWrap').hidden = !strengthComparison;
+        if (plate || !strengthComparison || !el('matchStrength').checked) {
+            this.strengthMatch = null;
+            el('strengthMatchInfo').hidden = true;
+            el('strengthMatchInfo').textContent = '';
+        }
         const stocks = mode === 'stock' ? ['filmStock', 'compareStock'] : ['filmStock'];
         const { supported, enabled } = developerOptions(stocks.map(value), value('grainBasis'), number('grainIntensity'));
         el('developerControl').hidden = plate || !supported.length;
@@ -453,11 +467,6 @@ export class FilmGrainGenerator {
             text(`${input.id}Value`, sliderText(input));
             updateSliderTrack(input);
         });
-        if (plate) {
-            this.strengthMatch = null;
-            el('strengthMatchInfo').hidden = true;
-            el('strengthMatchInfo').textContent = '';
-        }
     }
 
     renderStrengthMatch() {
@@ -518,8 +527,11 @@ export class FilmGrainGenerator {
         if (this.source?.key === key) return this.source;
         let bytes;
         if (mode === 'image') bytes = await this.file.arrayBuffer();
-        else if (mode === 'reference') bytes = await (await fetch('/rocket.jpg')).arrayBuffer();
-        else bytes = await targetBytes(mode, width, height);
+        else if (mode === 'reference') {
+            const response = await fetch('/rocket.jpg');
+            if (!response.ok) throw new Error(`Reference photograph unavailable (${response.status})`);
+            bytes = await response.arrayBuffer();
+        } else bytes = await targetBytes(mode, width, height);
         if (id !== this.request) return;
         this.source = null;
         const [sourceId, w, h] = await invoke('load_source', new Uint8Array(bytes));
@@ -546,8 +558,9 @@ export class FilmGrainGenerator {
         try {
             const source = isolated ? null : await this.prepare(mode, id);
             if (isolated && this.source) {
+                const expectedSourceId = this.source.sourceId;
                 this.source = null;
-                await invoke('clear_studio');
+                await invoke('clear_studio', { expectedSourceId });
             }
             if (id !== this.request) return;
             const params = settings();
@@ -600,13 +613,11 @@ export class FilmGrainGenerator {
                     this.provenance = null;
                     this.strengthMatch = null;
                 }
+                this.renderStrengthMatch();
                 const left = proof.comparison ? 'comparison' : compare === 'source' ? 'source' : null;
                 await this.view.show({ ...source, id: proof.id, left });
                 if (id !== this.request) return;
                 text('performanceInfo', `· ${stock} · ${proof.ms} ms · Seed ${params.seed}`);
-                if (proof.provenance) {
-                    this.renderStrengthMatch();
-                }
             }
             this.previewReady = true;
             this.buttons();
@@ -621,6 +632,7 @@ export class FilmGrainGenerator {
         this.result = null;
         this.provenance = null;
         this.strengthMatch = null;
+        this.view.clear();
         el('strengthMatchInfo').hidden = true;
         el('strengthMatchInfo').textContent = '';
         this.buttons();

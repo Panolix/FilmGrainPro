@@ -14,7 +14,7 @@ Everything runs locally on your machine.
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 
-**[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)** · **Current release:** [FilmGrainPro v1.4.0](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.4.0) — [patch notes](docs/releases/v1.4.0.md)
+**[Download the latest release](https://github.com/Panolix/FilmGrainPro/releases/latest)** · **Current release:** [FilmGrainPro v1.6.0](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.6.0) — [patch notes](docs/releases/v1.6.0.md)
 
 ## Screenshots
 
@@ -130,18 +130,18 @@ See the model documentation under [`film-grain-generator/tools/`](film-grain-gen
 
 ## Installation
 
-Installers for **v1.4.0** are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.4.0) page:
+Installers for **v1.6.0** are available on the [Releases](https://github.com/Panolix/FilmGrainPro/releases/tag/v1.6.0) page:
 
 | Platform | Installer |
 | --- | --- |
-| Windows x64 | `FilmGrainPro-1.4.0-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
-| macOS (Apple Silicon) | `FilmGrainPro-1.4.0-macos-arm64.dmg` |
-| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-1.4.0-linux-amd64.deb` |
+| Windows x64 | `FilmGrainPro-1.6.0-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
+| macOS (Apple Silicon) | `FilmGrainPro-1.6.0-macos-arm64.dmg` |
+| Linux x64 (Debian/Ubuntu) | `FilmGrainPro-1.6.0-linux-amd64.deb` |
 
 On Linux, install the package with:
 
 ```bash
-sudo apt install ./FilmGrainPro-1.4.0-linux-amd64.deb
+sudo apt install ./FilmGrainPro-1.6.0-linux-amd64.deb
 ```
 
 > **macOS support:** FilmGrainPro releases target **Apple Silicon (arm64) only**. Intel Macs are not supported.

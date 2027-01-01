@@ -5,7 +5,7 @@ export const WEDGE = [0, 16, 34, 58, 86, 118, 153, 188, 218, 241, 255];
 const ZONES = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 export function drawTarget(canvas, mode) {
-    const c = canvas.getContext('2d');
+    const c = canvas.getContext('2d', { alpha: false });
     const { width: w, height: h } = canvas;
     const rect = (x, y, width, height, color) => {
         c.fillStyle = color;

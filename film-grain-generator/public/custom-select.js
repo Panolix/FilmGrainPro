@@ -7,6 +7,7 @@
 
   let openWrap = null;
   let counter = 0;
+  const wrapBySelect = new WeakMap();
 
   function closeOpen(restoreFocus = false) {
     if (!openWrap) return;
@@ -27,6 +28,28 @@
     if (labelEl) labelEl.textContent = opt ? opt.textContent : "";
     if (trig) trig.disabled = select.disabled;
     wrap.classList.toggle("is-disabled", select.disabled);
+  }
+
+  function syncEnhancedSelect(select) {
+    const wrap = wrapBySelect.get(select);
+    if (wrap) syncTrigger(select, wrap);
+  }
+
+  // Programmatic `.value` / `.selectedIndex` assignments do not fire `change`
+  // and do not mutate attributes, so mirror them into the visible trigger.
+  const selectProto = HTMLSelectElement.prototype;
+  for (const property of ["value", "selectedIndex"]) {
+    const descriptor = Object.getOwnPropertyDescriptor(selectProto, property);
+    if (!descriptor?.get || !descriptor?.set) continue;
+    Object.defineProperty(selectProto, property, {
+      configurable: true,
+      enumerable: descriptor.enumerable,
+      get: descriptor.get,
+      set(value) {
+        descriptor.set.call(this, value);
+        syncEnhancedSelect(this);
+      },
+    });
   }
 
   function buildMenu(select, wrap) {
@@ -57,8 +80,6 @@
         if (opt.disabled) return;
         const prev = select.selectedIndex;
         select.selectedIndex = idx;
-        select.value = opt.value;
-        syncTrigger(select, wrap);
         closeOpen(true);
         if (prev !== idx) {
           select.dispatchEvent(new Event("input", { bubbles: true }));
@@ -103,6 +124,7 @@
     const id = `csd-menu-${++counter}`;
     const wrap = document.createElement("div");
     wrap.className = "csd";
+    wrapBySelect.set(select, wrap);
     if (select.className) wrap.dataset.sourceClass = select.className;
 
     // Copy explicit width constraint if parent expects inline-sized selects (e.g. export format)
@@ -123,7 +145,19 @@
     trig.setAttribute("aria-haspopup", "listbox");
     trig.setAttribute("aria-expanded", "false");
     trig.setAttribute("aria-controls", id);
-    if (select.getAttribute("aria-label")) trig.setAttribute("aria-label", select.getAttribute("aria-label"));
+    const ariaLabel = select.getAttribute("aria-label");
+    if (ariaLabel) {
+      trig.setAttribute("aria-label", ariaLabel);
+    } else {
+      const labels = Array.from(select.labels || []);
+      const labelIds = labels.map((label, index) => {
+        if (!label.id) label.id = `${id}-label-${index}`;
+        return label.id;
+      });
+      if (labelIds.length) trig.setAttribute("aria-labelledby", labelIds.join(" "));
+    }
+    const describedBy = select.getAttribute("aria-describedby");
+    if (describedBy) trig.setAttribute("aria-describedby", describedBy);
     const lbl = document.createElement("span");
     lbl.className = "csd-label";
     trig.appendChild(lbl);
@@ -181,6 +215,7 @@
         items[items.length - 1]?.focus();
       } else if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         closeOpen(true);
       } else if (e.key === "Tab") {
         closeOpen(false);
@@ -203,7 +238,10 @@
     if (openWrap && !openWrap.contains(e.target)) closeOpen(false);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && openWrap) closeOpen(true);
+    if (e.key === "Escape" && openWrap) {
+      e.stopImmediatePropagation();
+      closeOpen(true);
+    }
   });
   window.addEventListener("resize", () => { if (openWrap) positionMenu(openWrap); });
 

@@ -482,13 +482,20 @@ impl<'a, const C: usize> Fields<'a, C> {
         }
         let tile = |salt| Sampler::Lattice(Tile::new(width, y, rows, step, seed ^ salt));
         match source {
-            Some(FieldSource::Profiles(kernels)) => Self {
-                center: Sampler::Tone(
-                    kernels,
-                    ToneField::new(width, y, rows, kernels.radius, seed),
-                ),
-                extra: None,
-            },
+            Some(FieldSource::Profiles(kernels)) => {
+                assert_eq!(kernels.width, width, "profile kernels width mismatch");
+                assert!(
+                    kernels.radius >= 0,
+                    "profile kernels radius must be non-negative"
+                );
+                Self {
+                    center: Sampler::Tone(
+                        kernels,
+                        ToneField::new(width, y, rows, kernels.radius, seed),
+                    ),
+                    extra: None,
+                }
+            }
             Some(FieldSource::Classic(response)) => Self {
                 center: Sampler::Kernel(Resampled::new(width, y, rows, step, seed, &response.taps)),
                 extra: None,

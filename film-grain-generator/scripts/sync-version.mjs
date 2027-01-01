@@ -109,6 +109,28 @@ if (existsSync(cargoLockPath)) {
   }
 }
 
+const readmePath = resolve(PROJECT_ROOT, '..', 'README.md');
+if (existsSync(readmePath)) {
+  const readme = readFileSync(readmePath, 'utf8');
+  const updatedReadme = readme
+    .replace(
+      /(\[FilmGrainPro v)[^\]]+(\]\(https:\/\/github\.com\/Panolix\/FilmGrainPro\/releases\/tag\/v)[^)]+(\))/g,
+      `$1${version}$2${version}$3`
+    )
+    .replace(/(\[patch notes\]\(docs\/releases\/v)[^)]+(\.md\))/g, `$1${version}$2`)
+    .replace(
+      /(Installers for \*\*v)[^*]+(\*\* are available on the \[Releases\]\(https:\/\/github\.com\/Panolix\/FilmGrainPro\/releases\/tag\/v)[^)]+(\) page:)/,
+      `$1${version}$2${version}$3`
+    )
+    .replace(
+      /FilmGrainPro-[0-9A-Za-z.-]+?-(windows|macos|linux)/g,
+      `FilmGrainPro-${version}-$1`
+    );
+  if (writeTextIfChanged(readmePath, updatedReadme)) {
+    changedFiles.push('README.md');
+  }
+}
+
 console.log(`Synchronized project versions to ${version}`);
 if (changedFiles.length > 0) {
   console.log(`Updated files: ${changedFiles.join(', ')}`);

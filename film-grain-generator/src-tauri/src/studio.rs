@@ -44,9 +44,15 @@ impl Studio {
 }
 
 #[tauri::command]
-pub(super) fn clear_studio(studio: tauri::State<'_, Studio>) {
+pub(super) fn clear_studio(studio: tauri::State<'_, Studio>, expected_source_id: Option<u32>) {
+    let mut cache = studio.lock();
+    if let Some(expected) = expected_source_id {
+        if cache.source_id != expected {
+            return;
+        }
+    }
     studio.next();
-    *studio.lock() = Cache::default();
+    *cache = Cache::default();
 }
 
 #[tauri::command]
@@ -394,6 +400,21 @@ pub(super) enum Format {
     Tiff16,
 }
 
+/// Fully opaque photos carry no transparency, so 16-bit exports drop the
+/// redundant alpha channel (33% fewer samples and smaller files).
+fn opaque_rgb16(photo: &Photo) -> Option<image::ImageBuffer<image::Rgb<u16>, Vec<u16>>> {
+    let raw = photo.as_raw();
+    let (pixels, rest) = raw.as_chunks::<4>();
+    if !rest.is_empty() || pixels.iter().any(|pixel| pixel[3] != u16::MAX) {
+        return None;
+    }
+    let mut rgb = Vec::with_capacity(pixels.len() * 3);
+    for pixel in pixels {
+        rgb.extend_from_slice(&pixel[..3]);
+    }
+    image::ImageBuffer::from_raw(photo.width(), photo.height(), rgb)
+}
+
 fn write_photo(
     dir: &Path,
     requested: &str,
@@ -403,6 +424,9 @@ fn write_photo(
     // Accept the same safe PNG basename as grain export. Only the enum chooses
     // the extension. Stream into a new file, removing partial encodes on error.
     let filename = sanitize_png_filename(requested)?;
+    let rgb16 = matches!(format, Format::Png16 | Format::Tiff16)
+        .then(|| opaque_rgb16(photo))
+        .flatten();
     for attempt in 0..1000 {
         let mut name = numbered_png_name(&filename, attempt);
         if format == Format::Tiff16 {
@@ -418,8 +442,14 @@ fn write_photo(
         let mut out = BufWriter::new(file);
         let result = match format {
             Format::Png8 => to_preview(photo).write_to(&mut out, ImageFormat::Png),
-            Format::Png16 => photo.write_to(&mut out, ImageFormat::Png),
-            Format::Tiff16 => photo.write_to(&mut out, ImageFormat::Tiff),
+            Format::Png16 => match &rgb16 {
+                Some(rgb) => rgb.write_to(&mut out, ImageFormat::Png),
+                None => photo.write_to(&mut out, ImageFormat::Png),
+            },
+            Format::Tiff16 => match &rgb16 {
+                Some(rgb) => rgb.write_to(&mut out, ImageFormat::Tiff),
+                None => photo.write_to(&mut out, ImageFormat::Tiff),
+            },
         }
         .and_then(|_| out.flush().map_err(Into::into));
         if let Err(e) = result {

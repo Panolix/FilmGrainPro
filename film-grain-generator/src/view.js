@@ -17,6 +17,11 @@ export function viewRect(w, h, viewportWidth, viewportHeight, zoom, center) {
     return { x: origin(center.x, w, width), y: origin(center.y, h, height), width, height, fit };
 }
 
+function clampCenter(value, extent, viewExtent) {
+    const half = Math.min(0.5, viewExtent / (2 * Math.max(1, extent)));
+    return Math.max(half, Math.min(1 - half, value));
+}
+
 export class ProofView {
     constructor(canvas) {
         this.canvas = canvas;
@@ -27,6 +32,7 @@ export class ProofView {
         this.center = { x: 0.5, y: 0.5 };
         this.revision = 0;
         this.panQueued = false;
+        this.lastViewportKey = null;
         const updateSplitTrack = () => {
             if (!this.split) return;
             const lo = Number(this.split.min || 0);
@@ -40,7 +46,10 @@ export class ProofView {
             this.draw();
         };
         this.zoom.onchange = () => this.refresh();
-        new ResizeObserver(() => this.refresh()).observe(this.viewport);
+        new ResizeObserver(() => {
+            if (this.viewportKey() === this.lastViewportKey) return;
+            this.refresh();
+        }).observe(this.viewport);
         const nearDivider = (e) => {
             if (!this.left) return false;
             const bounds = canvas.getBoundingClientRect();
@@ -48,10 +57,10 @@ export class ProofView {
                 e.clientY >= bounds.top && e.clientY <= bounds.bottom;
         };
         this.viewport.onpointerdown = (e) => {
-            if (!this.proof || !this.rect || e.button !== 0) return;
+            if (!this.rect || e.button !== 0) return;
             const bounds = canvas.getBoundingClientRect();
             const divider = nearDivider(e);
-            if (!divider && !this.canPan) return;
+            if (!divider && (!this.proof || !this.canPan)) return;
             this.drag = { divider, x: e.clientX, y: e.clientY, bounds, rect: this.rect };
             this.viewport.setPointerCapture(e.pointerId);
             this.viewport.classList.add('dragging');
@@ -62,24 +71,28 @@ export class ProofView {
                 this.viewport.classList.toggle('divider-hover', nearDivider(e));
                 return;
             }
-            if (!this.proof) return;
             const { divider, bounds, x, y, rect } = this.drag;
             if (divider) {
                 this.split.value = (100 * (e.clientX - bounds.left)) / bounds.width;
                 updateSplitTrack();
                 this.draw();
-            } else {
-                this.center = {
-                    x: (rect.x + rect.width * (0.5 + (x - e.clientX) / bounds.width)) / this.proof.width,
-                    y: (rect.y + rect.height * (0.5 + (y - e.clientY) / bounds.height)) / this.proof.height
-                };
-                if (!this.panQueued) {
-                    this.panQueued = true;
-                    requestAnimationFrame(() => {
-                        this.panQueued = false;
-                        this.refresh();
-                    });
-                }
+                return;
+            }
+            if (!this.proof) return;
+            const nextX =
+                (rect.x + rect.width * (0.5 + (x - e.clientX) / bounds.width)) / this.proof.width;
+            const nextY =
+                (rect.y + rect.height * (0.5 + (y - e.clientY) / bounds.height)) / this.proof.height;
+            this.center = {
+                x: clampCenter(nextX, this.proof.width, rect.width),
+                y: clampCenter(nextY, this.proof.height, rect.height)
+            };
+            if (!this.panQueued) {
+                this.panQueued = true;
+                requestAnimationFrame(() => {
+                    this.panQueued = false;
+                    this.refresh();
+                });
             }
         };
         this.viewport.onpointerleave = () => {
@@ -90,11 +103,31 @@ export class ProofView {
             this.viewport.classList.remove('dragging');
         };
     }
+    viewportInner() {
+        const styles = getComputedStyle(this.viewport);
+        const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+        const padY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
+        return {
+            width: Math.max(1, this.viewport.clientWidth - padX - 2),
+            height: Math.max(1, this.viewport.clientHeight - padY - 2)
+        };
+    }
+    viewportKey() {
+        const { width, height } = this.viewportInner();
+        return `${width}x${height}@${window.devicePixelRatio || 1}`;
+    }
     invalidate() {
         this.revision++;
         this.proof = null;
-        this.right = this.left = null;
         this.drag = null;
+        this.viewport.classList.remove('dragging');
+    }
+    clear() {
+        this.revision++;
+        this.proof = null;
+        this.right = this.left = this.rect = null;
+        this.drag = null;
+        this.viewport.classList.remove('dragging');
     }
     async show(proof) {
         this.proof = proof;
@@ -120,11 +153,8 @@ export class ProofView {
         try {
             const { width: w, height: h, id, left, local } = this.proof;
             const ratio = window.devicePixelRatio || 1;
-            const styles = getComputedStyle(this.viewport);
-            const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
-            const padY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
-            const innerW = Math.max(1, this.viewport.clientWidth - padX - 2);
-            const innerH = Math.max(1, this.viewport.clientHeight - padY - 2);
+            const { width: innerW, height: innerH } = this.viewportInner();
+            this.lastViewportKey = `${innerW}x${innerH}@${ratio}`;
             const rect = viewRect(
                 w,
                 h,
@@ -182,13 +212,14 @@ export class ProofView {
             this.draw();
         } catch (err) {
             if (revision === this.revision) {
+                this.right = this.left = null;
                 document.getElementById('previewInfo').textContent = `Preview failed: ${err}`;
                 this.previewError = err;
             }
         }
     }
     draw() {
-        if (!this.proof || !this.right) return;
+        if (!this.right) return;
         const ctx = this.canvas.getContext('2d');
         ctx.putImageData(this.right, 0, 0);
         if (!this.left) return;
