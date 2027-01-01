@@ -60,7 +60,7 @@ Everything runs locally on your machine.
   </tr>
 </table>
 
-These earlier overlay examples use 5× grain density for demonstration.
+Earlier interface and grain samples are kept for historical comparison.
 </details>
 
 ## Features
