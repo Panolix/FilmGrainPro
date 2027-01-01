@@ -18,21 +18,21 @@ Everything runs locally on your machine.
 
 ## Screenshots
 
-![FilmGrainPro current workspace with Portra 400 on the reference photograph](docs/screenshots/overview-2026.png)
+![FilmGrainPro current workspace with Kodak Portra 400 on the reference photograph](docs/screenshots/overview-2026.png)
 
-**Current workspace** — live 35 mm preview at 100% with Kodak Portra 400 on the built-in reference photograph, the minimalist film-info popover, and the unified amber precision toolbox.
+**Current workspace** — live 35 mm preview at Fit (208%) with Kodak Portra 400 on the built-in dusk-launch reference photograph, development/strength/grain-size controls and the unified amber precision toolbox.
 
-![FilmGrainPro stock comparison: Kodak Portra 400 vs CineStill 800T](docs/screenshots/comparison-2026.png)
+![FilmGrainPro stock comparison: CineStill BwXX vs Kodak Portra 400](docs/screenshots/comparison-2026.png)
 
-**Compare stocks** — Kodak Portra 400 (left) and CineStill 800T (right) on the same reference photograph at 100%. Drag the divider across the shared preview; the controls on the right edit the active stock (CineStill 800T).
+**Compare stocks** — CineStill BwXX (left) and Kodak Portra 400 (right) on the shared reference photograph at Fit (208%). Drag the divider across the shared preview; the controls on the right edit the active stock (Kodak Portra 400).
 
-![Film information popover for Ilford Delta 400](docs/screenshots/provenance-2026.png)
+![Film information popover for Kodak Portra 400](docs/screenshots/provenance-2026.png)
 
-**Film information popover** — click the circled `i` beside Film Stock to view the stock summary, graininess or estimated RMS, push range, era, price, characteristics, users, grain structure, grain size, resolving power and primary uses. Shown for Ilford Delta 400 at 18% Gray / 100%.
+**Film information popover** — click the circled `i` beside Film Stock to view the stock summary, graininess (Print Grain Index), push range, era, price, characteristics, users, grain structure, grain size and quick tags. Shown for Kodak Portra 400 at Fit preview.
 
-![Photographic test chart with HP5 Plus grain](docs/screenshots/hp5-test-chart.png)
+![Photographic test chart with Ilford HP5 Plus grain](docs/screenshots/hp5-test-chart.png)
 
-**Film Simulation test chart, HP5 Plus EI 1600 (+2)** — built-in chart including the eleven-step wedge, smooth ramp, 18% grey, skin tones, sky/detail and highlight targets. B&W grain keeps the underlying colours for judging texture.
+**Film Simulation test chart, Ilford HP5 Plus with +2 development** — built-in chart at Fit (87%) including the eleven-step wedge, smooth ramp, 18% grey, skin tones, sky/detail and highlight targets. B&amp;W grain keeps the underlying colours for judging texture.
 
 ![VISION3 grain comparison on gray, blue and warm patches](docs/screenshots/vision3-comparison.png)
 
