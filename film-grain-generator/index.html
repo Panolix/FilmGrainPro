@@ -607,7 +607,7 @@
             margin: 12px 12px 0;
             padding: 4px;
             background: var(--bg-tabs);
-            border: 1px solid var(--border-subtle);
+            border: 1px solid var(--border-control-track, #333338);
             border-radius: 10px;
             flex-shrink: 0;
         }
@@ -935,9 +935,14 @@
             border-color: var(--accent-hover);
         }
 
+        .seed-lock input[type="checkbox"]:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
         .seed-lock input[type="checkbox"]:focus-visible {
             outline: none;
-            box-shadow: 0 0 0 1px var(--bg-sidebar), 0 0 0 3px var(--accent);
+            box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.35);
         }
 
         .seed-lock input[type="checkbox"]:checked::after {
@@ -1032,7 +1037,7 @@
             margin: 0;
         }
 
-        button:disabled { opacity: 0.42; cursor: default; }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .regenerate-btn:active:not(:disabled),
         .save-btn:active:not(:disabled),
@@ -1049,23 +1054,25 @@
         select:focus-visible {
             outline: none;
             border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
         }
 
         .tab-button:focus-visible {
             outline: none;
-            box-shadow: 0 0 0 1px var(--bg-tabs), 0 0 0 3px var(--accent);
+            box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
         }
 
         .save-btn:focus-visible {
+            outline: none;
             background: var(--accent-hover);
-            box-shadow: 0 0 0 2px var(--bg-sidebar), 0 0 0 4px var(--accent);
+            box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.35);
         }
 
         input[type="range"]:focus-visible,
         input[type="checkbox"]:focus-visible,
         .value-display:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
         }
 
         @media (max-width: 980px) {
@@ -1085,18 +1092,20 @@
         .csd-trigger { width: 100%; height: 32px; padding: 0 10px 0 11px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--bg-control); color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 400; line-height: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; transition: border-color 120ms ease-out; }
         .csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: var(--bg-control); }
         .csd-trigger:active:not(:disabled) { transform: none; }
-        .csd-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: none; }
+        .csd-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28); }
         .csd-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
         .csd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         .csd-chevron { flex: none; color: var(--text-muted); transition: transform 120ms ease-out, color 90ms ease-out; }
         .csd.is-open .csd-trigger { border-color: var(--accent); }
         .csd.is-open .csd-chevron { transform: rotate(180deg); color: var(--accent); }
-        .csd-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 95; min-width: 150px; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: #1a1a1e; border: 1px solid #35353c; border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 4px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 80ms linear, visibility 0ms linear 80ms; }
+        .csd-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 95; min-width: 150px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: #1a1a1e; border: 1px solid #35353c; border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 4px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 80ms linear, visibility 0ms linear 80ms; }
         .csd.is-flip .csd-menu { top: auto; bottom: calc(100% + 4px); }
         .csd.is-open .csd-menu { opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
         .csd-option { width: 100%; min-height: 28px; padding: 0 10px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 400; line-height: 1.25; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; transition: background-color 60ms ease-out, color 60ms ease-out; }
-        .csd-option:hover:not(:disabled), .csd-option:focus-visible { outline: none; background: rgba(255,255,255,0.08); color: #fff; }
+        .csd-option:active:not(:disabled) { transform: none; }
+        .csd-option:hover:not(:disabled), .csd-option:focus-visible { outline: none; box-shadow: none; background: rgba(255,255,255,0.08); color: #fff; }
         .csd-option.is-selected { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+        .csd-option.is-selected:hover:not(:disabled), .csd-option.is-selected:focus-visible { background: rgba(255, 179, 102, 0.23); color: var(--accent); outline: none; box-shadow: none; }
         .csd-option:disabled { opacity: 0.45; cursor: not-allowed; }
         .csd-check { flex: none; font-size: 12px; }
     </style>

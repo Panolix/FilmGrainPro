@@ -94,7 +94,7 @@
     const menu = wrap.querySelector(".csd-menu");
     const rect = wrap.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
-    const estH = Math.min(menu.scrollHeight || 220, 280);
+    const estH = Math.min(menu.scrollHeight || 220, 260);
     const flip = spaceBelow < estH + 12 && rect.top > estH + 12;
     wrap.classList.toggle("is-flip", flip);
   }
@@ -198,36 +198,69 @@
         openMenu(select, wrap);
       }
     });
+    let typeahead = "";
+    let typeaheadTimer = null;
+    const clearTypeahead = () => {
+      typeahead = "";
+      clearTimeout(typeaheadTimer);
+      typeaheadTimer = null;
+    };
+
     menu.addEventListener("keydown", (e) => {
       const items = Array.from(menu.querySelectorAll(".csd-option:not(:disabled)"));
       const cur = items.indexOf(document.activeElement);
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        clearTypeahead();
         items[(cur + 1) % items.length]?.focus();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        clearTypeahead();
         items[(cur - 1 + items.length) % items.length]?.focus();
       } else if (e.key === "Home") {
         e.preventDefault();
+        clearTypeahead();
         items[0]?.focus();
       } else if (e.key === "End") {
         e.preventDefault();
+        clearTypeahead();
         items[items.length - 1]?.focus();
       } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
+        clearTypeahead();
         closeOpen(true);
       } else if (e.key === "Tab") {
+        clearTypeahead();
         closeOpen(false);
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === " " && !typeahead) return;
+        e.preventDefault();
+        typeahead += e.key.toLowerCase();
+        clearTimeout(typeaheadTimer);
+        typeaheadTimer = setTimeout(() => {
+          typeahead = "";
+          typeaheadTimer = null;
+        }, 500);
+        if (!items.length) return;
+        const start = typeahead.length === 1 ? (cur + 1) % items.length : Math.max(cur, 0);
+        for (let i = 0; i < items.length; i++) {
+          const opt = items[(start + i) % items.length];
+          const label = (opt.firstElementChild?.textContent || opt.textContent || "").trim().toLowerCase();
+          if (label.startsWith(typeahead)) {
+            opt.focus();
+            break;
+          }
+        }
       }
     });
 
     select.addEventListener("change", () => syncTrigger(select, wrap));
-    // Observe dynamic option/disabled updates from app JS
+    // Observe dynamic option/disabled/hidden updates from app JS
     new MutationObserver(() => {
       syncTrigger(select, wrap);
       if (openWrap === wrap) buildMenu(select, wrap);
-    }).observe(select, { childList: true, attributes: true, attributeFilter: ["disabled"], subtree: true, characterData: true });
+    }).observe(select, { childList: true, attributes: true, attributeFilter: ["disabled", "hidden"], subtree: true, characterData: true });
   }
 
   function scan(root = document) {

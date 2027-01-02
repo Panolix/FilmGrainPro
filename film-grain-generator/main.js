@@ -293,18 +293,25 @@ export class FilmGrainGenerator {
                 const active = node === button;
                 node.classList.toggle('active', active);
                 node.setAttribute('aria-selected', String(active));
+                node.tabIndex = active ? 0 : -1;
             });
             document.querySelectorAll('.tab-panel').forEach((panel) => {
                 panel.classList.toggle('active', panel.id === `${button.dataset.tab}-tab`);
             });
         };
+        const initialTab = tabs.find((node) => node.classList.contains('active')) || tabs[0];
+        if (initialTab) activateTab(initialTab);
         tabs.forEach((button, index) => {
             button.onclick = () => activateTab(button);
             button.onkeydown = (event) => {
-                if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                let nextIndex = -1;
+                if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+                else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+                else if (event.key === 'Home') nextIndex = 0;
+                else if (event.key === 'End') nextIndex = tabs.length - 1;
+                if (nextIndex === -1) return;
                 event.preventDefault();
-                const dir = event.key === 'ArrowRight' ? 1 : -1;
-                const next = tabs[(index + dir + tabs.length) % tabs.length];
+                const next = tabs[nextIndex];
                 activateTab(next);
                 next.focus();
             };
